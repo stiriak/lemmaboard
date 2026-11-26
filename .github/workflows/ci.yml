@@ -1,0 +1,75 @@
+# Runs on every push and pull request. Three jobs, in parallel:
+#   check   lint, formatting, type check, unit tests, licence check (= `pnpm check`)
+#   e2e     browser tests in Chromium and WebKit (Safari's engine, as on the iPad)
+#   docker  builds the image, starts the whole stack and logs in once
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Prepare settings and folders
+        run: |
+          cp .env.example .env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-$(openssl rand -hex 16)/" .env
+          sed -i "s/^ADMIN_EMAIL=.*/ADMIN_EMAIL=admin@school.example/" .env
+          sed -i "s/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=correct horse battery/" .env
+          sed -i "s/^#COMPOSE_FILE=/COMPOSE_FILE=/" .env
+          sed -i "s/^LEMMABOARD_UID=.*/LEMMABOARD_UID=$(id -u)/; s/^LEMMABOARD_GID=.*/LEMMABOARD_GID=$(id -g)/" .env
+          mkdir -p backups uploads
+      - name: Build and start
+        run: docker compose up -d --build
+      - name: Wait until the app answers (up to 3 minutes)
+        run: timeout 180 sh -c 'until curl -fsS http://localhost:8100/api/health; do sleep 3; done'
+      - name: Health, login and database dump
+        run: |
+          curl -fsS -H 'Origin: http://localhost:8100' -H 'Content-Type: application/json' \
+            -d '{"email":"admin@school.example","password":"correct horse battery"}' \
+            http://localhost:8100/api/v1/auth/login
+          curl -fsS -H 'Accept: text/html' http://localhost:8100/ | grep -q '<div id="root">'
+          ls backups/lemmaboard-db-*.sql.gz
+          docker compose exec -T lemmaboard-app id -u | grep -qv '^0$'
+      - name: Logs
+        if: always()
+        run: docker compose logs
+      - run: docker compose down -v
+        if: always()

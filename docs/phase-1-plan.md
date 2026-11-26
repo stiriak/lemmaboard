@@ -1,6 +1,6 @@
 # Phase 1 plan: skeleton
 
-Status: **draft, waiting for approval.**
+Status: **approved; built in commits 1–5, waiting for the owner's test in Docker.**
 
 Goal: `docker compose up -d` gives a running Lemmaboard you can log in to, with light/dark mode and the logo,
 healthy containers, a database that upgrades itself safely, and the same stack running together with Plancil.
@@ -142,6 +142,25 @@ Not yet: pg-boss, MathLive, perfect-freehand, Dexie etc. They arrive in the phas
     database. Projects: Chromium (desktop) and WebKit with iPad size. WebKit cannot run on the owner's Fedora-based
     machine (Playwright builds it for Ubuntu), so it runs in CI only.
   - **React Router 8** (the current version), from the single `react-router` package.
+- **Changes found while building commit 5:**
+  - **`compose.build.yaml` instead of `compose.override.yaml`:** Compose loads a file named `compose.override.yaml`
+    automatically, so everyone would build from source. Building is switched on with
+    `COMPOSE_FILE=compose.yaml:compose.build.yaml` in `.env` (needed until the first release is published).
+  - **Fixed names for containers (`container_name`) and the database volume (`lemmaboard-db-data`):** standalone
+    and combined runs use the same data, and Docker refuses to run both at once (two databases on one volume would
+    damage it).
+  - **Containers write as `LEMMABOARD_UID`/`LEMMABOARD_GID`** (default 1000), so dumps in `./backups` belong to the
+    owner. The folders must exist before the first start (Docker would create them owned by root); the dump service
+    stops with a clear message otherwise, and the app does not start without a dump.
+  - **Image layout:** pnpm's normal workspace layout with a production-only install. Rejected: `pnpm deploy`, which
+    copies `packages/schema` into `node_modules`, where Node refuses to run `.ts` files. Node 26 no longer includes
+    Corepack, so the Dockerfile installs pnpm with npm. Images for `linux/amd64` and `linux/arm64`.
+  - **`pnpm dev` without Docker:** the server runs on an in-memory PGlite database
+    (`src/testing/memory-server.ts`, also used by the browser tests); `dev:postgres` uses a real database.
+  - **CI also starts the whole Docker stack** and logs in once, so a broken Dockerfile or compose file is found
+    before a release.
+  - **Not done:** `MAX_UPLOAD_MB` is left out of `.env.example` until Phase 8 uses it. No `docs/decisions/` files:
+    decisions stay in the phase plans, where they already are.
 
 - **Node 26** (Active LTS since October 2026; checked: 26.13.1 is current). Docker images use `node:26-alpine`;
   the app runs as the built-in `node` user (UID 1000), not root.

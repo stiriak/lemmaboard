@@ -1,0 +1,19 @@
+# Files Docker does not need to build the image (smaller, faster, no secrets).
+**/node_modules
+**/dist
+.git
+.github
+.env
+.env.*
+backups
+uploads
+docs
+tests
+test-results
+playwright-report
+apps/web/public/brand
+.claude
+.mcp.json
+.idea
+.vscode
+*.log

@@ -1,0 +1,9 @@
+# Builds the Lemmaboard image from this folder instead of downloading it from GitHub.
+# Use it for development, or before the first release exists. Switch it on in .env with
+#   COMPOSE_FILE=compose.yaml:compose.build.yaml
+# then run `docker compose up -d --build`.
+services:
+  lemmaboard-app:
+    image: lemmaboard:local
+    build:
+      context: .

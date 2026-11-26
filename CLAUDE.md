@@ -33,13 +33,14 @@ Last updated: 2026-11-26.
   - Commit 4: web app (`apps/web`, React 19 + Vite + React Router 8 + TanStack Query, CSS Modules). Colour tokens
     in `src/theme/tokens.css` only (contrast test), System/Light/Dark switch, logo copied from `assets/logo` by
     `scripts/copy-logo.ts`, login/home/change-password screens. Server serves `apps/web/dist` (`src/static.ts`).
-    Playwright test in `tests/e2e/` (`pnpm test:e2e`, uses `src/testing/e2e-server.ts` on PGlite).
-- **Next: commit 5:** Dockerfile, compose files, combined example, CI and release workflows (CI must run
-  `pnpm check` and `pnpm exec playwright install --with-deps chromium webkit && pnpm test:e2e`),
-  README, `docs/architecture.md`, `docs/reverse-proxy.md`, `.env.example` (incl. `ADMIN_EMAIL`, `ADMIN_PASSWORD`).
-- For commit 5: `@node-rs/argon2` installs a platform-specific native package; the Alpine image needs the
-  `linux-x64-musl` one (pnpm picks it when installing inside the image).
-- **Not yet tried:** nothing runs in Docker yet; the owner tests that after commit 5.
+    Playwright test in `tests/e2e/` (`pnpm test:e2e`, uses `src/testing/memory-server.ts` on PGlite).
+  - Commit 5: `Dockerfile`, `compose.yaml` (+ `compose.build.yaml` to build from source), `docker/dbdump.sh`,
+    `.env.example`, `docs/combined-compose.example.yaml`, CI (`check`, `e2e`, `docker` jobs) and release
+    workflows, README, `docs/architecture.md`, `docs/reverse-proxy.md`. `pnpm dev` runs without Docker.
+- **Next: the owner tests Phase 1 in Docker** (standalone, on a tablet, and combined with Plancil), and pushes
+  to GitHub so CI runs. Fix what they find. Unverified so far: the Docker build itself, the combined example
+  against Plancil's real compose file (`../plancil` is hidden from the sandbox), and the CI/release workflows.
+- After the owner's OK: Phase 2 starts with a plan (`docs/phase-2-plan.md`), waiting for approval.
 
 Update this section after every commit, so the next session can continue from here.
 

@@ -1,0 +1,30 @@
+# Runs Plancil and Lemmaboard together, from the projects/ folder:
+#
+#   projects/
+#   ├── plancil/       (its own compose.yaml and .env)
+#   ├── lemmaboard/    (its own compose.yaml and .env)
+#   └── compose.yaml   ← a copy of this file
+#
+#   cp lemmaboard/docs/combined-compose.example.yaml compose.yaml
+#   docker compose up -d
+#
+# Each project keeps its own .env, database and data: `include` reads every project's
+# .env from that project's folder, and relative paths stay relative to that folder.
+# Stop the standalone stacks first (`docker compose down` in each project folder);
+# Docker refuses to start a second copy because the container names are fixed.
+
+name: teacher
+
+include:
+  - path: plancil/compose.yaml
+  - path: lemmaboard/compose.yaml
+  # To build Lemmaboard from source instead (COMPOSE_FILE in lemmaboard/.env is not read here):
+  # - path:
+  #     - lemmaboard/compose.yaml
+  #     - lemmaboard/compose.build.yaml
+
+# All services of both projects join this one network. Inside it, Plancil reaches
+# Lemmaboard at http://lemmaboard-app:8100 and Lemmaboard reaches Plancil at http://app:8000.
+networks:
+  default:
+    name: teacher-net

@@ -19,7 +19,7 @@ export default defineConfig({
     { name: 'webkit-ipad', use: { ...devices['iPad Pro 11 landscape'] } },
   ],
   webServer: {
-    command: 'pnpm --filter @lemmaboard/web build && node apps/server/src/testing/e2e-server.ts',
+    command: 'pnpm --filter @lemmaboard/web build && node apps/server/src/testing/memory-server.ts',
     url: `http://localhost:${port}/api/health`,
     env: { PORT: String(port) },
     reuseExistingServer: !process.env.CI,

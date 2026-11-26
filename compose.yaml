@@ -1,0 +1,78 @@
+# Lemmaboard on its own:   cp .env.example .env   (then edit it)   and   docker compose up -d
+# Together with Plancil:   see docs/combined-compose.example.yaml
+#
+# Start order: lemmaboard-db healthy → lemmaboard-dbdump dumps the database to ./backups
+# → lemmaboard-app starts, upgrades the database if needed, then serves.
+
+name: lemmaboard
+
+services:
+  lemmaboard-db:
+    # Fixed name: Docker refuses to start a second copy (e.g. standalone and combined at once).
+    container_name: lemmaboard-db
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: lemmaboard
+      POSTGRES_USER: lemmaboard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - lemmaboard-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U lemmaboard -d lemmaboard']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # Runs once on every `docker compose up`, then stops ("exited (0)" is normal).
+  lemmaboard-dbdump:
+    container_name: lemmaboard-dbdump
+    image: postgres:17-alpine
+    restart: 'no'
+    depends_on:
+      lemmaboard-db:
+        condition: service_healthy
+    user: '${LEMMABOARD_UID:-1000}:${LEMMABOARD_GID:-1000}'
+    environment:
+      PGHOST: lemmaboard-db
+      PGDATABASE: lemmaboard
+      PGUSER: lemmaboard
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      KEEP: ${DB_DUMP_KEEP:-14}
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - ./docker/dbdump.sh:/dbdump.sh:ro
+      - ${BACKUP_PATH:-./backups}:/backups
+    entrypoint: ['/bin/sh', '/dbdump.sh']
+
+  lemmaboard-app:
+    container_name: lemmaboard-app
+    image: ghcr.io/stiriak/lemmaboard:${LEMMABOARD_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      lemmaboard-db:
+        condition: service_healthy
+      lemmaboard-dbdump:
+        condition: service_completed_successfully
+    user: '${LEMMABOARD_UID:-1000}:${LEMMABOARD_GID:-1000}'
+    environment:
+      POSTGRES_HOST: lemmaboard-db
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8100}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      TZ: ${TZ:-Europe/Berlin}
+    ports:
+      - '${LEMMABOARD_BIND:-127.0.0.1}:${LEMMABOARD_PORT:-8100}:8100'
+    volumes:
+      - ${BACKUP_PATH:-./backups}:/backups
+      - ${UPLOAD_PATH:-./uploads}:/uploads
+
+volumes:
+  lemmaboard-db-data:
+    # A fixed name, so the standalone and the combined setup use the same database.
+    name: lemmaboard-db-data
