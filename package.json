@@ -1,0 +1,32 @@
+{
+  "name": "lemmaboard",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Self-hosted handwriting notebook for maths teachers",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,yaml,yml,css,html}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,json,yaml,yml,css,html}\"",
+    "typecheck": "tsc -p scripts && pnpm -r run typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck && pnpm run test && pnpm run licences:check",
+    "licences:update": "node scripts/check-licences.ts --write",
+    "licences:check": "node scripts/check-licences.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.10",
+    "eslint": "^10.15.0",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

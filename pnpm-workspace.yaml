@@ -1,0 +1,4 @@
+# The parts of the monorepo. Each folder below holds one package with its own package.json.
+packages:
+  - 'apps/*'
+  - 'packages/*'

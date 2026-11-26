@@ -71,7 +71,7 @@ lemmaboard/
 
 ## New libraries in this phase
 
-All from the approved list in `phase-0-plan.md`, plus four small ones marked **new**:
+All from the approved list in `phase-0-plan.md`, plus three small ones marked **new**:
 
 | Library | Licence | Why |
 | --- | --- | --- |
@@ -85,12 +85,22 @@ All from the approved list in `phase-0-plan.md`, plus four small ones marked **n
 | Radix UI (dialog, dropdown), Lucide icons | MIT / ISC | Accessible menus, icons for the theme switch |
 | TypeScript, ESLint, Prettier, Vitest | Apache-2.0 / MIT | Tooling |
 | **@electric-sql/pglite** (new) | Apache-2.0 | Real PostgreSQL compiled to WebAssembly, so database tests run without Docker. Rejected: Testcontainers (needs Docker access from the tests) |
-| **tsx** (new) | MIT | Runs TypeScript files directly (scripts, dev server) without a build step |
 | Playwright | Apache-2.0 | One browser test: log in, switch theme, log out |
 
 Not yet: pg-boss, MathLive, perfect-freehand, Dexie etc. They arrive in the phase that needs them.
 
 ## Decisions in this phase
+
+- **Changes found while building commit 1:**
+  - **No tsx.** Node 26 runs `.ts` files itself by removing the types ("type stripping"), so the server and
+    scripts need no extra tool and no build step. The setting `erasableSyntaxOnly` makes TypeScript refuse the
+    few features Node cannot strip (such as `enum`).
+  - **TypeScript 6.0**, not 7.0. TypeScript 7 (the new, much faster compiler) came out recently, but
+    typescript-eslint does not support it yet. Upgrade later.
+  - **Licences of development tools:** `minimatch` (used by ESLint) is BlueOak-1.0.0 and `lightningcss`
+    (used by Vite) is MPL-2.0. Neither ships to users. The licence check allows them for development tools only,
+    pending the owner's OK.
+  - Prettier formats code only, not Markdown (it would pad every table in the docs).
 
 - **Node 26** (Active LTS since October 2026; checked: 26.13.1 is current). Docker images use `node:26-alpine`;
   the app runs as the built-in `node` user (UID 1000), not root.

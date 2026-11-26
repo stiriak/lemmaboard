@@ -1,0 +1,37 @@
+{
+  // Shared TypeScript settings. Every package's tsconfig.json starts from this file
+  // ("extends") and only changes what it must (the web app adds browser types and JSX).
+  "compilerOptions": {
+    // Which JavaScript version and built-in functions we may use. Node 26 and current
+    // browsers support all of ES2024.
+    "target": "ES2024",
+    "lib": ["ES2024"],
+
+    // How imports are found: the same rules Node.js uses for ES modules.
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+
+    // We never let TypeScript write .js files. Node 26 runs .ts files directly by
+    // removing the types ("type stripping"), and Vite does the same for the browser.
+    // TypeScript only checks the code.
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    // Forbids the few TypeScript features that are more than "types to remove"
+    // (enums, namespaces, ...), because Node's type stripping cannot run them.
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+
+    // Strict checks catch most mistakes before the code runs.
+    "strict": true,
+    // array[i] might be undefined: make us handle that case.
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  }
+}
