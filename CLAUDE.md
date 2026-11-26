@@ -37,8 +37,8 @@ Last updated: 2026-11-26.
   - Commit 5: `Dockerfile`, `compose.yaml` (+ `compose.build.yaml` to build from source), `docker/dbdump.sh`,
     `.env.example`, `docs/combined-compose.example.yaml`, CI (`check`, `e2e`, `docker` jobs) and release
     workflows, README, `docs/architecture.md`, `docs/reverse-proxy.md`. `pnpm dev` runs without Docker.
-- **Next: the owner tests Phase 1 in Docker** (standalone, on a tablet, and combined with Plancil), and pushes
-  to GitHub so CI runs. Fix what they find. Unverified so far: the Docker build itself, the combined example
+- **Next: the owner tests Phase 1 in Docker** with the checklist `docs/phase-1-testing.md` (standalone, on a
+  tablet, combined with Plancil, CI on GitHub) and brings the results. Fix what they find. Unverified so far: the Docker build itself, the combined example
   against Plancil's real compose file (`../plancil` is hidden from the sandbox), and the CI/release workflows.
 - After the owner's OK: Phase 2 starts with a plan (`docs/phase-2-plan.md`), waiting for approval.
 
