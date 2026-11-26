@@ -1,0 +1,15 @@
+# Secrets
+.env
+
+# Dependencies and build output
+node_modules/
+dist/
+
+# Local data written by the running stack
+backups/
+uploads/
+
+# Editor and local Claude Code settings
+.idea/
+.vscode/
+.claude/settings.local.json
