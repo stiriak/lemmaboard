@@ -9,7 +9,76 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 
 | Package | Version | Licence |
 | --- | --- | --- |
+| @fastify/ajv-compiler | 4.0.8 | MIT |
+| @fastify/deepmerge | 3.2.4 | MIT |
+| @fastify/error | 4.3.0 | MIT |
+| @fastify/fast-json-stringify-compiler | 5.2.0 | MIT |
+| @fastify/forwarded | 3.1.2 | MIT |
+| @fastify/merge-json-schemas | 0.2.2 | MIT |
+| @fastify/proxy-addr | 5.1.3 | MIT |
+| @fastify/swagger | 9.9.5 | MIT |
+| @pinojs/redact | 0.4.0 | MIT |
+| abstract-logging | 2.0.1 | MIT |
+| ajv | 6.15.0, 8.20.0 | MIT |
+| ajv-formats | 3.0.1 | MIT |
+| atomic-sleep | 1.0.0 | MIT |
+| avvio | 9.3.1 | MIT |
+| cookie | 2.0.2 | MIT |
+| debug | 4.4.3 | MIT |
+| dequal | 2.0.3 | MIT |
+| drizzle-orm | 0.45.4 | Apache-2.0 |
+| fast-decode-uri-component | 1.0.1 | MIT |
+| fast-deep-equal | 3.1.3 | MIT |
+| fast-json-stringify | 7.3.10 | MIT |
+| fast-querystring | 1.1.2 | MIT |
+| fast-uri | 3.1.9, 4.2.4 | BSD-3-Clause |
+| fastify | 5.12.8 | MIT |
+| fastify-plugin | 6.0.1 | MIT |
+| fastify-type-provider-zod | 7.0.0 | MIT |
+| fastq | 1.20.3 | ISC |
+| find-my-way | 9.10.2 | MIT |
+| ipaddr.js | 2.5.0 | MIT |
+| json-schema-ref-resolver | 3.0.1 | MIT |
+| json-schema-resolver | 3.0.0 | MIT |
+| json-schema-traverse | 0.4.1, 1.0.0 | MIT |
+| light-my-request | 6.8.1 | BSD-3-Clause |
+| ms | 2.1.3 | MIT |
+| on-exit-leak-free | 2.1.2 | MIT |
+| openapi-types | 12.1.3 | MIT |
+| pg | 8.23.1 | MIT |
+| pg-cloudflare | 1.4.1 | MIT |
+| pg-connection-string | 2.14.1 | MIT |
+| pg-int8 | 1.0.1 | ISC |
+| pg-pool | 3.14.0 | MIT |
+| pg-protocol | 1.16.1 | MIT |
+| pg-types | 2.2.0 | MIT |
+| pgpass | 1.0.5 | MIT |
+| pino | 10.4.0 | MIT |
+| pino-abstract-transport | 3.0.0 | MIT |
+| pino-std-serializers | 7.1.0 | MIT |
+| postgres-array | 2.0.0 | MIT |
+| postgres-bytea | 1.0.1 | MIT |
+| postgres-date | 1.0.7 | MIT |
+| postgres-interval | 1.2.0 | MIT |
+| process-warning | 5.1.1 | MIT |
+| quick-format-unescaped | 4.0.4 | MIT |
+| real-require | 1.0.0 | MIT |
+| require-from-string | 2.0.2 | MIT |
+| ret | 0.5.1 | MIT |
+| reusify | 1.1.0 | MIT |
+| rfdc | 1.4.1 | MIT |
+| safe-regex2 | 5.1.2 | MIT |
+| safe-stable-stringify | 2.5.0 | MIT |
+| secure-json-parse | 4.1.1 | BSD-3-Clause |
+| semver | 7.8.6 | ISC |
+| set-cookie-parser | 3.2.3 | MIT |
+| sonic-boom | 4.2.1 | MIT |
+| split2 | 4.2.0 | ISC |
+| thread-stream | 4.2.1 | MIT |
+| toad-cache | 3.7.4 | MIT |
 | uuid | 14.0.3 | MIT |
+| xtend | 4.0.2 | MIT |
+| yaml | 2.9.1 | ISC |
 | zod | 4.6.7 | MIT |
 
 ## Development tools only (never shipped)
@@ -18,6 +87,11 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | --- | --- | --- |
 | @cacheable/memory | 2.2.0 | MIT |
 | @cacheable/utils | 2.5.0 | MIT |
+| @drizzle-team/brocli | 0.10.2 | Apache-2.0 |
+| @electric-sql/pglite | 0.6.0 | Apache-2.0 |
+| @esbuild-kit/core-utils | 3.3.2 | MIT |
+| @esbuild-kit/esm-loader | 2.6.5 | MIT |
+| @esbuild/linux-x64 | 0.18.20, 0.25.12, 0.28.2 | MIT |
 | @eslint-community/eslint-utils | 4.10.1 | MIT |
 | @eslint-community/regexpp | 4.12.3 | MIT |
 | @eslint/config-array | 0.23.6 | Apache-2.0 |
@@ -46,6 +120,7 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | @types/estree | 1.0.11 | MIT |
 | @types/json-schema | 7.0.15 | MIT |
 | @types/node | 26.6.10 | MIT |
+| @types/pg | 8.23.1 | MIT |
 | @typescript-eslint/eslint-plugin | 8.74.0 | MIT |
 | @typescript-eslint/parser | 8.74.0 | MIT |
 | @typescript-eslint/project-service | 8.74.0 | MIT |
@@ -60,17 +135,18 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | @vitest/spy | 5.1.2 | MIT |
 | acorn | 8.19.0 | MIT |
 | acorn-jsx | 5.3.2 | MIT |
-| ajv | 6.15.0 | MIT |
 | assertion-error | 2.0.1 | MIT |
 | balanced-match | 4.0.4 | MIT |
 | brace-expansion | 5.1.0 | MIT |
+| buffer-from | 1.1.2 | MIT |
 | cacheable | 2.5.0 | MIT |
 | chai | 6.3.0 | MIT |
 | cross-spawn | 7.0.6 | MIT |
-| debug | 4.4.3 | MIT |
 | deep-is | 0.1.4 | MIT |
 | detect-libc | 2.1.2 | Apache-2.0 |
+| drizzle-kit | 0.31.11 | MIT |
 | es-module-lexer | 2.3.2 | MIT |
+| esbuild | 0.18.20, 0.25.12, 0.28.2 | MIT |
 | escape-string-regexp | 4.0.0 | MIT |
 | eslint | 10.15.0 | MIT |
 | eslint-scope | 9.1.2 | BSD-2-Clause |
@@ -82,7 +158,6 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | estree-walker | 3.0.3 | MIT |
 | esutils | 2.0.3 | BSD-2-Clause |
 | expect-type | 1.4.0 | Apache-2.0 |
-| fast-deep-equal | 3.1.3 | MIT |
 | fast-json-stable-stringify | 2.1.0 | MIT |
 | fast-levenshtein | 2.0.6 | MIT |
 | fdir | 6.5.0 | MIT |
@@ -90,6 +165,7 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | find-up | 5.0.0 | MIT |
 | flat-cache | 6.1.23 | MIT |
 | flatted | 3.4.4 | ISC |
+| get-tsconfig | 4.14.3 | MIT |
 | glob-parent | 6.0.2 | ISC |
 | hashery | 1.5.1 | MIT |
 | hookified | 1.15.1, 2.2.0 | MIT |
@@ -98,7 +174,6 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | is-extglob | 2.1.1 | MIT |
 | is-glob | 4.0.3 | MIT |
 | isexe | 2.0.0 | ISC |
-| json-schema-traverse | 0.4.1 | MIT |
 | json-stable-stringify-without-jsonify | 1.0.1 | MIT |
 | keyv | 5.6.0 | MIT |
 | levn | 0.4.1 | MIT |
@@ -107,7 +182,6 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | locate-path | 6.0.0 | MIT |
 | magic-string | 1.4.5 | MIT |
 | minimatch | 11.0.9 | BlueOak-1.0.0 |
-| ms | 2.1.3 | MIT |
 | nanoid | 3.3.20 | MIT |
 | natural-compare | 1.4.0 | MIT |
 | obug | 3.0.0 | MIT |
@@ -123,16 +197,19 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | prettier | 3.10.1 | MIT |
 | punycode | 2.3.1 | MIT |
 | qified | 0.10.1 | MIT |
+| resolve-pkg-maps | 1.0.0 | MIT |
 | rolldown | 1.2.19 | MIT |
-| semver | 7.8.6 | ISC |
 | shebang-command | 2.0.0 | MIT |
 | shebang-regex | 3.0.0 | MIT |
+| source-map | 0.6.1 | BSD-3-Clause |
 | source-map-js | 1.2.4 | BSD-3-Clause |
+| source-map-support | 0.5.21 | MIT |
 | std-env | 4.3.0 | MIT |
 | tinybench | 6.2.5 | MIT |
 | tinyexec | 1.4.0 | MIT |
 | tinyglobby | 0.2.17 | MIT |
 | ts-api-utils | 2.5.0 | MIT |
+| tsx | 4.23.15 | MIT |
 | type-check | 0.4.0 | MIT |
 | typescript | 6.0.3 | Apache-2.0 |
 | typescript-eslint | 8.74.0 | MIT |

@@ -208,7 +208,7 @@ All under `/api/v1/`, JSON, validated with Zod, OpenAPI docs at `/api/docs` (onl
 - **Integration** (API key in `Authorization: Bearer …`): `GET /integration/notebooks` (with sections and pages),
   `POST /integration/pages` (title, section, template, external_ref), `GET /integration/pages?external_ref=…`,
   `GET /integration/pages/:id/thumbnail`, `POST /integration/pages/:id/share-link`, `DELETE /integration/links/:id`
-- **Health:** `GET /healthz` (process alive), `GET /readyz` (database reachable, `/backups` writable)
+- **Health:** `GET /api/health` (database reachable, `/backups` writable; changed in Phase 1)
 - **Deep links:** `/page/:id` opens the page in the app.
 
 Page thumbnails are drawn by the browser when a page is saved and uploaded with it (the server cannot render MathLive

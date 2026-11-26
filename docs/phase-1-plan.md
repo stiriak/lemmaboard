@@ -48,7 +48,7 @@ lemmaboard/
 │       ├── config.ts               reads and checks environment variables with Zod; stops with a clear message if one is wrong
 │       ├── db/ client.ts, migrate.ts, schema/ organisations.ts, users.ts, sessions.ts
 │       ├── auth/ passwords.ts, sessions.ts, routes.ts, require-login.ts, first-admin.ts
-│       ├── routes/ health.ts
+│       ├── routes/ health.ts           GET /api/health
 │       ├── security.ts             security headers, origin check, rate limit
 │       └── static.ts               serves the built web app, falls back to index.html for app URLs
 ├── apps/web/
@@ -101,6 +101,14 @@ Not yet: pg-boss, MathLive, perfect-freehand, Dexie etc. They arrive in the phas
     (used by Vite) is MPL-2.0. Neither ships to users. The licence check allows them for development tools only,
     pending the owner's OK.
   - Prettier formats code only, not Markdown (it would pad every table in the docs).
+- **Changes found while building commit 2:**
+  - **One health endpoint, `GET /api/health`,** instead of `/healthz` + `/readyz`. Database down → HTTP 503
+    (Docker marks the container unhealthy). Backup folder missing or read-only → HTTP 200 with status `degraded`,
+    because notes still work; the app will show a warning.
+  - **Database settings as separate parts** (`POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`,
+    `POSTGRES_PASSWORD`) instead of one `DATABASE_URL`, so a password with special characters needs no escaping.
+  - On start the server **waits up to 30 s for the database**, then runs migrations, then makes sure the default
+    organisation ("My school") exists.
 
 - **Node 26** (Active LTS since October 2026; checked: 26.13.1 is current). Docker images use `node:26-alpine`;
   the app runs as the built-in `node` user (UID 1000), not root.
@@ -148,7 +156,7 @@ Not yet: pg-boss, MathLive, perfect-freehand, Dexie etc. They arrive in the phas
 - Sessions and login: log in, `/auth/me`, log out, expired session, revoked session, throttling, foreign `Origin` rejected.
 - First admin: created once, never overwritten.
 - Migrations: run on an empty database without errors.
-- Health: `/healthz` OK; `/readyz` reports a broken database and a non-writable `/backups`.
+- Health: `/api/health` is `ok`, `degraded` (backup folder missing or read-only, still HTTP 200) or `error` (database down, HTTP 503).
 - Theme: contrast of all token pairs in both modes.
 - Licence check: fails on a disallowed licence.
 - Playwright: login → theme switch → logout in Chromium and WebKit (the engine of iPad Safari).
