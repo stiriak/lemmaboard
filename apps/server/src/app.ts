@@ -16,6 +16,7 @@ import type { Config } from './config.ts';
 import type { Database } from './db/database.ts';
 import { healthRoutes } from './routes/health.ts';
 import { registerSecurity } from './security.ts';
+import { registerWebApp } from './static.ts';
 
 export interface AppOptions {
   config: Config;
@@ -44,6 +45,8 @@ export async function buildApp({ config, database, logger = true }: AppOptions) 
 
   await app.register(healthRoutes, { database, backupDir: config.backupDir });
   await app.register(authRoutes, { db: database.db, config, requireLogin });
+  // Last, so API routes always win over files.
+  await registerWebApp(app, config.webDir);
 
   return app;
 }

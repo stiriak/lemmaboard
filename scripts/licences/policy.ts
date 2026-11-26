@@ -15,6 +15,9 @@ export const RUNTIME_LICENCES: ReadonlySet<string> = new Set([
   'Apache-2.0',
   'Unlicense',
   'CC0-1.0',
+  // Approved by the owner on 2026-11-26 for shipped code (Phase 1, commit 4): permissive like
+  // MIT, with an explicit patent grant. Used by glob/minimatch/lru-cache (via @fastify/static).
+  'BlueOak-1.0.0',
 ]);
 
 /**
@@ -22,8 +25,6 @@ export const RUNTIME_LICENCES: ReadonlySet<string> = new Set([
  * Their code never ships to users. Each one needs the owner's approval.
  */
 export const DEV_ONLY_LICENCES: ReadonlySet<string> = new Set([
-  // minimatch (used by ESLint): permissive, similar to MIT.
-  'BlueOak-1.0.0',
   // lightningcss (used by Vite to process CSS while building): file-level copyleft,
   // compatible with AGPL. Only its output (our own CSS) ships, not its code.
   'MPL-2.0',

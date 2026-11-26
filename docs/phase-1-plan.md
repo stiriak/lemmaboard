@@ -125,6 +125,23 @@ Not yet: pg-boss, MathLive, perfect-freehand, Dexie etc. They arrive in the phas
   - **Throttling** (10 per minute per IP) covers the password change as well as login.
   - **Security headers:** `upgrade-insecure-requests` and HSTS are only sent when `PUBLIC_BASE_URL` is `https://`;
     otherwise opening Lemmaboard on `http://192.168.x.x:8100` from a tablet would break.
+- **Changes found while building commit 4:**
+  - **BlueOak-1.0.0 is now allowed in shipped code** (owner's decision, 2026-11-26). `@fastify/static` needs `glob`,
+    `minimatch`, `lru-cache`, `minipass` and `path-scurry`, which use it. Rejected: writing our own file server.
+  - **No Radix UI yet:** the theme switch is three plain buttons and there are no menus. Radix arrives with the
+    first real menu or dialog (Phase 2).
+  - **Styles with CSS Modules** (built into Vite): one small `.module.css` file per component, class names cannot
+    clash. Rejected: Tailwind (another tool to learn) and CSS-in-JS libraries (need inline styles, clash with the CSP).
+    A test fails if any file other than `theme/tokens.css` writes a colour.
+  - **Theme before first paint:** `public/theme-init.js` is a separate file, because the CSP forbids inline scripts.
+    The logo is in the page twice (light and dark) and CSS shows the right one, so it never flickers.
+  - **The server serves the built web app** (`src/static.ts`, setting `WEB_DIR`). Hashed files in `assets/` are
+    cached for a year; `index.html` is checked on every visit, so updates show at once. Any app address
+    (e.g. `/settings/password`) gets `index.html`; unknown `/api/` addresses get a JSON 404.
+  - **Browser tests run without Docker:** `src/testing/e2e-server.ts` starts the real server on an in-memory PGlite
+    database. Projects: Chromium (desktop) and WebKit with iPad size. WebKit cannot run on the owner's Fedora-based
+    machine (Playwright builds it for Ubuntu), so it runs in CI only.
+  - **React Router 8** (the current version), from the single `react-router` package.
 
 - **Node 26** (Active LTS since October 2026; checked: 26.13.1 is current). Docker images use `node:26-alpine`;
   the app runs as the built-in `node` user (UID 1000), not root.

@@ -25,20 +25,18 @@ Last updated: 2026-11-26.
     `packages/schema` with `newId()`, logo in `assets/logo/`).
   - Commit 2: `apps/server` with settings (`config.ts`), PostgreSQL via Drizzle, first migration
     (`organisations`), default organisation on start, `GET /api/health`, tests on PGlite.
-  - The owner approved BlueOak-1.0.0 and MPL-2.0 for development tools only (`scripts/licences/policy.ts`).
+  - The owner approved MPL-2.0 for development tools only, and BlueOak-1.0.0 for all code (`scripts/licences/policy.ts`).
   - Commit 3: login and sessions. Tables `users` and `sessions` (migration `0001_users-and-sessions`),
     `src/auth/` (passwords, sessions, `requireLogin` + `loggedIn()`, first admin, routes), `src/security.ts`
     (helmet CSP, Origin check, rate limit), shapes in `packages/schema/src/auth.ts`. Tests use
     `createTestApp()` from `src/testing/test-app.ts` (sends the right `Origin` header for you).
-- **Next: commit 4, web app** (`apps/web`): theme tokens + System/Light/Dark switch, logo, login, home and
-  change-password screens, Playwright test. Notes for it:
-  - The CSP allows no inline scripts (`script-src 'self'`): the "apply theme before first paint" script in
-    `index.html` must be a separate file (or its hash added in `src/security.ts`).
-  - Requests that change data need `Origin` = `PUBLIC_BASE_URL`; with the Vite dev server, set
-    `PUBLIC_BASE_URL` to the Vite address and proxy `/api` to the server.
-  - Error responses are `{ statusCode, error, message }`; show `message`.
-- **Then:** commit 5 (Dockerfile, compose files,
-  combined example, CI and release workflows, README, `docs/architecture.md`, `docs/reverse-proxy.md`).
+  - Commit 4: web app (`apps/web`, React 19 + Vite + React Router 8 + TanStack Query, CSS Modules). Colour tokens
+    in `src/theme/tokens.css` only (contrast test), System/Light/Dark switch, logo copied from `assets/logo` by
+    `scripts/copy-logo.ts`, login/home/change-password screens. Server serves `apps/web/dist` (`src/static.ts`).
+    Playwright test in `tests/e2e/` (`pnpm test:e2e`, uses `src/testing/e2e-server.ts` on PGlite).
+- **Next: commit 5:** Dockerfile, compose files, combined example, CI and release workflows (CI must run
+  `pnpm check` and `pnpm exec playwright install --with-deps chromium webkit && pnpm test:e2e`),
+  README, `docs/architecture.md`, `docs/reverse-proxy.md`, `.env.example` (incl. `ADMIN_EMAIL`, `ADMIN_PASSWORD`).
 - For commit 5: `@node-rs/argon2` installs a platform-specific native package; the Alpine image needs the
   `linux-x64-musl` one (pnpm picks it when installing inside the image).
 - **Not yet tried:** nothing runs in Docker yet; the owner tests that after commit 5.
@@ -53,6 +51,9 @@ Update this section after every commit, so the next session can continue from he
 - ``db.execute(sql`...`)`` returns `unknown` with our shared `Db` type; see the `rows()` helper in
   `src/db/migrations.test.ts`. Prefer Drizzle's query builder over raw SQL.
 - Use `describeDatabaseError()` when showing database errors (Drizzle hides the real cause).
+- Web app: imports use `.ts`/`.tsx` extensions too; colours only as `var(--color-...)` from `tokens.css`;
+  API calls through `api<T>()` in `src/api/client.ts`. With `pnpm dev` (Vite on 5173, proxies `/api` to 8100)
+  the server needs `PUBLIC_BASE_URL=http://localhost:5173`.
 
 ## Rules that are easy to forget
 
@@ -82,4 +83,9 @@ cannot push to GitHub. What works:
 - pnpm needs writable state folders: set `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`,
   `XDG_CONFIG_HOME` and `XDG_RUNTIME_DIR` to folders under `$TMPDIR`.
 - The npm registry (`registry.npmjs.org`) must be allowed for installs, and it can be slow (minutes).
+- Playwright browsers: set `PLAYWRIGHT_BROWSERS_PATH` to a folder under `$TMPDIR`; downloading needs
+  `cdn.playwright.dev` and `storage.googleapis.com` and is slow. Only Chromium runs here (WebKit needs Ubuntu
+  libraries): `pnpm test:e2e --project chromium`.
+- The sandbox puts `/dev/null` placeholders named `.bashrc`, `.gitconfig`, `.idea`, ... in the repo root.
+  They are not real files: never `git add -A`; add paths explicitly.
 - Docker commands and `git push` are done by the owner in their own terminal. Tell them when to run them.

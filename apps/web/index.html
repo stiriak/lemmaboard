@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Lemmaboard</title>
+
+    <!-- Favicons follow the system setting (browsers cannot follow the in-app switch). -->
+    <link rel="icon" href="/brand/favicon.ico" sizes="48x48" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="/brand/lemmaboard-icon-small-light.svg"
+      media="(prefers-color-scheme: light)"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="/brand/lemmaboard-icon-small-dark.svg"
+      media="(prefers-color-scheme: dark)"
+    />
+    <link rel="apple-touch-icon" href="/brand/lemmaboard-icon-light-180.png" />
+
+    <!-- Applies the saved light/dark choice before anything is drawn (no white flash).
+         A separate file, because the Content-Security-Policy forbids inline scripts. -->
+    <script src="/theme-init.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

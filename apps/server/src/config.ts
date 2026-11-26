@@ -5,6 +5,7 @@
  * server stops with a message that lists every problem, instead of failing later
  * in some unrelated place.
  */
+import { fileURLToPath } from 'node:url';
 import { emailSchema, newPasswordSchema } from '@lemmaboard/schema';
 import { z } from 'zod';
 
@@ -50,6 +51,11 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   BACKUP_DIR: z.string().min(1).default('/backups'),
   UPLOAD_DIR: z.string().min(1).default('/uploads'),
+  // The built web app. The default fits both the repo and the Docker image.
+  WEB_DIR: z
+    .string()
+    .min(1)
+    .default(fileURLToPath(new URL('../../web/dist', import.meta.url))),
   TZ: z
     .string()
     .default('Europe/Berlin')
@@ -71,6 +77,7 @@ export interface Config {
   logLevel: z.infer<typeof envSchema>['LOG_LEVEL'];
   backupDir: string;
   uploadDir: string;
+  webDir: string;
   timezone: string;
   /** Only used when the database has no users yet. */
   firstAdmin: { email: string; password: string } | null;
@@ -113,6 +120,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     logLevel: e.LOG_LEVEL,
     backupDir: e.BACKUP_DIR,
     uploadDir: e.UPLOAD_DIR,
+    webDir: e.WEB_DIR,
     timezone: e.TZ,
     firstAdmin:
       e.ADMIN_EMAIL !== undefined && e.ADMIN_PASSWORD !== undefined

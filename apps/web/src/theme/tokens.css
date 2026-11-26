@@ -1,0 +1,55 @@
+/*
+ * Design tokens: the only place where colours are written down.
+ * Components use var(--color-...) and never a colour of their own, so light and dark
+ * mode only differ here. src/theme/contrast.test.ts checks that every text colour
+ * passes WCAG AA on its backgrounds in both modes.
+ *
+ * <html data-theme="light|dark"> is set by public/theme-init.js and src/theme/theme.ts.
+ */
+
+:root {
+  /* Logo colours (assets/logo/README.md) */
+  --color-ink: #1b2430;
+  --color-accent: #0072b2;
+
+  --color-bg: #f3f6f9; /* page background */
+  --color-surface: #ffffff; /* cards, bars, fields */
+  --color-surface-hover: #e8edf2;
+  --color-text: #1b2430;
+  --color-text-muted: #4a5868;
+  --color-border: #cbd3dc; /* dividers, decoration */
+  --color-border-strong: #6b7785; /* field outlines: must be visible (3:1) */
+  --color-accent-hover: #005a8c;
+  --color-on-accent: #ffffff; /* text on accent buttons */
+  --color-focus: #0072b2;
+  --color-danger: #b3261e;
+  --color-danger-bg: #fdecea;
+  --color-success: #1b6e3a;
+  --color-success-bg: #e6f4ea;
+
+  --shadow-card: 0 1px 3px rgb(27 36 48 / 12%);
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --color-ink: #eef2f6;
+  --color-accent: #56b4e9;
+
+  --color-bg: #10161d;
+  --color-surface: #1a222d;
+  --color-surface-hover: #243040;
+  --color-text: #eef2f6;
+  --color-text-muted: #a9b4c0;
+  --color-border: #2e3a48;
+  --color-border-strong: #7a8796;
+  --color-accent-hover: #7cc6f0;
+  --color-on-accent: #0b1218;
+  --color-focus: #56b4e9;
+  --color-danger: #ffb4ab;
+  --color-danger-bg: #3b1714;
+  --color-success: #8fd5a6;
+  --color-success-bg: #12301d;
+
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 50%);
+  color-scheme: dark;
+}

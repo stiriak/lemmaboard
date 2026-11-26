@@ -13,3 +13,10 @@ uploads/
 .idea/
 .vscode/
 .claude/settings.local.json
+
+# Logo files copied from assets/logo by apps/web/scripts/copy-logo.ts
+apps/web/public/brand/
+
+# Playwright reports
+test-results/
+playwright-report/

@@ -1,0 +1,5 @@
+/* Both versions are in the page; the theme decides which one shows (no flicker). */
+:root[data-theme='dark'] .light,
+:root:not([data-theme='dark']) .dark {
+  display: none;
+}

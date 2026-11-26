@@ -1,0 +1,5 @@
+{
+  // Type checks for the browser tests and the Playwright settings.
+  "extends": "../tsconfig.base.json",
+  "include": ["e2e", "../playwright.config.ts"]
+}
