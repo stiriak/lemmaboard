@@ -16,12 +16,39 @@
 
 ## Current status
 
-- **Phase:** 1 (skeleton), approved. Plan: `docs/phase-1-plan.md` (5 milestone commits).
-- **Done:** commit 1 (monorepo and tooling).
-- **Next:** commit 2 (server: config, database, migrations, health checks).
-- **Open question for the owner:** OK to allow BlueOak-1.0.0 and MPL-2.0 for development tools only?
+Last updated: 2026-11-26.
 
-Update this section at the end of every phase (and when a phase is approved to start).
+- **Phase:** 1 (skeleton), approved. Plan and every decision made while building: `docs/phase-1-plan.md`
+  (section "Decisions in this phase"). Earlier decisions: `docs/phase-0-plan.md` section 1.
+- **Done:**
+  - Commit 1: monorepo and tooling (pnpm workspace, TypeScript 6, ESLint, Prettier, Vitest, licence check,
+    `packages/schema` with `newId()`, logo in `assets/logo/`).
+  - Commit 2: `apps/server` with settings (`config.ts`), PostgreSQL via Drizzle, first migration
+    (`organisations`), default organisation on start, `GET /api/health`, tests on PGlite.
+  - The owner approved BlueOak-1.0.0 and MPL-2.0 for development tools only (`scripts/licences/policy.ts`).
+- **Next: commit 3, login and sessions** (see the plan's "Decisions in this phase"):
+  - New tables `users` (with `organisation_id`) and `sessions` (token stored as SHA-256 hash), new migration via
+    `pnpm --filter @lemmaboard/server db:generate --name users-and-sessions`; read the SQL before committing.
+  - Libraries to add: `@node-rs/argon2`, `@fastify/cookie`, `@fastify/rate-limit`, `@fastify/helmet`.
+  - Routes `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`, `POST /api/v1/auth/password`;
+    a `requireLogin` hook; Origin check against `PUBLIC_BASE_URL` for requests that change data;
+    10 login attempts per minute per IP.
+  - First admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (add to `config.ts`) only when no user exists.
+  - Tests for all of it (list in the plan's "Tests in this phase").
+- **Then:** commit 4 (web app: theme, logo, login and home screens), commit 5 (Dockerfile, compose files,
+  combined example, CI and release workflows, README, `docs/architecture.md`, `docs/reverse-proxy.md`).
+- **Not yet tried:** nothing runs in Docker yet; the owner tests that after commit 5.
+
+Update this section after every commit, so the next session can continue from here.
+
+## Code notes
+
+- Server code is plain `.ts` run by Node 26 directly: imports need the `.ts` extension, and no `enum`/`namespace`.
+- `apps/server/src/app.ts` builds the app without listening; tests use `app.inject(...)` and
+  `createMigratedTestDatabase()` from `src/testing/pglite-database.ts`.
+- ``db.execute(sql`...`)`` returns `unknown` with our shared `Db` type; see the `rows()` helper in
+  `src/db/migrations.test.ts`. Prefer Drizzle's query builder over raw SQL.
+- Use `describeDatabaseError()` when showing database errors (Drizzle hides the real cause).
 
 ## Rules that are easy to forget
 
