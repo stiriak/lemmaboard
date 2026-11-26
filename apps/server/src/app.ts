@@ -3,15 +3,19 @@
  * Keeping this separate from index.ts lets the tests create a server and send it
  * requests directly (app.inject), without a network port or a real database.
  */
+import cookie from '@fastify/cookie';
 import Fastify from 'fastify';
 import {
   serializerCompiler,
   validatorCompiler,
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
+import { createRequireLogin } from './auth/require-login.ts';
+import { authRoutes } from './auth/routes.ts';
 import type { Config } from './config.ts';
 import type { Database } from './db/database.ts';
 import { healthRoutes } from './routes/health.ts';
+import { registerSecurity } from './security.ts';
 
 export interface AppOptions {
   config: Config;
@@ -31,7 +35,15 @@ export async function buildApp({ config, database, logger = true }: AppOptions) 
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
+  // Security first, so it covers every route registered after it.
+  await registerSecurity(app, config);
+  await app.register(cookie);
+  // Every request gets a `login` field (see auth/require-login.ts); empty until requireLogin fills it.
+  app.decorateRequest('login', null);
+  const requireLogin = createRequireLogin(database.db, config);
+
   await app.register(healthRoutes, { database, backupDir: config.backupDir });
+  await app.register(authRoutes, { db: database.db, config, requireLogin });
 
   return app;
 }

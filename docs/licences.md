@@ -10,13 +10,19 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | Package | Version | Licence |
 | --- | --- | --- |
 | @fastify/ajv-compiler | 4.0.8 | MIT |
+| @fastify/cookie | 11.1.5 | MIT |
 | @fastify/deepmerge | 3.2.4 | MIT |
 | @fastify/error | 4.3.0 | MIT |
 | @fastify/fast-json-stringify-compiler | 5.2.0 | MIT |
 | @fastify/forwarded | 3.1.2 | MIT |
+| @fastify/helmet | 13.2.0 | MIT |
 | @fastify/merge-json-schemas | 0.2.2 | MIT |
 | @fastify/proxy-addr | 5.1.3 | MIT |
+| @fastify/rate-limit | 11.3.0 | MIT |
 | @fastify/swagger | 9.9.5 | MIT |
+| @lukeed/ms | 2.0.2 | MIT |
+| @node-rs/argon2 | 2.2.2 | MIT |
+| @node-rs/argon2-linux-x64-gnu | 2.2.2 | MIT |
 | @pinojs/redact | 0.4.0 | MIT |
 | abstract-logging | 2.0.1 | MIT |
 | ajv | 6.15.0, 8.20.0 | MIT |
@@ -37,6 +43,8 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | fastify-type-provider-zod | 7.0.0 | MIT |
 | fastq | 1.20.3 | ISC |
 | find-my-way | 9.10.2 | MIT |
+| helmet | 8.3.0 | MIT |
+| ip-address | 10.7.6 | MIT |
 | ipaddr.js | 2.5.0 | MIT |
 | json-schema-ref-resolver | 3.0.1 | MIT |
 | json-schema-resolver | 3.0.0 | MIT |

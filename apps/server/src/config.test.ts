@@ -46,4 +46,33 @@ describe('loadConfig', () => {
       }
     }
   });
+
+  it('reads the first admin, with the email in lower case', () => {
+    const config = loadConfig({
+      POSTGRES_PASSWORD: 'x',
+      ADMIN_EMAIL: ' Anna@School.example ',
+      ADMIN_PASSWORD: 'long enough password',
+    });
+    expect(config.firstAdmin).toEqual({
+      email: 'anna@school.example',
+      password: 'long enough password',
+    });
+    expect(loadConfig({ POSTGRES_PASSWORD: 'x' }).firstAdmin).toBeNull();
+  });
+
+  it('refuses a short admin password, a bad email, or only one of the two', () => {
+    expect(() =>
+      loadConfig({ POSTGRES_PASSWORD: 'x', ADMIN_EMAIL: 'a@b.example', ADMIN_PASSWORD: 'short' }),
+    ).toThrow(/ADMIN_PASSWORD must be at least 12/);
+    expect(() =>
+      loadConfig({
+        POSTGRES_PASSWORD: 'x',
+        ADMIN_EMAIL: 'anna',
+        ADMIN_PASSWORD: 'long enough password',
+      }),
+    ).toThrow(/ADMIN_EMAIL is not a valid email/);
+    expect(() => loadConfig({ POSTGRES_PASSWORD: 'x', ADMIN_EMAIL: 'a@b.example' })).toThrow(
+      /must be set together/,
+    );
+  });
 });

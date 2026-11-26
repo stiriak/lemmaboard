@@ -109,6 +109,22 @@ Not yet: pg-boss, MathLive, perfect-freehand, Dexie etc. They arrive in the phas
     `POSTGRES_PASSWORD`) instead of one `DATABASE_URL`, so a password with special characters needs no escaping.
   - On start the server **waits up to 30 s for the database**, then runs migrations, then makes sure the default
     organisation ("My school") exists.
+- **Changes found while building commit 3:**
+  - **Minimum password length 12** (`MIN_PASSWORD_LENGTH` in `packages/schema/src/auth.ts`), also for
+    `ADMIN_PASSWORD`. Long passphrases are encouraged; there are no "must contain a digit" rules.
+  - **No user and no `ADMIN_EMAIL`/`ADMIN_PASSWORD`:** the server stops with a clear message instead of starting
+    an app nobody can log in to. Setting only one of the two is also an error.
+  - **Emails are unique across all organisations** (the login form only asks for the email) and stored in lower case.
+  - **Changing the password logs out all other devices**; the current one stays logged in. A wrong current password
+    gives HTTP 400 (not 401), so the web app does not think the session ended.
+  - **Unknown email and wrong password** give the same message and take about the same time (a dummy hash check),
+    so nobody can find out which emails have an account.
+  - **Sessions are extended at most once a day** (not on every request), to avoid a database write per request.
+  - **Origin check:** requests that change data without an `Origin` header (curl, scripts) are refused too. Browsers
+    always send it. The planner integration (Phase 9) uses API keys on its own routes and will be exempt.
+  - **Throttling** (10 per minute per IP) covers the password change as well as login.
+  - **Security headers:** `upgrade-insecure-requests` and HSTS are only sent when `PUBLIC_BASE_URL` is `https://`;
+    otherwise opening Lemmaboard on `http://192.168.x.x:8100` from a tablet would break.
 
 - **Node 26** (Active LTS since October 2026; checked: 26.13.1 is current). Docker images use `node:26-alpine`;
   the app runs as the built-in `node` user (UID 1000), not root.

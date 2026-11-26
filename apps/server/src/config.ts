@@ -5,6 +5,7 @@
  * server stops with a message that lists every problem, instead of failing later
  * in some unrelated place.
  */
+import { emailSchema, newPasswordSchema } from '@lemmaboard/schema';
 import { z } from 'zod';
 
 /** "true"/"false" (as text, because environment variables are always text) → boolean. */
@@ -53,6 +54,11 @@ const envSchema = z.object({
     .string()
     .default('Europe/Berlin')
     .refine(isValidTimezone, 'is not a known time zone (example: Europe/Berlin)'),
+
+  // The first admin account, created on the very first start (when no user exists yet).
+  // Ignored afterwards: change the password in the app.
+  ADMIN_EMAIL: emailSchema.optional(),
+  ADMIN_PASSWORD: newPasswordSchema.optional(),
 });
 
 /** The checked settings, with friendlier names. */
@@ -66,6 +72,8 @@ export interface Config {
   backupDir: string;
   uploadDir: string;
   timezone: string;
+  /** Only used when the database has no users yet. */
+  firstAdmin: { email: string; password: string } | null;
 }
 
 /** Thrown when settings are missing or wrong. The message lists every problem. */
@@ -85,6 +93,11 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   }
 
   const e = result.data;
+  if ((e.ADMIN_EMAIL === undefined) !== (e.ADMIN_PASSWORD === undefined)) {
+    throw new ConfigError(
+      'Some settings are missing or wrong:\n  ADMIN_EMAIL and ADMIN_PASSWORD must be set together',
+    );
+  }
   return {
     database: {
       host: e.POSTGRES_HOST,
@@ -101,5 +114,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     backupDir: e.BACKUP_DIR,
     uploadDir: e.UPLOAD_DIR,
     timezone: e.TZ,
+    firstAdmin:
+      e.ADMIN_EMAIL !== undefined && e.ADMIN_PASSWORD !== undefined
+        ? { email: e.ADMIN_EMAIL, password: e.ADMIN_PASSWORD }
+        : null,
   };
 }

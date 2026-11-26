@@ -3,6 +3,7 @@
  * Run with `node src/index.ts` (Node 26 runs TypeScript directly).
  */
 import { buildApp } from './app.ts';
+import { ensureFirstAdmin } from './auth/first-admin.ts';
 import { ConfigError, loadConfig } from './config.ts';
 import { createPostgresDatabase, describeDatabaseError, type Database } from './db/database.ts';
 import { ensureDefaultOrganisation } from './db/default-organisation.ts';
@@ -40,9 +41,10 @@ async function main(): Promise<void> {
   // Apply new migrations before anything else touches the database. In Docker,
   // a dump of the database was made just before this (service lemmaboard-dbdump).
   await database.migrate();
-  await ensureDefaultOrganisation(database.db);
+  const organisationId = await ensureDefaultOrganisation(database.db);
 
   const app = await buildApp({ config, database });
+  await ensureFirstAdmin(database.db, organisationId, config.firstAdmin, app.log);
 
   // Docker sends SIGTERM on `docker compose down`: finish open requests, then close.
   for (const signal of ['SIGTERM', 'SIGINT'] as const) {

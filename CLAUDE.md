@@ -26,17 +26,21 @@ Last updated: 2026-11-26.
   - Commit 2: `apps/server` with settings (`config.ts`), PostgreSQL via Drizzle, first migration
     (`organisations`), default organisation on start, `GET /api/health`, tests on PGlite.
   - The owner approved BlueOak-1.0.0 and MPL-2.0 for development tools only (`scripts/licences/policy.ts`).
-- **Next: commit 3, login and sessions** (see the plan's "Decisions in this phase"):
-  - New tables `users` (with `organisation_id`) and `sessions` (token stored as SHA-256 hash), new migration via
-    `pnpm --filter @lemmaboard/server db:generate --name users-and-sessions`; read the SQL before committing.
-  - Libraries to add: `@node-rs/argon2`, `@fastify/cookie`, `@fastify/rate-limit`, `@fastify/helmet`.
-  - Routes `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`, `POST /api/v1/auth/password`;
-    a `requireLogin` hook; Origin check against `PUBLIC_BASE_URL` for requests that change data;
-    10 login attempts per minute per IP.
-  - First admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (add to `config.ts`) only when no user exists.
-  - Tests for all of it (list in the plan's "Tests in this phase").
-- **Then:** commit 4 (web app: theme, logo, login and home screens), commit 5 (Dockerfile, compose files,
+  - Commit 3: login and sessions. Tables `users` and `sessions` (migration `0001_users-and-sessions`),
+    `src/auth/` (passwords, sessions, `requireLogin` + `loggedIn()`, first admin, routes), `src/security.ts`
+    (helmet CSP, Origin check, rate limit), shapes in `packages/schema/src/auth.ts`. Tests use
+    `createTestApp()` from `src/testing/test-app.ts` (sends the right `Origin` header for you).
+- **Next: commit 4, web app** (`apps/web`): theme tokens + System/Light/Dark switch, logo, login, home and
+  change-password screens, Playwright test. Notes for it:
+  - The CSP allows no inline scripts (`script-src 'self'`): the "apply theme before first paint" script in
+    `index.html` must be a separate file (or its hash added in `src/security.ts`).
+  - Requests that change data need `Origin` = `PUBLIC_BASE_URL`; with the Vite dev server, set
+    `PUBLIC_BASE_URL` to the Vite address and proxy `/api` to the server.
+  - Error responses are `{ statusCode, error, message }`; show `message`.
+- **Then:** commit 5 (Dockerfile, compose files,
   combined example, CI and release workflows, README, `docs/architecture.md`, `docs/reverse-proxy.md`).
+- For commit 5: `@node-rs/argon2` installs a platform-specific native package; the Alpine image needs the
+  `linux-x64-musl` one (pnpm picks it when installing inside the image).
 - **Not yet tried:** nothing runs in Docker yet; the owner tests that after commit 5.
 
 Update this section after every commit, so the next session can continue from here.

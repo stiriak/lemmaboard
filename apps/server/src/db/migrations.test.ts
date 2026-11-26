@@ -27,7 +27,9 @@ describe('migrations', () => {
   it('run on an empty database and create the tables', async () => {
     database = createTestDatabase();
     await database.migrate();
-    expect(await tableNames(database.db)).toContain('organisations');
+    expect(await tableNames(database.db)).toEqual(
+      expect.arrayContaining(['organisations', 'users', 'sessions']),
+    );
   });
 
   it('can run again without changing anything (as on every server start)', async () => {
