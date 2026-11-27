@@ -16,9 +16,10 @@
 
 ## Current status
 
-Last updated: 2026-11-27.
+Last updated: 2026-11-27 (end of the session).
 
-- **Phase:** 2 (organisation), built, waiting for the owner's test. Plan, answers and decisions: `docs/phase-2-plan.md`.
+- **Phase:** 2 (organisation), built and tested by the owner; formal OK still to be confirmed (see "How to continue").
+  Plan, answers and decisions: `docs/phase-2-plan.md`.
   Earlier: `docs/phase-1-plan.md` and `docs/phase-0-plan.md` (section 1, "Decisions").
 - **Phase 1 is finished.** CI is green; the owner tested the standalone and combined runs (2026-11-27). Not done yet:
   the first release (`v0.1.0`, step 7 of `docs/phase-1-testing.md`), optional.
@@ -57,8 +58,36 @@ Last updated: 2026-11-27.
 - CI is green for Phase 2 (`f5d567d`, 2026-11-27), including the iPad-sized WebKit tests. CI results can be read
   without login: `curl https://api.github.com/repos/stiriak/lemmaboard/actions/runs` (allow `api.github.com`), then
   the e2e job's check-run `/annotations`.
-- **Next: the owner tests Phase 2** with `docs/phase-2-testing.md` (computer and tablet). Fix what they find.
-- After the owner's OK on Phase 2: Phase 3a starts with a plan (`docs/phase-3a-plan.md`), waiting for approval.
+  - After the owner's iPad test: dragged items float above everything (`shared/DragPreview.tsx`, dnd-kit
+    DragOverlay in a portal); dropping outside a list changes nothing; feedback where a page lands
+    (`shared/justMoved.ts`, `shared/Highlight.module.css`: drop target highlighted while dragging, moved item lights
+    up 1.6 s after a drop). Last commit of the session: `44b1bb4`.
+- **Owner's test of Phase 2 (2026-11-27):** CI green; the owner worked through the app on the computer and the iPad
+  (Apple Pencil): "everything's working so far". Two requests came out of it and are done (floating drag copy,
+  feedback where a page lands).
+
+## How to continue (next session)
+
+When the owner says "let's continue" (or similar), do this, in order:
+
+1. Read `docs/SPEC.md`, this file, and the end of `docs/phase-2-plan.md` (decisions), then `git log --oneline -15`.
+   Check `git status`; if commits are not pushed yet (`git status` says "ahead of origin"), remind the owner to run
+   `git push` in their own terminal and check CI (see above for reading CI results without login).
+2. Ask the owner, briefly, in one message:
+   - Did the rest of `docs/phase-2-testing.md` pass (especially the tablet part: long-press menus, hold-then-drag,
+     renaming without zoom, "Use on all my devices")? Anything that felt awkward?
+   - Is the highlight after a drop (1.6 s) clear enough and long enough?
+   - Optional, still open from Phase 1: the first release `v0.1.0` (step 7 of `docs/phase-1-testing.md`).
+3. Fix anything they report first (small commits, tests, update `docs/phase-2-plan.md`).
+4. With the owner's OK on Phase 2: update this status (Phase 2 finished), then **write `docs/phase-3a-plan.md`** and
+   wait for approval before any code. Phase 3a (from `docs/phase-0-plan.md`, section 6): pointer input for
+   pen/mouse/touch, pressure ink with perfect-freehand in `packages/ink-engine` (no React), zoom/pan, drawing the
+   paper templates (blank, lined, grid, dotted, graph, isometric, Cornell) for all page sizes incl. infinite,
+   saving page content to the server (new element type "stroke" in `packages/schema/src/page-content.ts`, which
+   needs a schema version decision), Okabe–Ito pen palette with dark-mode variants (names already in
+   `packages/schema/src/palette.ts`). Palm rejection, erasers, lasso, undo and offline sync are Phase 3b.
+   New libraries for 3a must be approved in the plan (perfect-freehand is on the Phase 0 list) and pass the
+   7-day supply-chain rule.
 
 Update this section after every commit, so the next session can continue from here.
 
