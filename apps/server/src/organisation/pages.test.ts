@@ -1,0 +1,157 @@
+import {
+  emptyPageContent,
+  newId,
+  presetSize,
+  type Page,
+  type PageSummary,
+} from '@lemmaboard/schema';
+import { eq } from 'drizzle-orm';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { pages } from '../db/schema/index.ts';
+import { apiAs, createNotebookWithPage, type Api } from '../testing/organisation-helpers.ts';
+import { createTestApp } from '../testing/test-app.ts';
+
+let t: Awaited<ReturnType<typeof createTestApp>>;
+let api: Api;
+
+beforeEach(async () => {
+  t = await createTestApp();
+  api = apiAs(t, await t.login());
+});
+afterEach(async () => {
+  await t.close();
+});
+
+describe('sections', () => {
+  it('are created in a notebook and listed in order', async () => {
+    const notebook = await api.createNotebook();
+    const b = await api.createSection(notebook.id, { name: 'B', sortKey: 'a1' });
+    const a = await api.createSection(notebook.id, { name: 'A', sortKey: 'a0' });
+    expect((await api.tree()).sections).toEqual([a, b]);
+    expect(a).toMatchObject({ notebookId: notebook.id, name: 'A', colour: 'okabe:orange' });
+  });
+
+  it('can be renamed, recoloured and reordered', async () => {
+    const notebook = await api.createNotebook();
+    const section = await api.createSection(notebook.id);
+    const updated = await api.expectStatus(200, 'PATCH', `/api/v1/sections/${section.id}`, {
+      name: 'Decimals',
+      colour: 'okabe:yellow',
+      sortKey: 'b0',
+    });
+    expect(updated).toMatchObject({ name: 'Decimals', colour: 'okabe:yellow', sortKey: 'b0' });
+  });
+
+  it('cannot be created in an unknown notebook', async () => {
+    const response = await api.send('POST', '/api/v1/sections', {
+      id: newId(),
+      notebookId: newId(),
+      name: 'X',
+      colour: 'okabe:blue',
+      sortKey: 'a0',
+    });
+    expect(response.statusCode).toBe(404);
+  });
+});
+
+describe('pages', () => {
+  it('take the paper defaults of their notebook', async () => {
+    const size = presetSize('a5', 'landscape');
+    const notebook = await api.createNotebook({ defaultTemplate: 'lined', defaultSize: size });
+    const section = await api.createSection(notebook.id);
+    const page = await api.createPage(section.id);
+    expect(page).toMatchObject({ template: 'lined', size, tagIds: [], favourite: false });
+  });
+
+  it('can have their own paper, including infinite', async () => {
+    const { section } = await createNotebookWithPage(api);
+    const page = await api.createPage(section.id, {
+      template: 'graph',
+      size: { kind: 'infinite' },
+    });
+    expect(page).toMatchObject({ template: 'graph', size: { kind: 'infinite' } });
+  });
+
+  it('may have an empty title', async () => {
+    const { section } = await createNotebookWithPage(api);
+    expect((await api.createPage(section.id, { title: '' })).title).toBe('');
+  });
+
+  it('are opened with their (empty, versioned) content', async () => {
+    const { notebook, page } = await createNotebookWithPage(api);
+    const full = await api.expectStatus<Page>(200, 'GET', `/api/v1/pages/${page.id}`);
+    expect(full).toMatchObject({
+      id: page.id,
+      notebookId: notebook.id,
+      content: emptyPageContent(),
+      revision: 1,
+    });
+  });
+
+  it('report unreadable stored content instead of sending it', async () => {
+    const { page } = await createNotebookWithPage(api);
+    await t.db
+      .update(pages)
+      .set({ content: { schemaVersion: 99, elements: [] } as never })
+      .where(eq(pages.id, page.id));
+    const response = await api.send('GET', `/api/v1/pages/${page.id}`);
+    expect(response.statusCode).toBe(500);
+    expect(response.json().message).toMatch(/Update Lemmaboard/);
+  });
+
+  it('can be renamed and given other paper', async () => {
+    const { page } = await createNotebookWithPage(api);
+    const updated = await api.expectStatus<PageSummary>(200, 'PATCH', `/api/v1/pages/${page.id}`, {
+      title: 'Subtracting fractions',
+      template: 'dotted',
+      size: presetSize('screen-4-3', 'landscape'),
+    });
+    expect(updated).toMatchObject({ title: 'Subtracting fractions', template: 'dotted' });
+    expect(Date.parse(updated.updatedAt)).toBeGreaterThanOrEqual(Date.parse(page.updatedAt));
+  });
+
+  it('can be moved to a section in another notebook', async () => {
+    const first = await createNotebookWithPage(api, 'Algebra');
+    const second = await createNotebookWithPage(api, 'Geometry');
+    const moved = await api.expectStatus<PageSummary>(
+      200,
+      'PATCH',
+      `/api/v1/pages/${first.page.id}`,
+      { sectionId: second.section.id, sortKey: 'Zz' },
+    );
+    expect(moved).toMatchObject({ sectionId: second.section.id, sortKey: 'Zz' });
+    const full = await api.expectStatus<Page>(200, 'GET', `/api/v1/pages/${first.page.id}`);
+    expect(full.notebookId).toBe(second.notebook.id);
+  });
+
+  it('cannot be moved into an unknown section', async () => {
+    const { page } = await createNotebookWithPage(api);
+    const response = await api.send('PATCH', `/api/v1/pages/${page.id}`, { sectionId: newId() });
+    expect(response.statusCode).toBe(404);
+  });
+
+  it('can be made a favourite and back', async () => {
+    const { page } = await createNotebookWithPage(api);
+    const url = `/api/v1/pages/${page.id}`;
+    expect(await api.expectStatus(200, 'PATCH', url, { favourite: true })).toMatchObject({
+      favourite: true,
+    });
+    expect((await api.tree()).pages[0]?.favourite).toBe(true);
+    expect(await api.expectStatus(200, 'PATCH', url, { favourite: false })).toMatchObject({
+      favourite: false,
+    });
+  });
+
+  it('remember when they were opened, and the notebook remembers its last page', async () => {
+    const { notebook, page } = await createNotebookWithPage(api);
+    await api.expectStatus(204, 'POST', `/api/v1/pages/${page.id}/opened`);
+    const tree = await api.tree();
+    expect(tree.pages[0]?.lastOpenedAt).not.toBeNull();
+    expect(tree.notebooks[0]).toMatchObject({ id: notebook.id, lastPageId: page.id });
+    expect(tree.notebooks[0]?.lastOpenedAt).not.toBeNull();
+  });
+
+  it('answer 404 for an unknown page', async () => {
+    expect((await api.send('GET', `/api/v1/pages/${newId()}`)).statusCode).toBe(404);
+  });
+});

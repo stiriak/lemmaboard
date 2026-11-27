@@ -31,8 +31,9 @@ Browser (React app)                         Docker
 | `apps/server/src/db` | Database connection, table definitions (`schema/`), and the start-up helpers. |
 | `apps/server/drizzle` | Database migrations: SQL files that create and change tables, applied in order. |
 | `apps/server/src/auth` | Passwords, sessions, the login routes and the `requireLogin` check. |
+| `apps/server/src/organisation` | Notebooks, sections, pages, tags, the trash and settings: one routes file each, `access.ts` (lookups limited to the user's organisation), `views.ts` (the shapes the API sends). |
 | `apps/web` | The React app. `src/features/` has one folder per feature, `src/shared/` small UI parts, `src/theme/` colours and light/dark mode. |
-| `packages/schema` | Data shapes shared by browser and server (Zod schemas), IDs. Later: page content format and its migrations. |
+| `packages/schema` | Data shapes shared by browser and server (Zod schemas): IDs, API shapes, sort keys, colours, paper, layout settings, page content and its migrations. |
 | `tests/e2e` | Browser tests (Playwright). |
 | `scripts` | The licence check. |
 | `assets/logo` | The logo files (the only copy; the web app copies what it needs when it is built). |
@@ -92,6 +93,35 @@ after a release.
 | `organisations` | Schools. One for now; every table with user data points to one, so schools can be kept apart later. |
 | `users` | Login, password hash, role, personal settings. |
 | `sessions` | One row per logged-in browser (hash of the token, expiry). |
+| `notebooks`, `sections`, `pages` | The notebook structure. `pages.content` is the page's drawing as versioned JSON. Deleting sets `deleted_at` (the trash); archiving sets `archived_at`. |
+| `notebook_user_prefs`, `page_user_prefs` | Each user's own choices: rail label, on the rail, pinned, last page; favourite, last opened. |
+| `tags`, `page_tags` | Tags and which page has which. |
+
+**Order** comes from `sort_key` columns: short texts that sort between their neighbours, so moving an item changes
+only that item. They use `COLLATE "C"` so the database sorts them like the browser (by character code).
+
+**Organisations** are checked in every query: sections, pages and tags carry their own `organisation_id`, and
+`apps/server/src/organisation/access.ts` only finds things of the logged-in user's organisation. Anything else, and
+anything in the trash, is "not found" (404). `isolation.test.ts` tries every route from a second organisation.
+
+## API
+
+All under `/api/v1/`, JSON, checked with the Zod shapes from `packages/schema`. Everything except login needs a
+session cookie.
+
+| Route | What it does |
+| --- | --- |
+| `GET /tree` | All notebooks (archived too), sections, page titles and tags, in one answer, for the navigation |
+| `POST /notebooks`, `PATCH /notebooks/:id`, `PATCH /notebooks/:id/prefs`, `DELETE /notebooks/:id` | Create, change (also archive), the user's rail/pin choices, move to the trash |
+| `POST /sections`, `PATCH /sections/:id`, `DELETE /sections/:id` | The same for sections |
+| `GET /pages/:id`, `POST /pages`, `PATCH /pages/:id`, `DELETE /pages/:id` | One page with content; create; change or move (new `sectionId`), favourite; move to the trash |
+| `POST /pages/:id/opened`, `PUT /pages/:id/tags` | Remember as opened (and as the notebook's last page); set the page's tags |
+| `POST /tags`, `PATCH /tags/:id`, `DELETE /tags/:id` | Tags (names unique per organisation, ignoring case) |
+| `GET /trash`, `POST /trash/:kind/:id/restore`, `DELETE /trash/:kind/:id` | "Recently deleted": list, restore, delete for good |
+| `GET /settings`, `PUT /settings/shared-layout` | Settings on the server; "use this layout on all my devices" |
+
+The browser makes the IDs (UUIDv7) and sort keys of new things, so it can later create them offline; the server
+checks them and answers 409 if an ID is already taken.
 
 ## Tests
 

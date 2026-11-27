@@ -32,8 +32,13 @@ Last updated: 2026-11-27.
     `rail-label.ts`. Tables notebooks, sections, pages, tags, page_tags, notebook_user_prefs, page_user_prefs
     (migration `0002_notebooks-sections-pages`, `sort_key` is `COLLATE "C"`). Palette tokens in `tokens.css`
     with contrast tests.
-- **Next:** commit 2 (API: tree, notebooks, sections, pages, prefs, tags, settings, trash, archive; tests incl.
-  organisation isolation), then commits 3–5 as listed in the plan.
+  - Supply chain (own commits): pnpm 7-day minimum release age + trust policy, lockfile rebuilt, Docker images and
+    GitHub Actions pinned (`docs/updating-dependencies.md`).
+  - Commit 2: API in `apps/server/src/organisation/` (tree, notebooks, sections, pages, tags, trash, settings), shapes
+    in `packages/schema/src/organisation.ts` and `layout.ts`. Tests use `apiAs()` / `otherOrganisationSession()` from
+    `src/testing/organisation-helpers.ts`; `isolation.test.ts` checks organisations are kept apart.
+- **Next:** commit 3 (web: bookshelf, notebook view with tree, page view, create/rename/colour/delete, deep links,
+  last page), then commits 4–5 as listed in the plan.
 
 Update this section after every commit, so the next session can continue from here.
 

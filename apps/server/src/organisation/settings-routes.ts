@@ -1,0 +1,55 @@
+/**
+ * The user's settings stored on the server:
+ *   GET /api/v1/settings                 all of them
+ *   PUT /api/v1/settings/shared-layout   "Use on all my devices": saves this device's layout
+ *
+ * Settings that only concern one device (the layout, the theme) are kept in the browser;
+ * see packages/schema/src/layout.ts for how the shared layout reaches other devices.
+ */
+import { layoutSettingsSchema, sharedLayoutSchema, userSettingsSchema } from '@lemmaboard/schema';
+import { eq } from 'drizzle-orm';
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { loggedIn } from '../auth/require-login.ts';
+import type { Db } from '../db/database.ts';
+import { users } from '../db/schema/index.ts';
+import type { OrganisationRoutesOptions } from './routes.ts';
+
+async function readSettings(db: Db, userId: string) {
+  const [row] = await db
+    .select({ settings: users.settings })
+    .from(users)
+    .where(eq(users.id, userId));
+  // Anything stored that no longer fits the schema is dropped rather than breaking the app.
+  const parsed = userSettingsSchema.safeParse(row?.settings ?? {});
+  return parsed.success ? parsed.data : {};
+}
+
+export const settingsRoutes: FastifyPluginAsyncZod<OrganisationRoutesOptions> = async (
+  app,
+  { db },
+) => {
+  app.get(
+    '/api/v1/settings',
+    { schema: { response: { 200: userSettingsSchema } } },
+    async (request) => readSettings(db, loggedIn(request).user.id),
+  );
+
+  app.put(
+    '/api/v1/settings/shared-layout',
+    {
+      schema: {
+        body: z.object({ layout: layoutSettingsSchema }),
+        response: { 200: sharedLayoutSchema },
+      },
+    },
+    async (request) => {
+      const { user } = loggedIn(request);
+      // The server's clock decides the time, so all devices compare against the same clock.
+      const sharedLayout = { layout: request.body.layout, savedAt: new Date().toISOString() };
+      const settings = { ...(await readSettings(db, user.id)), sharedLayout };
+      await db.update(users).set({ settings }).where(eq(users.id, user.id));
+      return sharedLayout;
+    },
+  );
+};

@@ -177,6 +177,18 @@ links (Phase 9), search inside pages (Phase 4 onwards).
   - **Rail labels** count emoji and accented letters as one character each (`Intl.Segmenter`, built into
     browsers and Node).
 
+- **Changes found while building commit 2 (API):**
+  - **One extra route, `POST /pages/:id/opened`,** instead of the planned `PATCH /page-prefs/:id`: opening a page
+    updates both "recently opened" and the notebook's last page in one request. Favourites are a field of
+    `PATCH /pages/:id`, rail label/pin/visibility are `PATCH /notebooks/:id/prefs`.
+  - **Deleting marks only the one row.** What is inside a deleted notebook or section is hidden with it and comes back
+    with it; the trash lists only the top item. A page deleted on its own stays in the trash when its section comes
+    back. "Delete for good" works only on items in the trash and takes everything inside with it.
+  - **Not found and forbidden look the same (404)**, so nobody can probe for other organisations' IDs. Creating
+    something with an ID that exists anywhere gives 409; IDs are random (UUIDv7), so this reveals nothing useful.
+  - **Unreadable stored page content** (e.g. from a newer Lemmaboard) is answered with a clear error instead of being
+    sent to the browser.
+  - **"Use on all my devices"** saves the layout with the server's clock, so all devices compare against one clock.
 - **Supply-chain protection (owner's decision 2026-11-27, own commit before the API):**
   - `pnpm-workspace.yaml`: `minimumReleaseAge: 10080` (7 days, strict), `trustPolicy: no-downgrade`,
     `blockExoticSubdeps: true`. pnpm's built-in default (1 day, not strict) was too weak.
