@@ -95,6 +95,8 @@ test('dropdown, tabs and the right side; hiding the panels', async ({ page }) =>
     .getByRole('navigation', { name: 'Pages' })
     .getByRole('button', { name: 'New page' })
     .click();
+  await expect(page.getByLabel('Page title')).toHaveValue('');
+  await expect(page.getByLabel('Page title')).toBeFocused();
   await page.keyboard.type('Pythagoras');
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Section 1', exact: true }).click();

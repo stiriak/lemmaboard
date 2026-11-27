@@ -8,10 +8,13 @@
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { newId } from '@lemmaboard/schema';
 import { buildApp } from '../app.ts';
+import { hashPassword } from '../auth/passwords.ts';
 import { ensureFirstAdmin } from '../auth/first-admin.ts';
 import { loadConfig } from '../config.ts';
 import { ensureDefaultOrganisation } from '../db/default-organisation.ts';
+import { organisations, users } from '../db/schema/index.ts';
 import { createMigratedTestDatabase } from './pglite-database.ts';
 
 const port = process.env.PORT ?? '8199';
@@ -31,6 +34,21 @@ const database = await createMigratedTestDatabase();
 const organisationId = await ensureDefaultOrganisation(database.db);
 const app = await buildApp({ config, database });
 await ensureFirstAdmin(database.db, organisationId, config.firstAdmin, app.log);
+
+// For the browser tests (playwright.config.ts sets E2E_SCHOOLS=1): a second school with its own
+// user, so the two test browsers never see each other's notebooks, like two real schools.
+if (process.env.E2E_SCHOOLS === '1') {
+  const secondSchool = newId();
+  await database.db.insert(organisations).values({ id: secondSchool, name: 'iPad test school' });
+  await database.db.insert(users).values({
+    id: newId(),
+    organisationId: secondSchool,
+    email: 'ipad@school.example',
+    passwordHash: await hashPassword('correct horse battery'),
+    displayName: 'iPad tester',
+    role: 'admin',
+  });
+}
 await app.listen({ host: config.host, port: config.port });
 console.log(
   `In-memory test server on http://localhost:${port} (open ${config.publicBaseUrl}). ` +

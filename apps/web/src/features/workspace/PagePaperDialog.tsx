@@ -18,9 +18,11 @@ export function PagePaperDialog({ open, onOpenChange, page }: Props) {
     template: page.template,
     size: page.size,
   });
+  // Start from the page's paper each time the dialog opens, and only then: a reload of the
+  // same data while it is open must not undo what was chosen.
   useEffect(() => {
     if (open) setPaper({ template: page.template, size: page.size });
-  }, [open, page.template, page.size]);
+  }, [open]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Paper for this page">

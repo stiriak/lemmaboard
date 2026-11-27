@@ -18,7 +18,11 @@ test('create a notebook, pages and a section; rename, change paper, delete and r
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
     // A 401 from /auth/me before logging in is expected; browsers log it as an error.
-    if (['error', 'warning'].includes(message.type()) && !message.text().includes('401')) {
+    // Safari also warns that the page is "not cross-origin isolated" (it only matters for
+    // features Lemmaboard does not use); that warning is not a problem.
+    const harmless =
+      message.text().includes('401') || message.text().includes('cross-origin isolated');
+    if (['error', 'warning'].includes(message.type()) && !harmless) {
       errors.push(message.text());
     }
   });

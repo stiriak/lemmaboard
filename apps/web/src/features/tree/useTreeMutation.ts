@@ -1,37 +1,44 @@
 /**
- * Changes to the tree, shown at once ("optimistic"): the screen changes before the server has
- * answered. If the server refuses, the change is undone and the error is shown. On slow school
- * Wi-Fi this keeps the app feeling quick.
+ * Changes to the tree, shown at once ("optimistic"): the screen changes at the moment of the
+ * click, before the server has answered. If the server refuses, the change is undone and the
+ * error is shown. On slow school Wi-Fi this keeps the app feeling quick.
  */
 import type { Tree } from '@lemmaboard/schema';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useToast } from '../../shared/Toast.tsx';
 import { TREE_KEY } from './useTree.ts';
 
 interface TreeMutationOptions<Input> {
   /** Sends the change to the server. */
   request: (input: Input) => Promise<unknown>;
-  /** Applies the same change to the tree in memory (must not modify `tree` itself). */
+  /**
+   * Applies the same change to the tree in memory. Must not modify `tree` itself, and applying it
+   * twice must give the same result as once (e.g. "create" does not add an item that is there).
+   */
   apply: (tree: Tree, input: Input) => Tree;
+  /** Anything else to put in memory at once (e.g. the empty content of a new page). */
+  alsoApply?: (queryClient: QueryClient, input: Input) => void;
 }
 
-export function useTreeMutation<Input>({ request, apply }: TreeMutationOptions<Input>) {
+/** What is sent to the mutation: the input, and the tree before the change (to undo it). */
+interface Change<Input> {
+  input: Input;
+  before: Tree | undefined;
+}
+
+export function useTreeMutation<Input>({ request, apply, alsoApply }: TreeMutationOptions<Input>) {
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  return useMutation({
+  const mutation = useMutation({
     // All tree changes share this key, so we can ask "are other changes still under way?".
     mutationKey: TREE_KEY,
-    mutationFn: request,
-    onMutate: async (input: Input) => {
-      // Stop a reload that is under way, so it cannot overwrite our change with old data.
-      await queryClient.cancelQueries({ queryKey: TREE_KEY });
-      const before = queryClient.getQueryData<Tree>(TREE_KEY);
-      if (before) queryClient.setQueryData(TREE_KEY, apply(before, input));
-      return { before };
-    },
-    onError: (error, _input, context) => {
-      if (context?.before) queryClient.setQueryData(TREE_KEY, context.before);
+    // ...and are sent one after another, in the order they were made. So a new page is saved
+    // on the server before e.g. "page opened" or a title change for it arrives there.
+    scope: { id: 'tree' },
+    mutationFn: (change: Change<Input>) => request(change.input),
+    onError: (error, change) => {
+      if (change.before) queryClient.setQueryData(TREE_KEY, change.before);
       toast.show(`Not saved: ${error.message}`);
     },
     onSettled: () => {
@@ -43,6 +50,33 @@ export function useTreeMutation<Input>({ request, apply }: TreeMutationOptions<I
       }
     },
   });
+
+  /**
+   * Changes the tree in memory right now (in the same moment as the click, so e.g. a new page
+   * already exists when the app switches to it), then sends the request.
+   */
+  function start(input: Input): Change<Input> {
+    const before = queryClient.getQueryData<Tree>(TREE_KEY);
+    // A reload already under way would bring back data without this change. Cancel it; that
+    // puts back the data from before the reload, so the change is then applied once more.
+    // (`apply` gives the same result when applied twice.)
+    const reloading = queryClient.getQueryState(TREE_KEY)?.fetchStatus === 'fetching';
+    if (before) queryClient.setQueryData(TREE_KEY, apply(before, input));
+    if (reloading) {
+      void queryClient.cancelQueries({ queryKey: TREE_KEY }).then(() => {
+        const now = queryClient.getQueryData<Tree>(TREE_KEY);
+        if (now) queryClient.setQueryData(TREE_KEY, apply(now, input));
+      });
+    }
+    alsoApply?.(queryClient, input);
+    return { input, before };
+  }
+
+  return {
+    mutate: (input: Input) => mutation.mutate(start(input)),
+    /** Like mutate, but waits for the server (for steps that depend on each other). */
+    mutateAsync: (input: Input) => mutation.mutateAsync(start(input)),
+  };
 }
 
 /** Replaces the item with the given ID in a list (returns a new list). */

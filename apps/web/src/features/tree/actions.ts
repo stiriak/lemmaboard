@@ -5,18 +5,22 @@
 import {
   DEFAULT_PAPER_SIZE,
   DEFAULT_PAPER_TEMPLATE,
+  emptyPageContent,
   type CreateNotebook,
   type CreatePage,
   type CreateSection,
   type Notebook,
+  type Page,
   type PageSummary,
   type Section,
   type UpdateNotebook,
   type UpdateNotebookPrefs,
   type UpdatePage,
   type UpdateSection,
+  type Tree,
 } from '@lemmaboard/schema';
 import { api } from '../../api/client.ts';
+import { TREE_KEY } from './useTree.ts';
 import { replaceById, useTreeMutation } from './useTreeMutation.ts';
 
 const now = () => new Date().toISOString();
@@ -30,7 +34,7 @@ export function useCreateNotebook() {
     apply: (tree, input) => ({
       ...tree,
       notebooks: [
-        ...tree.notebooks,
+        ...tree.notebooks.filter((notebook) => notebook.id !== input.id),
         {
           id: input.id,
           name: input.name.trim(),
@@ -100,7 +104,10 @@ export function useCreateSection() {
       api<Section>('/api/v1/sections', { method: 'POST', body: input }),
     apply: (tree, input) => ({
       ...tree,
-      sections: [...tree.sections, { ...input, name: input.name.trim() }],
+      sections: [
+        ...tree.sections.filter((section) => section.id !== input.id),
+        { ...input, name: input.name.trim() },
+      ],
     }),
   });
 }
@@ -149,7 +156,22 @@ export function useCreatePage() {
         lastOpenedAt: null,
         updatedAt: now(),
       };
-      return { ...tree, pages: [...tree.pages, page] };
+      return { ...tree, pages: [...tree.pages.filter((p) => p.id !== input.id), page] };
+    },
+    // The new page's content is empty: put it in memory too, so opening the page right away
+    // does not ask the server for a page it may not have saved yet.
+    alsoApply: (queryClient, input) => {
+      const tree = queryClient.getQueryData<Tree>(TREE_KEY);
+      const summary = tree?.pages.find((p) => p.id === input.id);
+      const section = tree?.sections.find((s) => s.id === input.sectionId);
+      if (!summary || !section) return;
+      const full: Page = {
+        ...summary,
+        notebookId: section.notebookId,
+        content: emptyPageContent(),
+        revision: 1,
+      };
+      queryClient.setQueryData(['page', input.id], full);
     },
   });
 }

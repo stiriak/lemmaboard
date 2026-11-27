@@ -80,7 +80,8 @@ itself: no CDNs, outside fonts or trackers (GDPR).
   one copy.
 - **Changes show at once** ("optimistic"): `src/features/tree/actions.ts` changes the copy in memory and sends the
   request; if the server refuses, the change is undone and a message appears at the bottom
-  (`src/shared/Toast.tsx`). New things get their ID and sort key in the browser.
+  (`src/shared/Toast.tsx`). Requests are sent one after another in the order of the changes. New things get
+  their ID and sort key in the browser.
 - **Layout** (feature 16): `src/features/layout/` keeps this device's layout (rail/dropdown, tree/tabs,
   left/right) in a small Zustand store saved in the browser; `layout-logic.ts` has the rules (narrow screens use
   the dropdown; "Use on all my devices" is taken when newer than the device's own last change).

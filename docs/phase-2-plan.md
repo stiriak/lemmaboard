@@ -243,6 +243,21 @@ links (Phase 9), search inside pages (Phase 4 onwards).
     reload (a window-wide click guard now cancels that click); a page dropped onto another section's name landed
     back in its own section (own rule for what is "under" the pointer); the Ctrl+K window put the focus on its
     Close button instead of the search box; in the tabs layout a newly chosen tab jumped back after every reload.
+- **Found by the first CI run with both browsers (2026-11-27):**
+  - **The test browsers now each have their own school** on the test server (`E2E_SCHOOLS=1` in
+    `memory-server.ts`; users `admin@school.example` and `ipad@school.example`). Chromium and the iPad-sized WebKit
+    run at the same time and used to see each other's notebooks, which made name lookups ambiguous.
+  - **All changes go to the server one after another, in the order they were made** (TanStack Query mutation
+    `scope`). Before, "page opened" or a title change for a just-created page could reach the server before the
+    page itself, which refused it; the app then showed "Not saved" and undid the title. A test slows the server down
+    on purpose to check this.
+  - **Changes appear on screen in the same moment as the click** (not a moment later), so a new page never
+    flashes "This page is not here". A reload that was already running is cancelled and the change applied again.
+  - **A new page's empty content is kept in memory**, so opening it does not ask the server for it.
+  - **The paper dialogs take their starting values only when they open:** a reload while one was open reset the
+    choice, so the old paper was saved.
+  - Safari's warning "not cross-origin isolated" is ignored by the browser tests (harmless; Lemmaboard uses no
+    feature that needs it).
 - **Supply-chain protection (owner's decision 2026-11-27, own commit before the API):**
   - `pnpm-workspace.yaml`: `minimumReleaseAge: 10080` (7 days, strict), `trustPolicy: no-downgrade`,
     `blockExoticSubdeps: true`. pnpm's built-in default (1 day, not strict) was too weak.

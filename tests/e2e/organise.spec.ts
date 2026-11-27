@@ -11,8 +11,12 @@ async function notebookWithPages(page: Page, name: string, titles: string[]) {
   await page.getByRole('dialog').getByRole('button', { name: 'Create' }).click();
   await expect(page).toHaveURL(/\/page\//);
   for (const [i, title] of titles.entries()) {
-    if (i > 0) await panel(page, name).getByRole('button', { name: 'New page' }).first().click();
-    await expect(page.getByLabel('Page title')).toBeVisible();
+    if (i > 0) {
+      await panel(page, name).getByRole('button', { name: 'New page' }).first().click();
+      // Wait for the new page: its title is empty and has the cursor (not the previous page's).
+      await expect(page.getByLabel('Page title')).toHaveValue('');
+      await expect(page.getByLabel('Page title')).toBeFocused();
+    }
     await page.getByLabel('Page title').fill(title);
     await page.getByLabel('Page title').press('Enter');
     await expect(panel(page, name).getByRole('link', { name: title, exact: true })).toBeVisible();
@@ -205,4 +209,24 @@ test('drag notebooks on the rail', async ({ page }) => {
       return after.indexOf('Rail B') < after.indexOf('Rail A');
     })
     .toBe(true);
+});
+
+test('on a slow connection, a new page can be named at once', async ({ page }) => {
+  await notebookWithPages(page, 'Slow school Wi-Fi', ['First']);
+  // From now on, the server takes a second to create a page.
+  await page.route('**/api/v1/pages', async (route) => {
+    if (route.request().method() === 'POST') await new Promise((done) => setTimeout(done, 1000));
+    await route.continue();
+  });
+  await panel(page, 'Slow school Wi-Fi').getByRole('button', { name: 'New page' }).click();
+  await expect(page.getByLabel('Page title')).toBeFocused();
+  await page.keyboard.type('Named before the server answered');
+  await page.keyboard.press('Enter');
+
+  // Everything waits for the page to exist on the server; nothing is refused or undone.
+  await expect(page.getByText(/Not saved/)).toHaveCount(0);
+  await page.waitForTimeout(1500);
+  await expect(page.getByText(/Not saved/)).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByLabel('Page title')).toHaveValue('Named before the server answered');
 });

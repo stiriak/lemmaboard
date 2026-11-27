@@ -52,6 +52,8 @@ Last updated: 2026-11-27.
     `features/tree/moves.ts`, `features/workspace/useTreeDrag.ts` with `treeCollisions`), tags
     (`features/tags/`, `features/tree/tag-actions.ts`), favourites/recent (`features/bookshelf/PageShortcuts.tsx`),
     "Move to…" for pages. Browser tests: `tests/e2e/organise.spec.ts`. Owner checklist: `docs/phase-2-testing.md`.
+  - After the first CI run: each test browser has its own school (`E2E_SCHOOLS=1`, `tests/e2e/helpers.ts`);
+    tree changes are sent in order (`scope` in `useTreeMutation.ts`) and applied on screen synchronously.
 - **Next: the owner tests Phase 2** with `docs/phase-2-testing.md` (computer and tablet; CI on GitHub runs the
   iPad-sized WebKit tests, which cannot run in the sandbox). Fix what they find.
 - After the owner's OK on Phase 2: Phase 3a starts with a plan (`docs/phase-3a-plan.md`), waiting for approval.

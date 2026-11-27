@@ -12,7 +12,10 @@ export function useCreateTag() {
     request: (input: CreateTag) => api<Tag>('/api/v1/tags', { method: 'POST', body: input }),
     apply: (tree, input) => ({
       ...tree,
-      tags: [...tree.tags, { ...input, name: input.name.trim() }].sort(byName),
+      tags: [
+        ...tree.tags.filter((tag) => tag.id !== input.id),
+        { ...input, name: input.name.trim() },
+      ].sort(byName),
     }),
   });
 }

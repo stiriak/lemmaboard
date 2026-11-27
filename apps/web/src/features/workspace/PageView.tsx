@@ -36,6 +36,8 @@ export function PageView({ page }: { page: PageSummary }) {
   const content = useQuery({
     queryKey: ['page', page.id],
     queryFn: () => api<Page>(`/api/v1/pages/${page.id}`),
+    // A page just created is already in memory (see useCreatePage); no need to ask at once.
+    staleTime: 30 * 1000,
   });
   const markOpened = useMarkPageOpened();
   const location = useLocation();

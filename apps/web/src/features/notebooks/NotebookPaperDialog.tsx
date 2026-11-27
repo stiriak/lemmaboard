@@ -19,9 +19,11 @@ export function NotebookPaperDialog({ open, onOpenChange, notebook }: Props) {
     size: notebook.defaultSize,
   });
 
+  // Start from the notebook's paper each time the dialog opens, and only then: a reload of the
+  // same data while it is open must not undo what was chosen.
   useEffect(() => {
     if (open) setPaper({ template: notebook.defaultTemplate, size: notebook.defaultSize });
-  }, [open, notebook.defaultTemplate, notebook.defaultSize]);
+  }, [open]);
 
   return (
     <Dialog

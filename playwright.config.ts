@@ -15,23 +15,36 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    // Logs in once and saves the cookie (tests/e2e/login.setup.ts); the others start logged in.
-    { name: 'setup', testMatch: /login\.setup\.ts/ },
+    // Log in once per browser, each as its own user (tests/e2e/login.setup.ts); the tests then
+    // start logged in. The setups run in Chromium; the saved login works in WebKit too.
+    {
+      name: 'setup-chromium',
+      testMatch: /login\.setup\.ts/,
+      metadata: { forProject: 'chromium' },
+    },
+    {
+      name: 'setup-webkit-ipad',
+      testMatch: /login\.setup\.ts/,
+      metadata: { forProject: 'webkit-ipad' },
+    },
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'], storageState: 'test-results/.auth/admin.json' },
-      dependencies: ['setup'],
+      use: { ...devices['Desktop Chrome'], storageState: 'test-results/.auth/chromium.json' },
+      dependencies: ['setup-chromium'],
     },
     {
       name: 'webkit-ipad',
-      use: { ...devices['iPad Pro 11 landscape'], storageState: 'test-results/.auth/admin.json' },
-      dependencies: ['setup'],
+      use: {
+        ...devices['iPad Pro 11 landscape'],
+        storageState: 'test-results/.auth/webkit-ipad.json',
+      },
+      dependencies: ['setup-webkit-ipad'],
     },
   ],
   webServer: {
     command: 'pnpm --filter @lemmaboard/web build && node apps/server/src/testing/memory-server.ts',
     url: `http://localhost:${port}/api/health`,
-    env: { PORT: String(port) },
+    env: { PORT: String(port), E2E_SCHOOLS: '1' },
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
