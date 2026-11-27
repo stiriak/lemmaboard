@@ -1,0 +1,15 @@
+# Copy this file to projects/plancil-combined.yaml, next to the combined compose.yaml:
+#
+#   cp lemmaboard/docs/plancil-combined.example.yaml plancil-combined.yaml
+#
+# Why it is needed: Plancil's database volume is called just "db-data", and Docker puts the
+# project name in front of it. Run alone from the plancil/ folder it is "plancil_db-data";
+# in the combined stack (project "teacher") it would be "teacher_db-data", a new, empty
+# database. This file tells Docker to use Plancil's real volume, so both ways show the same data.
+#
+# If your Plancil folder has another name, replace "plancil" below with that folder name.
+# `docker volume ls` lists the volumes that exist.
+
+volumes:
+  db-data:
+    name: plancil_db-data

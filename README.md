@@ -105,7 +105,8 @@ as one stack:
 projects/
 ├── plancil/
 ├── lemmaboard/
-└── compose.yaml      ← copied from lemmaboard/docs/combined-compose.example.yaml
+├── compose.yaml            ← copied from lemmaboard/docs/combined-compose.example.yaml
+└── plancil-combined.yaml   ← copied from lemmaboard/docs/plancil-combined.example.yaml
 ```
 
 ```sh
@@ -113,13 +114,17 @@ cd projects
 (cd plancil && docker compose down)       # stop the standalone stacks first
 (cd lemmaboard && docker compose down)
 cp lemmaboard/docs/combined-compose.example.yaml compose.yaml
+cp lemmaboard/docs/plancil-combined.example.yaml plancil-combined.yaml
 docker compose up -d
 ```
 
 - Each project still reads its own `.env` from its own folder.
-- Both use the same data as when run alone (Lemmaboard's database volume has the fixed name `lemmaboard-db-data`).
-- Never run a project alone and in the combined stack at the same time. Docker prevents it: the container names are
-  fixed, so the second start fails with "container name ... is already in use".
+- Both use the same data as when run alone. Lemmaboard's database volume has the fixed name `lemmaboard-db-data`.
+  Plancil's volume would get a new name in the combined stack (`teacher_db-data` instead of `plancil_db-data`, an
+  empty database), so `plancil-combined.yaml` points it back to `plancil_db-data`. If your Plancil folder has another
+  name, change that file to match (`docker volume ls` lists the volumes).
+- Never run a project alone and in the combined stack at the same time. For Lemmaboard, Docker prevents it (fixed
+  container names: "container name ... is already in use"); a second Plancil fails because port 8000 is taken.
 - Inside the shared network `teacher-net`, Plancil reaches Lemmaboard at `http://lemmaboard-app:8100`.
 - `COMPOSE_FILE` in `lemmaboard/.env` is not read in the combined stack. To build Lemmaboard from source there, use
   the commented lines in the combined file instead.

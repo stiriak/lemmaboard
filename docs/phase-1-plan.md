@@ -162,6 +162,14 @@ Not yet: pg-boss, MathLive, perfect-freehand, Dexie etc. They arrive in the phas
   - **Not done:** `MAX_UPLOAD_MB` is left out of `.env.example` until Phase 8 uses it. No `docs/decisions/` files:
     decisions stay in the phase plans, where they already are.
 
+- **Changes found during the owner's test (2026-11-27):**
+  - **Plancil's compose file is `docker-compose.yml`**, not `compose.yaml`; the combined example includes it by that name.
+  - **Plancil's database volume in the combined stack:** its volume is just `db-data`, so Docker would name it
+    `teacher_db-data` there instead of `plancil_db-data` (an empty database). A second small file,
+    `docs/plancil-combined.example.yaml` (copied to `projects/plancil-combined.yaml`), is included together with
+    Plancil's file and sets the volume name back to `plancil_db-data`. Rejected: naming the combined stack `plancil`,
+    because commands typed in `plancil/` would then act on the combined stack's containers.
+
 - **Node 26** (Active LTS since October 2026; checked: 26.13.1 is current). Docker images use `node:26-alpine`;
   the app runs as the built-in `node` user (UID 1000), not root.
 - **PostgreSQL 17** (`postgres:17-alpine`), its data in the named volume `lemmaboard-db-data`.

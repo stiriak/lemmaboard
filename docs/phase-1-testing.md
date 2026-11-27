@@ -102,20 +102,16 @@ On the tablet, open `http://192.168.x.x:8100`:
 
 ## 6. Together with Plancil
 
-First, for Claude: in Claude Code, run this and leave the output in the chat (the sandbox cannot see Plancil's
-folder, so the combined example was written without reading Plancil's real compose file):
-
-```text
-! cat ../plancil/compose.yaml
-```
-
-Then try the combined stack:
+(Done: Plancil's `docker-compose.yml` was checked on 2026-11-27. That found a wrong file name and a different
+database volume for Plancil in the combined stack; both are fixed with the extra file `plancil-combined.yaml`.)
 
 ```sh
 cd ~/projects
 (cd plancil && docker compose down)
 (cd lemmaboard && docker compose down)
 cp lemmaboard/docs/combined-compose.example.yaml compose.yaml
+cp lemmaboard/docs/plancil-combined.example.yaml plancil-combined.yaml
+docker volume ls | grep db-data      # plancil_db-data should be in the list
 ```
 
 Because no Lemmaboard release exists yet, edit `projects/compose.yaml`: comment out the line
@@ -128,12 +124,14 @@ docker compose ps
 ```
 
 - [ ] All Plancil and Lemmaboard containers are running/healthy
-- [ ] Plancil works at <http://localhost:8000>
+- [ ] Plancil works at <http://localhost:8000> **with your existing data** (same database as when run alone)
+- [ ] Docker did not build Plancil (it uses the released image); if it did, note it
 - [ ] Lemmaboard works at <http://localhost:8100> **with the same login and data as in step 3** (same database)
 - [ ] Both are on one network:
       `docker compose exec lemmaboard-app wget -qO- http://app:8000/ | head -c 200` prints something from Plancil
 - [ ] Starting Lemmaboard alone now fails, as intended:
       `cd lemmaboard && docker compose up -d` → "container name ... is already in use"
+- [ ] `docker volume ls | grep teacher_db-data` prints nothing (no empty extra Plancil database was made)
 
 Back to normal afterwards:
 
@@ -161,4 +159,3 @@ git push origin v0.1.0
 
 - The ticks and crosses above, with error messages (copy the text; screenshots are fine for visual problems)
 - Anything that looked wrong or confusing, even if it worked
-- The output of `cat ../plancil/compose.yaml` (step 6)

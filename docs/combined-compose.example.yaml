@@ -1,24 +1,30 @@
 # Runs Plancil and Lemmaboard together, from the projects/ folder:
 #
 #   projects/
-#   ├── plancil/       (its own compose.yaml and .env)
-#   ├── lemmaboard/    (its own compose.yaml and .env)
-#   └── compose.yaml   ← a copy of this file
+#   ├── plancil/                (its own docker-compose.yml and .env)
+#   ├── lemmaboard/             (its own compose.yaml and .env)
+#   ├── compose.yaml            ← a copy of this file
+#   └── plancil-combined.yaml   ← a copy of lemmaboard/docs/plancil-combined.example.yaml
 #
 #   cp lemmaboard/docs/combined-compose.example.yaml compose.yaml
+#   cp lemmaboard/docs/plancil-combined.example.yaml plancil-combined.yaml
 #   docker compose up -d
 #
 # Each project keeps its own .env, database and data: `include` reads every project's
 # .env from that project's folder, and relative paths stay relative to that folder.
-# Stop the standalone stacks first (`docker compose down` in each project folder);
-# Docker refuses to start a second copy because the container names are fixed.
+# plancil-combined.yaml makes Plancil use the same database volume as when it runs alone.
+# Stop the standalone stacks first (`docker compose down` in each project folder).
 
 name: teacher
 
 include:
-  - path: plancil/compose.yaml
+  # The first file is Plancil's own; the second only changes the name of its database volume.
+  - path:
+      - plancil/docker-compose.yml
+      - plancil-combined.yaml
   - path: lemmaboard/compose.yaml
-  # To build Lemmaboard from source instead (COMPOSE_FILE in lemmaboard/.env is not read here):
+  # To build Lemmaboard from source instead (COMPOSE_FILE in lemmaboard/.env is not read here),
+  # replace the line above with these three:
   # - path:
   #     - lemmaboard/compose.yaml
   #     - lemmaboard/compose.build.yaml
