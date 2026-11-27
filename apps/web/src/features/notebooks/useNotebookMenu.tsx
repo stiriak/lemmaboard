@@ -1,25 +1,26 @@
 /**
- * The actions for one notebook (rename and colour, paper for new pages, pin, archive, delete),
+ * The actions for one notebook (rename, colour, paper for new pages, pin, archive, delete),
  * with the dialogs they need. Used on the bookshelf and above the sidebar:
  *
  *   const menu = useNotebookMenu(notebook);
  *   <ActionMenu label="Notebook actions" actions={menu.actions} />
+ *   {menu.renaming ? <InlineEdit ... onDone={menu.finishRename} /> : notebook.name}
  *   {menu.dialogs}
  */
 import type { Notebook } from '@lemmaboard/schema';
-import { Archive, ArchiveRestore, FileCog, Palette, Pin, PinOff, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, FileCog, Pencil, Pin, PinOff, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ConfirmDialog } from '../../shared/ConfirmDialog.tsx';
-import type { MenuAction } from '../../shared/Menu.tsx';
-import { NameColourDialog } from '../../shared/NameColourDialog.tsx';
+import type { MenuEntry } from '../../shared/Menu.tsx';
 import { useDeleteNotebook, useUpdateNotebook, useUpdateNotebookPrefs } from '../tree/actions.ts';
 import { NotebookPaperDialog } from './NotebookPaperDialog.tsx';
 
-type OpenDialog = 'edit' | 'paper' | 'delete' | null;
+type OpenDialog = 'paper' | 'delete' | null;
 
 export function useNotebookMenu(notebook: Notebook) {
   const [dialog, setDialog] = useState<OpenDialog>(null);
+  const [renaming, setRenaming] = useState(false);
   const update = useUpdateNotebook();
   const updatePrefs = useUpdateNotebookPrefs();
   const remove = useDeleteNotebook();
@@ -27,8 +28,12 @@ export function useNotebookMenu(notebook: Notebook) {
   const archived = notebook.archivedAt !== null;
   const close = (open: boolean) => !open && setDialog(null);
 
-  const actions: MenuAction[] = [
-    { label: 'Rename and colour…', icon: Palette, onSelect: () => setDialog('edit') },
+  const actions: MenuEntry[] = [
+    { label: 'Rename', icon: Pencil, onSelect: () => setRenaming(true) },
+    {
+      colour: notebook.colour,
+      onColour: (colour) => update.mutate({ id: notebook.id, changes: { colour } }),
+    },
     { label: 'Paper for new pages…', icon: FileCog, onSelect: () => setDialog('paper') },
     notebook.pinned
       ? {
@@ -57,16 +62,6 @@ export function useNotebookMenu(notebook: Notebook) {
 
   const dialogs = (
     <>
-      <NameColourDialog
-        open={dialog === 'edit'}
-        onOpenChange={close}
-        title="Rename notebook"
-        nameLabel="Name"
-        submitLabel="Save"
-        initialName={notebook.name}
-        initialColour={notebook.colour}
-        onSubmit={(name, colour) => update.mutate({ id: notebook.id, changes: { name, colour } })}
-      />
       <NotebookPaperDialog open={dialog === 'paper'} onOpenChange={close} notebook={notebook} />
       <ConfirmDialog
         open={dialog === 'delete'}
@@ -82,5 +77,11 @@ export function useNotebookMenu(notebook: Notebook) {
     </>
   );
 
-  return { actions, dialogs };
+  /** For <InlineEdit onDone>: saves the new name (null = cancelled) and ends renaming. */
+  function finishRename(name: string | null) {
+    setRenaming(false);
+    if (name) update.mutate({ id: notebook.id, changes: { name } });
+  }
+
+  return { actions, dialogs, renaming, finishRename };
 }

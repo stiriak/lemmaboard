@@ -1,6 +1,7 @@
 import { makeRailLabel, type Notebook } from '@lemmaboard/schema';
 import { Pin } from 'lucide-react';
 import { Link } from 'react-router';
+import { InlineEdit } from '../../shared/InlineEdit.tsx';
 import { ActionMenu, ContextActions } from '../../shared/Menu.tsx';
 import { paletteStyle } from '../../shared/palette.ts';
 import { useNotebookMenu } from '../notebooks/useNotebookMenu.tsx';
@@ -24,9 +25,13 @@ export function NotebookCover({ notebook }: { notebook: Notebook }) {
         </Link>
       </ContextActions>
       <div className={styles.caption}>
-        <Link to={`/notebook/${notebook.id}`} className={styles.name}>
-          {notebook.name}
-        </Link>
+        {menu.renaming ? (
+          <InlineEdit value={notebook.name} label="Notebook name" onDone={menu.finishRename} />
+        ) : (
+          <Link to={`/notebook/${notebook.id}`} className={styles.name}>
+            {notebook.name}
+          </Link>
+        )}
         <ActionMenu label={`Actions for ${notebook.name}`} actions={menu.actions} />
       </div>
       {menu.dialogs}

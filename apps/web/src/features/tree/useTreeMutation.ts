@@ -13,15 +13,15 @@ interface TreeMutationOptions<Input> {
   request: (input: Input) => Promise<unknown>;
   /** Applies the same change to the tree in memory (must not modify `tree` itself). */
   apply: (tree: Tree, input: Input) => Tree;
-  /** Reload the tree from the server afterwards (for changes the browser cannot fully predict). */
-  reload?: boolean;
 }
 
-export function useTreeMutation<Input>({ request, apply, reload }: TreeMutationOptions<Input>) {
+export function useTreeMutation<Input>({ request, apply }: TreeMutationOptions<Input>) {
   const queryClient = useQueryClient();
   const toast = useToast();
 
   return useMutation({
+    // All tree changes share this key, so we can ask "are other changes still under way?".
+    mutationKey: TREE_KEY,
     mutationFn: request,
     onMutate: async (input: Input) => {
       // Stop a reload that is under way, so it cannot overwrite our change with old data.
@@ -35,7 +35,12 @@ export function useTreeMutation<Input>({ request, apply, reload }: TreeMutationO
       toast.show(`Not saved: ${error.message}`);
     },
     onSettled: () => {
-      if (reload) void queryClient.invalidateQueries({ queryKey: TREE_KEY });
+      // When the last of several quick changes is done, load the tree from the server once, so
+      // the screen ends up exactly as saved. (A reload that started while a change was on its
+      // way could otherwise have brought back the old data.)
+      if (queryClient.isMutating({ mutationKey: TREE_KEY }) === 1) {
+        void queryClient.invalidateQueries({ queryKey: TREE_KEY });
+      }
     },
   });
 }

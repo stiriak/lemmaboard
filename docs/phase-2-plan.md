@@ -198,6 +198,14 @@ links (Phase 9), search inside pages (Phase 4 onwards).
     and asking every time gets in the way.
   - **The top bar has one "Menu"** (Recently deleted, Change password, Log out) instead of separate buttons; Layout
     settings join it in commit 4.
+  - **Renaming happens in place (owner's request after testing commit 3):** "Rename" in a menu turns the name of
+    the notebook (sidebar or bookshelf), section or page into a text field; Enter or clicking elsewhere saves, Escape
+    cancels. Colours are chosen in a "Colour" submenu that names each colour. A new section appears at once as
+    "Section N" with its name ready to type over. Only "New notebook" keeps its dialog (it needs a name and colour
+    before it exists, then opens its first page). Rejected: rename dialogs (an extra window for a small change).
+  - **After changes, the tree is loaded once more from the server** (when the last of several quick changes is
+    done). Found by the browser tests: a reload that started while a change was on its way could bring back the
+    old data and show it until the next reload.
   - **Paper choices use the browser's own drop-down lists,** which tablets show as their touch-friendly picker.
   - **The web bundle is 163 KB compressed** (mostly React and Zod). Big libraries of later phases (MathLive, pdf.js)
     will be loaded only when needed.

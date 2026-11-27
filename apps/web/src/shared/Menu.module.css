@@ -46,3 +46,21 @@
 .danger {
   color: var(--color-danger);
 }
+
+.item[data-state='open'] {
+  background: var(--color-surface-hover);
+}
+
+.end {
+  margin-left: auto;
+  display: inline-flex;
+}
+
+.swatch {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--swatch);
+}
