@@ -70,10 +70,9 @@ export function useSortableItem(id: string, label: string) {
   const style: CSSProperties = {
     transform: CSS.Translate.toString(transform),
     transition,
-    // The dragged item stays above its neighbours and looks lifted.
-    zIndex: isDragging ? 10 : undefined,
-    opacity: isDragging ? 0.85 : undefined,
-    position: isDragging ? 'relative' : undefined,
+    // While dragged, a floating copy follows the pointer (DragPreview.tsx); the item itself
+    // stays in the list, faded, to show where it will land.
+    opacity: isDragging ? 0.4 : undefined,
   };
   // While this item is dragged, the click that follows the drop is cancelled (see below).
   useEffect(() => {

@@ -10,6 +10,7 @@ import { EyeOff, LayoutGrid, Type } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { announcements, useDragSensors, useSortableItem } from '../../shared/dnd.ts';
+import { DragPreview, useDragPreview } from '../../shared/DragPreview.tsx';
 import { InlineEdit } from '../../shared/InlineEdit.tsx';
 import { ContextActions, type MenuEntry } from '../../shared/Menu.tsx';
 import { paletteStyle } from '../../shared/palette.ts';
@@ -32,13 +33,19 @@ export function NotebookRail({ currentNotebookId, className }: NotebookRailProps
   const onRail = tree ? activeNotebooks(tree).filter((notebook) => notebook.showOnRail) : [];
   const sensors = useDragSensors();
   const reorder = useReorderNotebooks(onRail);
+  const preview = useDragPreview();
   const nameOf = (id: string) => onRail.find((n) => n.id === id)?.name ?? 'notebook';
 
   return (
     <nav className={`${styles.rail} ${className ?? ''}`} aria-label="Notebooks on the rail">
       <DndContext
         sensors={sensors}
-        onDragEnd={reorder}
+        onDragStart={preview.onDragStart}
+        onDragEnd={(event) => {
+          preview.clear();
+          reorder(event);
+        }}
+        onDragCancel={preview.clear}
         accessibility={{ announcements: announcements(nameOf) }}
       >
         <SortableContext items={onRail.map((n) => n.id)} strategy={verticalListSortingStrategy}>
@@ -52,6 +59,7 @@ export function NotebookRail({ currentNotebookId, className }: NotebookRailProps
             ))}
           </ul>
         </SortableContext>
+        <DragPreview label={preview.active ? nameOf(preview.active) : null} />
       </DndContext>
       <button
         className={styles.all}

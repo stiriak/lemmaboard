@@ -258,6 +258,13 @@ links (Phase 9), search inside pages (Phase 4 onwards).
     choice, so the old paper was saved.
   - Safari's warning "not cross-origin isolated" is ignored by the browser tests (harmless; Lemmaboard uses no
     feature that needs it).
+- **Found in the owner's test on the iPad (2026-11-27):**
+  - **A dragged page disappeared behind the note** when dragged out of the panel: it was moved inside the panel,
+    which cuts off what sticks out (so that it can scroll). Now a floating copy follows the pen above everything
+    (`shared/DragPreview.tsx`, dnd-kit's DragOverlay drawn outside all panels) and the original stays faded in
+    its place. Same for sections, tabs, rail tiles and bookshelf covers.
+  - **Dropping over the note no longer moves anything.** With a pointer, the target must be under it; before, the
+    nearest page was taken. (The keyboard still moves to the nearest item.)
 - **Supply-chain protection (owner's decision 2026-11-27, own commit before the API):**
   - `pnpm-workspace.yaml`: `minimumReleaseAge: 10080` (7 days, strict), `trustPolicy: no-downgrade`,
     `blockExoticSubdeps: true`. pnpm's built-in default (1 day, not strict) was too weak.

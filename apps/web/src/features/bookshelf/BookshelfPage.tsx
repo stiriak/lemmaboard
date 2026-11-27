@@ -9,6 +9,7 @@ import { BookPlus } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../shared/Button.tsx';
 import { announcements, useDragSensors } from '../../shared/dnd.ts';
+import { DragPreview, useDragPreview } from '../../shared/DragPreview.tsx';
 import { Message } from '../../shared/Message.tsx';
 import { NameColourDialog } from '../../shared/NameColourDialog.tsx';
 import screen from '../../shared/Screen.module.css';
@@ -26,6 +27,7 @@ export function BookshelfPage() {
   const sensors = useDragSensors();
   const active = tree ? activeNotebooks(tree) : [];
   const reorder = useReorderNotebooks(active);
+  const preview = useDragPreview();
   const nameOf = (id: string) => active.find((n) => n.id === id)?.name ?? 'notebook';
 
   if (error) {
@@ -58,7 +60,12 @@ export function BookshelfPage() {
       ) : (
         <DndContext
           sensors={sensors}
-          onDragEnd={reorder}
+          onDragStart={preview.onDragStart}
+          onDragEnd={(event) => {
+            preview.clear();
+            reorder(event);
+          }}
+          onDragCancel={preview.clear}
           accessibility={{ announcements: announcements(nameOf) }}
         >
           <SortableContext items={active.map((n) => n.id)} strategy={rectSortingStrategy}>
@@ -68,6 +75,7 @@ export function BookshelfPage() {
               ))}
             </ul>
           </SortableContext>
+          <DragPreview label={preview.active ? nameOf(preview.active) : null} />
         </DndContext>
       )}
 

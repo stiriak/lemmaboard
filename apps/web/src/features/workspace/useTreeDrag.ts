@@ -29,25 +29,29 @@ function parse(
 
 /**
  * Which item the dragged one is "over". dnd-kit's default picks what it overlaps most, which for a
- * page is often its own (big) section. Instead:
- *  - a page: the page under the pointer, else the section under the pointer, else the nearest page;
- *  - a section: the nearest other section.
- * The keyboard has no pointer, so it always gets the nearest item.
+ * page is often its own (big) section. Instead, with a pointer (pen, finger, mouse):
+ *  - a page: the page under the pointer, else the section under the pointer;
+ *  - a section: the section under the pointer;
+ *  - nothing under the pointer (e.g. over the note): no target, so the drop changes nothing.
+ * The keyboard has no pointer, so it gets the nearest item of the same kind.
  */
 export const treeCollisions: CollisionDetection = (args) => {
   const draggingSection = String(args.active.id).startsWith('section:');
-  const only = (kind: string) =>
-    args.droppableContainers.filter((container) => String(container.id).startsWith(kind));
-  if (draggingSection) return closestCenter({ ...args, droppableContainers: only('section:') });
+  const ofKind = (kind: string) => (collision: { id: string | number }) =>
+    String(collision.id).startsWith(kind);
 
-  if (args.pointerCoordinates) {
-    const under = pointerWithin(args);
-    const pages = under.filter((collision) => String(collision.id).startsWith('page:'));
-    if (pages.length > 0) return pages;
-    const sections = under.filter((collision) => String(collision.id).startsWith('section:'));
-    if (sections.length > 0) return sections;
+  if (!args.pointerCoordinates) {
+    const kind = draggingSection ? 'section:' : 'page:';
+    return closestCenter({
+      ...args,
+      droppableContainers: args.droppableContainers.filter(ofKind(kind)),
+    });
   }
-  return closestCenter({ ...args, droppableContainers: only('page:') });
+  const under = pointerWithin(args);
+  const pages = under.filter(ofKind('page:'));
+  const sections = under.filter(ofKind('section:'));
+  if (draggingSection) return sections;
+  return pages.length > 0 ? pages : sections;
 };
 
 export function useTreeDrag(tree: Tree | undefined, notebookId: string) {
@@ -97,6 +101,15 @@ export function useTreeDrag(tree: Tree | undefined, notebookId: string) {
     updatePage.mutate({ id: page.id, changes });
   }
 
+  /** The plain name, for the floating copy while dragging. */
+  function labelOf(dragId: string): string {
+    const item = parse(dragId);
+    if (!tree || !item) return '';
+    if (item.kind === 'section') return tree.sections.find((s) => s.id === item.id)?.name ?? '';
+    const page = tree.pages.find((p) => p.id === item.id);
+    return page ? pageTitle(page) : '';
+  }
+
   /** Names for screen reader announcements. */
   function nameOf(dragId: string): string {
     const item = parse(dragId);
@@ -107,5 +120,5 @@ export function useTreeDrag(tree: Tree | undefined, notebookId: string) {
     return page ? `page ${pageTitle(page)}` : 'page';
   }
 
-  return { onDragEnd, nameOf };
+  return { onDragEnd, nameOf, labelOf };
 }

@@ -230,3 +230,34 @@ test('on a slow connection, a new page can be named at once', async ({ page }) =
   await page.reload();
   await expect(page.getByLabel('Page title')).toHaveValue('Named before the server answered');
 });
+
+test('a dragged page floats above the note, not behind it', async ({ page }) => {
+  await notebookWithPages(page, 'Floating', ['Above everything', 'Second']);
+  const from = (await panel(page, 'Floating')
+    .getByRole('link', { name: 'Above everything', exact: true })
+    .boundingBox())!;
+  const sheet = (await page.getByText('Writing on pages arrives in Phase 3.').boundingBox())!;
+
+  // Drag the page out of the panel, over the middle of the note.
+  await page.mouse.move(from.x + 20, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 20, from.y + from.height / 2 + 10, { steps: 5 });
+  const x = sheet.x + sheet.width / 2;
+  const y = sheet.y - 100;
+  await page.mouse.move(x, y, { steps: 15 });
+
+  const preview = page.locator('[data-drag-preview]');
+  await expect(preview).toHaveText('Above everything');
+  // The floating copy is the topmost thing under the pointer.
+  // (Runs in the browser; written as text because the tests' TypeScript has no browser types.)
+  const onTop = await page.evaluate(
+    `document.elementFromPoint(${x}, ${y})?.closest('[data-drag-preview]') !== null`,
+  );
+  expect(onTop).toBe(true);
+  await page.screenshot({ path: test.info().outputPath('dragging.png') });
+
+  // Dropped over the note (not a list), nothing moves.
+  await page.mouse.up();
+  await expect(preview).toHaveCount(0);
+  expect(await pageOrder(page, 'Floating')).toEqual(['Above everything', 'Second']);
+});

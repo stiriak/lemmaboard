@@ -12,6 +12,7 @@ import type { Notebook, PageSummary, Section } from '@lemmaboard/schema';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { announcements, useDragSensors } from '../../shared/dnd.ts';
+import { DragPreview, useDragPreview } from '../../shared/DragPreview.tsx';
 import { SHORTCUTS, useShortcut } from '../../shared/shortcuts.ts';
 import { useLayoutStore } from '../layout/layoutStore.ts';
 import { useLayout } from '../layout/useLayout.ts';
@@ -40,6 +41,7 @@ export function WorkspaceFrame({ notebook, currentPage, children }: Props) {
   const [newSectionId, setNewSectionId] = useState<string | null>(null);
   const sensors = useDragSensors();
   const drag = useTreeDrag(tree, notebook.id);
+  const preview = useDragPreview();
 
   const sections = tree ? sectionsOf(tree, notebook.id) : [];
   const currentPageId = currentPage?.id ?? null;
@@ -77,7 +79,12 @@ export function WorkspaceFrame({ notebook, currentPage, children }: Props) {
       <DndContext
         sensors={sensors}
         collisionDetection={treeCollisions}
-        onDragEnd={drag.onDragEnd}
+        onDragStart={preview.onDragStart}
+        onDragEnd={(event) => {
+          preview.clear();
+          drag.onDragEnd(event);
+        }}
+        onDragCancel={preview.clear}
         accessibility={{ announcements: announcements(drag.nameOf) }}
       >
         {showPanels && !tabs && (
@@ -108,6 +115,7 @@ export function WorkspaceFrame({ notebook, currentPage, children }: Props) {
           )}
           {children}
         </div>
+        <DragPreview label={preview.active ? drag.labelOf(preview.active) : null} />
       </DndContext>
     </div>
   );
