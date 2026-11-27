@@ -123,6 +123,11 @@ docker compose up -d
   Plancil's volume would get a new name in the combined stack (`teacher_db-data` instead of `plancil_db-data`, an
   empty database), so `plancil-combined.yaml` points it back to `plancil_db-data`. If your Plancil folder has another
   name, change that file to match (`docker volume ls` lists the volumes).
+- If you run Plancil from another folder (e.g. `~/docker/plancil`), change the Plancil path in `compose.yaml` to
+  that folder. Its `.env` holds the real database password; a source-code copy of Plancil usually has another one,
+  and Plancil then fails with "password authentication failed".
+- Two Plancil folders that are both called `plancil` (e.g. a running copy and a source-code copy) are the same Docker
+  project: `docker compose down` in either one stops the running Plancil, and both use the volume `plancil_db-data`.
 - Never run a project alone and in the combined stack at the same time. For Lemmaboard, Docker prevents it (fixed
   container names: "container name ... is already in use"); a second Plancil fails because port 8000 is taken.
 - Inside the shared network `teacher-net`, Plancil reaches Lemmaboard at `http://lemmaboard-app:8100`.

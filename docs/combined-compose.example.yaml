@@ -14,11 +14,16 @@
 # .env from that project's folder, and relative paths stay relative to that folder.
 # plancil-combined.yaml makes Plancil use the same database volume as when it runs alone.
 # Stop the standalone stacks first (`docker compose down` in each project folder).
+#
+# Plancil somewhere else? Point the path below at the folder you really run Plancil from,
+# e.g. ../docker/plancil/docker-compose.yml. That folder's .env (with the real database
+# password) is the one that is used.
 
 name: teacher
 
 include:
-  # The first file is Plancil's own; the second only changes the name of its database volume.
+  # The first file is Plancil's own (the folder you run Plancil from);
+  # the second only changes the name of its database volume.
   - path:
       - plancil/docker-compose.yml
       - plancil-combined.yaml

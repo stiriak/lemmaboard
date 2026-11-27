@@ -105,14 +105,18 @@ On the tablet, open `http://192.168.x.x:8100`:
 (Done: Plancil's `docker-compose.yml` was checked on 2026-11-27. That found a wrong file name and a different
 database volume for Plancil in the combined stack; both are fixed with the extra file `plancil-combined.yaml`.)
 
+Your running Plancil is in `~/docker/plancil` (not the source copy in `~/projects/plancil`, whose `.env` has a
+different database password).
+
 ```sh
 cd ~/projects
-(cd plancil && docker compose down)
+(cd ~/docker/plancil && docker compose down)
 (cd lemmaboard && docker compose down)
 cp lemmaboard/docs/combined-compose.example.yaml compose.yaml
 cp lemmaboard/docs/plancil-combined.example.yaml plancil-combined.yaml
-docker volume ls | grep db-data      # plancil_db-data should be in the list
 ```
+
+In `~/projects/compose.yaml`, change `plancil/docker-compose.yml` to `../docker/plancil/docker-compose.yml`.
 
 Because no Lemmaboard release exists yet, edit `projects/compose.yaml`: comment out the line
 `- path: lemmaboard/compose.yaml` and switch on the three commented lines below it that list
@@ -137,7 +141,8 @@ Back to normal afterwards:
 
 ```sh
 cd ~/projects && docker compose down
-cd lemmaboard && docker compose up -d
+cd ~/docker/plancil && docker compose up -d
+cd ~/projects/lemmaboard && docker compose up -d
 ```
 
 ## 7. Optional: first release

@@ -41,6 +41,9 @@ Last updated: 2026-11-26.
   tablet, combined with Plancil, CI on GitHub) and brings the results. Fix what they find. Pushed to GitHub on
   2026-11-27: CI green (`check`, `e2e` incl. WebKit, `docker`). Plancil's real `docker-compose.yml` was read (the owner pasted it): the combined
   example now includes it with `docs/plancil-combined.example.yaml`, which keeps Plancil's volume name `plancil_db-data`.
+  The owner runs Plancil from `~/docker/plancil` (real `.env`) and Lemmaboard from `~/projects/lemmaboard`;
+  `~/projects/plancil` is Plancil's source copy with another DB password. Both Plancil folders are the same Docker
+  project "plancil": never tell the owner to run `docker compose` in `~/projects/plancil`.
   Unverified so far: the standalone and tablet tests on the owner's machine, the combined run, and the release workflow.
 - After the owner's OK: Phase 2 starts with a plan (`docs/phase-2-plan.md`), waiting for approval.
 
