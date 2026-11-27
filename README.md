@@ -6,11 +6,28 @@ Lemmaboard is a self-hosted, browser-based handwriting notebook for maths teache
 tools, notebooks linked like a wiki, sharing by link and backups to a folder you control. It runs in Docker, on its
 own or next to the teacher planner Plancil.
 
-**Status: early development (Phase 1, the skeleton).** You can log in, change your password and switch between
-light and dark mode. Notebooks arrive in Phase 2. The full plan is in [docs/SPEC.md](docs/SPEC.md).
+**Status: early development (Phase 2, organisation).** You can create notebooks, sections and pages, arrange
+them by drag and drop, tag pages, find anything with Ctrl+K and choose how the navigation looks (rail or dropdown,
+tree or tabs, left or right). Writing on pages arrives in Phase 3. The full plan is in [docs/SPEC.md](docs/SPEC.md).
+
+## Using Lemmaboard
+
+- **Bookshelf** (home): your notebooks as covers, plus favourite and recently opened pages. Drag covers to
+  reorder them. "New notebook" makes one with a first section and page.
+- **Notebook view**: the sections and pages in a panel next to the page. Every "⋯" menu also opens with right-click
+  or a long press. Rename happens in place; deleted things go to **Menu → Recently deleted**.
+- **Drag and drop**: notebooks on the rail and the bookshelf, sections, and pages (also onto another section).
+  With a finger, hold for a moment before moving. With the keyboard: Space picks up, arrow keys move, Space drops.
+  A page's menu also has "Move to…" for any notebook.
+- **Keyboard**: **Ctrl+K** (⌘K on a Mac) finds notebooks, sections and pages by title (`#tag` finds tagged pages);
+  **Ctrl+\\** hides the panels for full-width writing.
+- **Tags**: the "Tags" button above a page; **Menu → Tags** lists every tag and its pages.
+- **Layout**: **Menu → Layout** chooses rail or dropdown, tree or tabs, left or right and your writing hand, for
+  this device. "Use on all my devices" sends it to your other devices.
 
 ## Contents
 
+- [Using Lemmaboard](#using-lemmaboard)
 - [Run Lemmaboard with Docker](#run-lemmaboard-with-docker)
 - [Update](#update)
 - [Backups](#backups)
@@ -160,6 +177,9 @@ uses an in-memory database: no Docker needed, but data is lost when the server r
 | `pnpm --filter @lemmaboard/server db:generate --name <change>` | Writes a database migration after changing a table |
 | `pnpm --filter @lemmaboard/server dev:postgres` | Server on a real PostgreSQL (`POSTGRES_*` settings needed) |
 
+Dependencies are protected against supply-chain attacks (packages younger than 7 days are refused, images and
+GitHub Actions are pinned); see [docs/updating-dependencies.md](docs/updating-dependencies.md) before updating any.
+
 Every push runs the checks on GitHub (`.github/workflows/ci.yml`), including a full Docker start. A version tag
 (`git tag v0.1.0 && git push origin v0.1.0`) publishes the image to `ghcr.io/stiriak/lemmaboard`. After the first
 release, set the package to public once in GitHub (your profile → Packages → lemmaboard → Package settings).
@@ -171,7 +191,8 @@ release, set the package to public once in GitHub (your profile → Packages →
 - [docs/phase-0-plan.md](docs/phase-0-plan.md), [docs/phase-1-plan.md](docs/phase-1-plan.md),
   [docs/phase-2-plan.md](docs/phase-2-plan.md): plans and decisions
 - [docs/reverse-proxy.md](docs/reverse-proxy.md): HTTPS with a reverse proxy
-- [docs/phase-1-testing.md](docs/phase-1-testing.md): checklist for testing Phase 1
+- [docs/phase-1-testing.md](docs/phase-1-testing.md), [docs/phase-2-testing.md](docs/phase-2-testing.md): checklists
+  for testing each phase
 - [docs/licences.md](docs/licences.md): every library and its licence
 - [docs/updating-dependencies.md](docs/updating-dependencies.md): how packages and images are kept safe and updated
 

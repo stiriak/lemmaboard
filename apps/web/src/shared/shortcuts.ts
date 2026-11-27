@@ -16,12 +16,14 @@ export interface Shortcut {
 
 export const SHORTCUTS = {
   togglePanels: { key: '\\', ctrlOrCmd: true, label: 'Ctrl+\\' },
+  quickSwitcher: { key: 'k', ctrlOrCmd: true, label: 'Ctrl+K' },
 } satisfies Record<string, Shortcut>;
 // `satisfies` checks that every entry is a Shortcut, but keeps the exact names as the type.
 
 export function matchesShortcut(event: KeyboardEvent, shortcut: Shortcut): boolean {
   const modifier = event.ctrlKey || event.metaKey;
-  return event.key === shortcut.key && modifier === shortcut.ctrlOrCmd;
+  // Letters count with or without Shift/Caps Lock ("k" and "K").
+  return event.key.toLowerCase() === shortcut.key && modifier === shortcut.ctrlOrCmd;
 }
 
 /** Runs `action` whenever the shortcut is pressed, while the component is shown. */

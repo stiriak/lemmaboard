@@ -1,6 +1,6 @@
 # Phase 2 plan: organisation
 
-Status: **approved 2026-11-27; being built.**
+Status: **approved 2026-11-27; built in commits 1–5, waiting for the owner's test** (`docs/phase-2-testing.md`).
 
 Goal: notebooks, sections and pages you can create, rename, colour, reorder and move, with every navigation layout
 from feature 16 (rail/dropdown × tabs/tree × left/right), the Ctrl+K switcher, the bookshelf home screen, tags and
@@ -226,6 +226,23 @@ links (Phase 9), search inside pages (Phase 4 onwards).
   - **Browser tests log in once** (`tests/e2e/login.setup.ts`) and reuse the cookie: with both browsers in CI,
     logging in per test would hit the limit of 10 login attempts per minute. The setup also fixes the starting
     layout, so the iPad-sized browser (which would default to tabs) runs the same tests.
+- **Changes found while building commit 5:**
+  - **Ctrl+K searches with our own simple rule** (`features/switcher/search.ts`, tested): every typed word must
+    appear in the title, ignoring case and accents; `#tag` lists tagged pages; at most 50 results per kind. cmdk
+    only provides the list and keyboard handling. Rejected: cmdk's fuzzy matching (finds odd matches, harder to
+    predict). A "Go to" button in the top bar opens it on tablets.
+  - **The tag filter is a Tags screen** (`/tags/<id>`, Menu → Tags): every tag with its page count, rename, colour,
+    delete, and the tagged pages. Tag chips above a page lead there.
+  - **Favourites:** a star next to the page title and in the page menu; favourites and recently opened pages are
+    on the bookshelf and in Ctrl+K.
+  - **Drag and drop rules** (`shared/dnd.ts`): mouse/pen after moving 6 px; finger after holding 0.3 s (so a swipe
+    still scrolls and holding still opens the long-press menu); keyboard with Space and the arrow keys (Enter keeps
+    opening things). Pages can be dropped onto another section's name or tab. Moving a page into another
+    **notebook** is done with "Move to…" in the page menu (dragging across notebooks would need both open at once).
+  - **Found by the browser tests and fixed:** after a drop the browser followed the dragged link with a full page
+    reload (a window-wide click guard now cancels that click); a page dropped onto another section's name landed
+    back in its own section (own rule for what is "under" the pointer); the Ctrl+K window put the focus on its
+    Close button instead of the search box; in the tabs layout a newly chosen tab jumped back after every reload.
 - **Supply-chain protection (owner's decision 2026-11-27, own commit before the API):**
   - `pnpm-workspace.yaml`: `minimumReleaseAge: 10080` (7 days, strict), `trustPolicy: no-downgrade`,
     `blockExoticSubdeps: true`. pnpm's built-in default (1 day, not strict) was too weak.

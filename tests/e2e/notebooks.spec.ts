@@ -161,7 +161,9 @@ test('archive a notebook and bring it back', async ({ page }) => {
   await expect(page.getByLabel('Notebook name')).toBeFocused();
   await page.keyboard.type('Old course 2025');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('link', { name: 'Old course 2025', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Old course 2025', exact: true }).first(),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Actions for Old course 2025', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Rename' }).click();
   await expect(page.locator('input:focus')).toBeVisible();

@@ -85,6 +85,10 @@ itself: no CDNs, outside fonts or trackers (GDPR).
   left/right) in a small Zustand store saved in the browser; `layout-logic.ts` has the rules (narrow screens use
   the dropdown; "Use on all my devices" is taken when newer than the device's own last change).
   `src/features/workspace/WorkspaceFrame.tsx` arranges the rail, the panel and the page from it.
+- **Drag and drop:** dnd-kit, set up in `src/shared/dnd.ts` (how a drag starts for mouse, finger and keyboard;
+  screen reader messages). Sort keys for a drop come from `src/features/tree/moves.ts`;
+  `src/features/workspace/useTreeDrag.ts` handles sections and pages.
+- **Ctrl+K:** `src/features/switcher/` (cmdk for the list, `search.ts` for matching titles and `#tags`).
 - **Menus and dialogs:** Radix UI (`src/shared/Menu.tsx`, `Dialog.tsx`): keyboard, screen reader, mouse, pen and
   touch. Every "⋯" menu also opens with right-click or long-press.
 - **Colours:** only in `src/theme/tokens.css`, as CSS custom properties, one set for light and one for dark mode.

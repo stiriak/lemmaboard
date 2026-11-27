@@ -5,6 +5,7 @@ import { LoginPage } from '../features/auth/LoginPage.tsx';
 import { RequireLogin } from '../features/auth/RequireLogin.tsx';
 import { BookshelfPage } from '../features/bookshelf/BookshelfPage.tsx';
 import { LayoutSettingsPage } from '../features/layout/LayoutSettingsPage.tsx';
+import { TagsPage } from '../features/tags/TagsPage.tsx';
 import { TrashPage } from '../features/trash/TrashPage.tsx';
 import { NotebookRedirect } from '../features/workspace/NotebookRedirect.tsx';
 import { WorkspacePage } from '../features/workspace/WorkspacePage.tsx';
@@ -35,6 +36,8 @@ export function App() {
               <Route index element={<BookshelfPage />} />
               <Route path="notebook/:notebookId" element={<NotebookRedirect />} />
               <Route path="page/:pageId" element={<WorkspacePage />} />
+              <Route path="tags" element={<TagsPage />} />
+              <Route path="tags/:tagId" element={<TagsPage />} />
               <Route path="settings/layout" element={<LayoutSettingsPage />} />
               <Route path="settings/trash" element={<TrashPage />} />
               <Route path="settings/password" element={<ChangePasswordPage />} />

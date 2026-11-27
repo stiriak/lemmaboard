@@ -63,6 +63,15 @@ export function startPageOf(tree: Tree, notebook: Notebook): PageSummary | undef
   return undefined;
 }
 
+/** The page to open for a section: the one opened last, else its first page. */
+export function startPageOfSection(tree: Tree, sectionId: string): PageSummary | undefined {
+  const pages = pagesOf(tree, sectionId);
+  const recent = [...pages].sort((a, b) =>
+    (b.lastOpenedAt ?? '').localeCompare(a.lastOpenedAt ?? ''),
+  )[0];
+  return recent?.lastOpenedAt ? recent : pages[0];
+}
+
 export const UNTITLED_PAGE = 'Untitled page';
 
 export function pageTitle(page: Pick<PageSummary, 'title'>): string {

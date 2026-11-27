@@ -1,22 +1,32 @@
 /**
- * The home screen: every notebook as a cover, and an "Archived" shelf below.
+ * The home screen: favourite and recent pages, every notebook as a cover (drag to reorder),
+ * and an "Archived" shelf below.
  */
+import { DndContext } from '@dnd-kit/core';
+import { rectSortingStrategy, SortableContext } from '@dnd-kit/sortable';
 import { PALETTE_COLOURS } from '@lemmaboard/schema';
 import { BookPlus } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../shared/Button.tsx';
+import { announcements, useDragSensors } from '../../shared/dnd.ts';
 import { Message } from '../../shared/Message.tsx';
 import { NameColourDialog } from '../../shared/NameColourDialog.tsx';
 import screen from '../../shared/Screen.module.css';
 import { useNewNotebook } from '../notebooks/useNewNotebook.ts';
+import { useReorderNotebooks } from '../notebooks/useReorderNotebooks.ts';
 import { activeNotebooks, archivedNotebooks, useTree } from '../tree/useTree.ts';
 import styles from './BookshelfPage.module.css';
 import { NotebookCover } from './NotebookCover.tsx';
+import { PageShortcuts } from './PageShortcuts.tsx';
 
 export function BookshelfPage() {
   const { data: tree, error } = useTree();
   const [creating, setCreating] = useState(false);
   const newNotebook = useNewNotebook();
+  const sensors = useDragSensors();
+  const active = tree ? activeNotebooks(tree) : [];
+  const reorder = useReorderNotebooks(active);
+  const nameOf = (id: string) => active.find((n) => n.id === id)?.name ?? 'notebook';
 
   if (error) {
     return (
@@ -27,7 +37,6 @@ export function BookshelfPage() {
   }
   if (!tree) return <p className={screen.screen}>Loading…</p>;
 
-  const active = activeNotebooks(tree);
   const archived = archivedNotebooks(tree);
   // Each new notebook gets the next palette colour, so neighbours look different.
   const nextColour = PALETTE_COLOURS[tree.notebooks.length % PALETTE_COLOURS.length]!;
@@ -42,14 +51,24 @@ export function BookshelfPage() {
         </Button>
       </div>
 
+      <PageShortcuts tree={tree} />
+
       {active.length === 0 ? (
         <p className={styles.empty}>No notebooks yet. Start with “New notebook”.</p>
       ) : (
-        <ul className={styles.shelf} aria-label="Notebooks">
-          {active.map((notebook) => (
-            <NotebookCover key={notebook.id} notebook={notebook} />
-          ))}
-        </ul>
+        <DndContext
+          sensors={sensors}
+          onDragEnd={reorder}
+          accessibility={{ announcements: announcements(nameOf) }}
+        >
+          <SortableContext items={active.map((n) => n.id)} strategy={rectSortingStrategy}>
+            <ul className={styles.shelf} aria-label="Notebooks">
+              {active.map((notebook) => (
+                <NotebookCover key={notebook.id} notebook={notebook} sortable />
+              ))}
+            </ul>
+          </SortableContext>
+        </DndContext>
       )}
 
       {archived.length > 0 && (
@@ -57,7 +76,7 @@ export function BookshelfPage() {
           <summary>Archived ({archived.length})</summary>
           <ul className={styles.shelf} aria-label="Archived notebooks">
             {archived.map((notebook) => (
-              <NotebookCover key={notebook.id} notebook={notebook} />
+              <NotebookCover key={notebook.id} notebook={notebook} sortable={false} />
             ))}
           </ul>
         </details>

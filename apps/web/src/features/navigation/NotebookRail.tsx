@@ -1,44 +1,58 @@
 /**
  * The rail: a slim strip at the outer edge with a tile per notebook (its short label and
- * colour). Right-click or long-press a tile for its menu. "All notebooks" at the bottom lists
- * every notebook, also the ones hidden from the rail.
+ * colour). Right-click or long-press a tile for its menu; drag tiles to reorder them.
+ * "All notebooks" at the bottom lists every notebook, also the ones hidden from the rail.
  */
+import { DndContext } from '@dnd-kit/core';
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { makeRailLabel, railLabelSchema, type Notebook } from '@lemmaboard/schema';
 import { EyeOff, LayoutGrid, Type } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { announcements, useDragSensors, useSortableItem } from '../../shared/dnd.ts';
 import { InlineEdit } from '../../shared/InlineEdit.tsx';
 import { ContextActions, type MenuEntry } from '../../shared/Menu.tsx';
 import { paletteStyle } from '../../shared/palette.ts';
 import { useToast } from '../../shared/Toast.tsx';
 import { useNotebookMenu } from '../notebooks/useNotebookMenu.tsx';
+import { useReorderNotebooks } from '../notebooks/useReorderNotebooks.ts';
 import { useUpdateNotebookPrefs } from '../tree/actions.ts';
 import { activeNotebooks, useTree } from '../tree/useTree.ts';
 import { AllNotebooksDialog } from './AllNotebooksDialog.tsx';
 import styles from './NotebookRail.module.css';
 
-export function NotebookRail({
-  currentNotebookId,
-  className,
-}: {
+interface NotebookRailProps {
   currentNotebookId: string;
   className?: string;
-}) {
+}
+
+export function NotebookRail({ currentNotebookId, className }: NotebookRailProps) {
   const { data: tree } = useTree();
   const [showAll, setShowAll] = useState(false);
   const onRail = tree ? activeNotebooks(tree).filter((notebook) => notebook.showOnRail) : [];
+  const sensors = useDragSensors();
+  const reorder = useReorderNotebooks(onRail);
+  const nameOf = (id: string) => onRail.find((n) => n.id === id)?.name ?? 'notebook';
 
   return (
     <nav className={`${styles.rail} ${className ?? ''}`} aria-label="Notebooks on the rail">
-      <ul className={styles.tiles}>
-        {onRail.map((notebook) => (
-          <RailTile
-            key={notebook.id}
-            notebook={notebook}
-            current={notebook.id === currentNotebookId}
-          />
-        ))}
-      </ul>
+      <DndContext
+        sensors={sensors}
+        onDragEnd={reorder}
+        accessibility={{ announcements: announcements(nameOf) }}
+      >
+        <SortableContext items={onRail.map((n) => n.id)} strategy={verticalListSortingStrategy}>
+          <ul className={styles.tiles}>
+            {onRail.map((notebook) => (
+              <RailTile
+                key={notebook.id}
+                notebook={notebook}
+                current={notebook.id === currentNotebookId}
+              />
+            ))}
+          </ul>
+        </SortableContext>
+      </DndContext>
       <button
         className={styles.all}
         onClick={() => setShowAll(true)}
@@ -62,6 +76,7 @@ function RailTile({ notebook, current }: { notebook: Notebook; current: boolean 
   const updatePrefs = useUpdateNotebookPrefs();
   const toast = useToast();
   const [editingLabel, setEditingLabel] = useState(false);
+  const drag = useSortableItem(notebook.id, notebook.name);
 
   function finishLabel(label: string | null) {
     setEditingLabel(false);
@@ -74,7 +89,7 @@ function RailTile({ notebook, current }: { notebook: Notebook; current: boolean 
     updatePrefs.mutate({ id: notebook.id, changes: { railLabel: label } });
   }
 
-  // "Rename" needs room for the whole name, so it is offered in the sidebar, not on the tile.
+  // "Rename" needs room for the whole name, so it is offered in the panel, not on the tile.
   const actions: MenuEntry[] = [
     { label: 'Change rail label', icon: Type, onSelect: () => setEditingLabel(true) },
     {
@@ -99,9 +114,10 @@ function RailTile({ notebook, current }: { notebook: Notebook; current: boolean 
       ) : (
         <ContextActions actions={actions}>
           <Link
+            {...drag.props}
             to={`/notebook/${notebook.id}`}
             className={styles.tile}
-            style={paletteStyle(notebook.colour)}
+            style={{ ...paletteStyle(notebook.colour), ...drag.style }}
             aria-label={notebook.name}
             aria-current={current ? 'true' : undefined}
             title={notebook.name}

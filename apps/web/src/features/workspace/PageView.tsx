@@ -16,6 +16,7 @@ import {
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
+  Star,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
@@ -24,7 +25,8 @@ import { Button } from '../../shared/Button.tsx';
 import { Message } from '../../shared/Message.tsx';
 import { SHORTCUTS } from '../../shared/shortcuts.ts';
 import { useLayoutStore } from '../layout/layoutStore.ts';
-import { useMarkPageOpened } from '../tree/actions.ts';
+import { PageTags } from '../tags/PageTags.tsx';
+import { useMarkPageOpened, useUpdatePage } from '../tree/actions.ts';
 import { PagePaperDialog } from './PagePaperDialog.tsx';
 import { PageTitle } from './PageTitle.tsx';
 import styles from './PageView.module.css';
@@ -54,10 +56,14 @@ export function PageView({ page }: { page: PageSummary }) {
       <header className={styles.header}>
         <PanelsButton />
         <PageTitle page={page} autoFocus={focusTitle} />
+        <FavouriteButton page={page} />
         <Button variant="plain" onClick={() => setPaperOpen(true)}>
           <FileCog size={18} aria-hidden />
           <span>{paperDescription(page.size, PAPER_TEMPLATE_LABELS[page.template])}</span>
         </Button>
+        <div className={styles.tags}>
+          <PageTags page={page} />
+        </div>
       </header>
 
       {content.error && <Message kind="error">{content.error.message}</Message>}
@@ -118,6 +124,23 @@ function PanelsButton() {
   return (
     <Button variant="plain" onClick={toggle} aria-label={label} title={label}>
       <Icon size={18} aria-hidden />
+    </Button>
+  );
+}
+
+/** A star: favourite pages are listed on the bookshelf and in Ctrl+K. */
+function FavouriteButton({ page }: { page: PageSummary }) {
+  const update = useUpdatePage();
+  const label = page.favourite ? 'Remove from favourites' : 'Add to favourites';
+  return (
+    <Button
+      variant="plain"
+      aria-pressed={page.favourite}
+      aria-label={label}
+      title={label}
+      onClick={() => update.mutate({ id: page.id, changes: { favourite: !page.favourite } })}
+    >
+      <Star size={18} aria-hidden className={page.favourite ? styles.starOn : undefined} />
     </Button>
   );
 }

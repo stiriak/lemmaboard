@@ -2,14 +2,17 @@
  * The "tabs" layout, top part: the notebook (name or dropdown), then its sections as coloured
  * tabs that scroll sideways when there are many, then "New section".
  */
+import { horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable';
 import type { Notebook, Section } from '@lemmaboard/schema';
 import { Plus } from 'lucide-react';
+import { useSortableItem } from '../../shared/dnd.ts';
 import { InlineEdit } from '../../shared/InlineEdit.tsx';
 import { ActionMenu, ContextActions } from '../../shared/Menu.tsx';
 import { paletteStyle } from '../../shared/palette.ts';
 import { NotebookHeading } from '../navigation/NotebookHeading.tsx';
 import styles from './SectionTabs.module.css';
 import { useSectionMenu } from './useSectionMenu.tsx';
+import { sectionDragId } from './useTreeDrag.ts';
 
 interface SectionTabsProps {
   notebook: Notebook;
@@ -29,18 +32,23 @@ export function SectionTabs(props: SectionTabsProps) {
       <div className={styles.notebook}>
         <NotebookHeading notebook={notebook} />
       </div>
-      <ul className={styles.tabs} aria-label={`Sections of ${notebook.name}`}>
-        {sections.map((section) => (
-          <Tab
-            key={section.id}
-            section={section}
-            selected={section.id === selectedId}
-            currentPageId={currentPageId}
-            isNew={section.id === newSectionId}
-            onSelect={() => onSelect(section)}
-          />
-        ))}
-      </ul>
+      <SortableContext
+        items={sections.map((s) => sectionDragId(s.id))}
+        strategy={horizontalListSortingStrategy}
+      >
+        <ul className={styles.tabs} aria-label={`Sections of ${notebook.name}`}>
+          {sections.map((section) => (
+            <Tab
+              key={section.id}
+              section={section}
+              selected={section.id === selectedId}
+              currentPageId={currentPageId}
+              isNew={section.id === newSectionId}
+              onSelect={() => onSelect(section)}
+            />
+          ))}
+        </ul>
+      </SortableContext>
       <button
         className={styles.add}
         onClick={onNewSection}
@@ -63,8 +71,14 @@ interface TabProps {
 
 function Tab({ section, selected, currentPageId, isNew, onSelect }: TabProps) {
   const menu = useSectionMenu(section, { currentPageId, isNew });
+  // Drag a tab to reorder sections; drop a page on a tab to move it into that section.
+  const drag = useSortableItem(sectionDragId(section.id), `section ${section.name}`);
   return (
-    <li className={styles.item} style={paletteStyle(section.colour)}>
+    <li
+      className={styles.item}
+      ref={drag.nodeRef}
+      style={{ ...paletteStyle(section.colour), ...drag.style }}
+    >
       {menu.renaming ? (
         <InlineEdit
           value={section.name}
@@ -74,7 +88,12 @@ function Tab({ section, selected, currentPageId, isNew, onSelect }: TabProps) {
         />
       ) : (
         <ContextActions actions={menu.actions}>
-          <button className={styles.tab} aria-pressed={selected} onClick={onSelect}>
+          <button
+            {...drag.handleProps}
+            className={styles.tab}
+            aria-pressed={selected}
+            onClick={onSelect}
+          >
             {section.name}
           </button>
         </ContextActions>

@@ -73,3 +73,19 @@
   margin: 0.25rem 0;
   background: var(--color-border);
 }
+
+.kbd {
+  padding: 0 0.375rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.25rem;
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: 0.75rem;
+}
+
+/* On touch screens there is no keyboard to press Ctrl+K on. */
+@media (pointer: coarse) {
+  .kbd {
+    display: none;
+  }
+}

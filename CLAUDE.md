@@ -18,7 +18,7 @@
 
 Last updated: 2026-11-27.
 
-- **Phase:** 2 (organisation), approved. Plan, answers and decisions while building: `docs/phase-2-plan.md`.
+- **Phase:** 2 (organisation), built, waiting for the owner's test. Plan, answers and decisions: `docs/phase-2-plan.md`.
   Earlier: `docs/phase-1-plan.md` and `docs/phase-0-plan.md` (section 1, "Decisions").
 - **Phase 1 is finished.** CI is green; the owner tested the standalone and combined runs (2026-11-27). Not done yet:
   the first release (`v0.1.0`, step 7 of `docs/phase-1-testing.md`), optional.
@@ -48,8 +48,12 @@ Last updated: 2026-11-27.
     NotebookHeading), `features/workspace/WorkspaceFrame.tsx` (arranges panels; Ctrl+\ via `shared/shortcuts.ts`),
     SectionTabs + PageListPanel (tabs layout), `useSectionMenu.tsx`. Browser tests: `tests/e2e/layout.spec.ts`;
     all e2e tests reuse the login from `tests/e2e/login.setup.ts`.
-- **Next:** commit 5 (Ctrl+K switcher, drag and drop with dnd-kit, tags + tag filter, favourites and recent,
-  title search; README, architecture, `docs/phase-2-testing.md` checklist for the owner).
+  - Commit 5: Ctrl+K (`features/switcher/`, own search in `search.ts`), drag and drop (dnd-kit; `shared/dnd.ts`,
+    `features/tree/moves.ts`, `features/workspace/useTreeDrag.ts` with `treeCollisions`), tags
+    (`features/tags/`, `features/tree/tag-actions.ts`), favourites/recent (`features/bookshelf/PageShortcuts.tsx`),
+    "Move to…" for pages. Browser tests: `tests/e2e/organise.spec.ts`. Owner checklist: `docs/phase-2-testing.md`.
+- **Next: the owner tests Phase 2** with `docs/phase-2-testing.md` (computer and tablet; CI on GitHub runs the
+  iPad-sized WebKit tests, which cannot run in the sandbox). Fix what they find.
 - After the owner's OK on Phase 2: Phase 3a starts with a plan (`docs/phase-3a-plan.md`), waiting for approval.
 
 Update this section after every commit, so the next session can continue from here.

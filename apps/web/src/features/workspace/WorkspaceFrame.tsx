@@ -7,18 +7,21 @@
  * The rail is left out with the dropdown layout (or on narrow screens). With the panels on the
  * right, the same row is mirrored. Ctrl+\ (or the button above the page) hides all panels.
  */
+import { DndContext } from '@dnd-kit/core';
 import type { Notebook, PageSummary, Section } from '@lemmaboard/schema';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import { announcements, useDragSensors } from '../../shared/dnd.ts';
 import { SHORTCUTS, useShortcut } from '../../shared/shortcuts.ts';
 import { useLayoutStore } from '../layout/layoutStore.ts';
 import { useLayout } from '../layout/useLayout.ts';
 import { NotebookRail } from '../navigation/NotebookRail.tsx';
 import { useNewSection } from '../navigation/useNewSection.ts';
-import { pagesOf, sectionsOf, useTree } from '../tree/useTree.ts';
+import { sectionsOf, startPageOfSection, useTree } from '../tree/useTree.ts';
 import { PageListPanel } from './PageListPanel.tsx';
 import { SectionTabs } from './SectionTabs.tsx';
 import { Sidebar } from './Sidebar.tsx';
+import { treeCollisions, useTreeDrag } from './useTreeDrag.ts';
 import styles from './Workspace.module.css';
 
 interface Props {
@@ -35,15 +38,20 @@ export function WorkspaceFrame({ notebook, currentPage, children }: Props) {
   const navigate = useNavigate();
   const newSection = useNewSection(notebook);
   const [newSectionId, setNewSectionId] = useState<string | null>(null);
+  const sensors = useDragSensors();
+  const drag = useTreeDrag(tree, notebook.id);
 
   const sections = tree ? sectionsOf(tree, notebook.id) : [];
   const currentPageId = currentPage?.id ?? null;
 
   // The tabs layout shows one section's pages: the one of the open page, or the tab chosen.
   const [selectedId, setSelectedId] = useState(currentPage?.sectionId ?? null);
+  // Follow the open page: when another page is opened, or the page moves to another section.
+  // (Not on every reload of the same data, which would undo choosing a tab.)
+  const currentSectionId = currentPage?.sectionId ?? null;
   useEffect(() => {
-    if (currentPage) setSelectedId(currentPage.sectionId);
-  }, [currentPage]);
+    if (currentSectionId) setSelectedId(currentSectionId);
+  }, [currentPageId, currentSectionId]);
   const selected = sections.find((s) => s.id === selectedId) ?? sections[0];
 
   const selectSection = useCallback(
@@ -51,11 +59,7 @@ export function WorkspaceFrame({ notebook, currentPage, children }: Props) {
       setSelectedId(section.id);
       if (!tree) return;
       // Open the page of that section used last, else its first page.
-      const pages = pagesOf(tree, section.id);
-      const recent = [...pages].sort((a, b) =>
-        (b.lastOpenedAt ?? '').localeCompare(a.lastOpenedAt ?? ''),
-      )[0];
-      const target = recent?.lastOpenedAt ? recent : pages[0];
+      const target = startPageOfSection(tree, section.id);
       if (target) void navigate(`/page/${target.id}`);
     },
     [tree, navigate],
@@ -69,30 +73,42 @@ export function WorkspaceFrame({ notebook, currentPage, children }: Props) {
       {showPanels && layout.notebookSwitcher === 'rail' && (
         <NotebookRail currentNotebookId={notebook.id} className={styles.panel} />
       )}
-      {showPanels && !tabs && (
-        <Sidebar notebook={notebook} currentPageId={currentPageId} className={styles.panel} />
-      )}
-      {showPanels && tabs && (
-        <PageListPanel section={selected} currentPageId={currentPageId} className={styles.panel} />
-      )}
-      <div className={styles.main}>
+      {/* Drag and drop of sections and pages (the rail has its own, for notebooks). */}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={treeCollisions}
+        onDragEnd={drag.onDragEnd}
+        accessibility={{ announcements: announcements(drag.nameOf) }}
+      >
+        {showPanels && !tabs && (
+          <Sidebar notebook={notebook} currentPageId={currentPageId} className={styles.panel} />
+        )}
         {showPanels && tabs && (
-          <SectionTabs
-            notebook={notebook}
-            sections={sections}
-            selectedId={selected?.id ?? null}
+          <PageListPanel
+            section={selected}
             currentPageId={currentPageId}
-            newSectionId={newSectionId}
-            onSelect={selectSection}
-            onNewSection={() => {
-              const id = newSection();
-              setNewSectionId(id);
-              setSelectedId(id);
-            }}
+            className={styles.panel}
           />
         )}
-        {children}
-      </div>
+        <div className={styles.main}>
+          {showPanels && tabs && (
+            <SectionTabs
+              notebook={notebook}
+              sections={sections}
+              selectedId={selected?.id ?? null}
+              currentPageId={currentPageId}
+              newSectionId={newSectionId}
+              onSelect={selectSection}
+              onNewSection={() => {
+                const id = newSection();
+                setNewSectionId(id);
+                setSelectedId(id);
+              }}
+            />
+          )}
+          {children}
+        </div>
+      </DndContext>
     </div>
   );
 }

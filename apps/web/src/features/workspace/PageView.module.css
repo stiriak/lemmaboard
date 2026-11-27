@@ -73,3 +73,14 @@
   color: var(--color-text-muted);
   text-align: center;
 }
+
+/* The tags take their own line under the title. */
+.tags {
+  flex-basis: 100%;
+  padding-left: 3.25rem;
+}
+
+/* A filled star when the page is a favourite (with aria-pressed for screen readers). */
+.starOn {
+  fill: currentColor;
+}

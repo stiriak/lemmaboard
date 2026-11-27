@@ -1,13 +1,19 @@
-/** One page in the sidebar: opens it, and has a menu to rename (in place) or delete it. */
+/**
+ * One page in the panel: opens it; drag it to reorder or move it; its menu can rename (in
+ * place), mark as favourite, move to another section or notebook, or delete.
+ */
 import type { PageSummary } from '@lemmaboard/schema';
-import { Pencil, Trash2 } from 'lucide-react';
+import { FolderInput, Pencil, Star, StarOff, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { useSortableItem } from '../../shared/dnd.ts';
 import { InlineEdit } from '../../shared/InlineEdit.tsx';
 import { ActionMenu, ContextActions, type MenuAction } from '../../shared/Menu.tsx';
 import { useDeletePage, useUpdatePage } from '../tree/actions.ts';
 import { pageTitle } from '../tree/useTree.ts';
+import { MovePageDialog } from './MovePageDialog.tsx';
 import styles from './SectionTree.module.css';
+import { pageDragId } from './useTreeDrag.ts';
 
 interface PageLinkProps {
   page: PageSummary;
@@ -18,10 +24,12 @@ interface PageLinkProps {
 
 export function PageLink({ page, current, siblings }: PageLinkProps) {
   const [renaming, setRenaming] = useState(false);
+  const [moving, setMoving] = useState(false);
   const remove = useDeletePage();
   const update = useUpdatePage();
   const navigate = useNavigate();
   const title = pageTitle(page);
+  const drag = useSortableItem(pageDragId(page.id), `page ${title}`);
 
   function deletePage() {
     // Pages go to the trash without asking: one click in Recently deleted brings them back.
@@ -34,11 +42,23 @@ export function PageLink({ page, current, siblings }: PageLinkProps) {
 
   const actions: MenuAction[] = [
     { label: 'Rename', icon: Pencil, onSelect: () => setRenaming(true) },
+    page.favourite
+      ? {
+          label: 'Remove from favourites',
+          icon: StarOff,
+          onSelect: () => update.mutate({ id: page.id, changes: { favourite: false } }),
+        }
+      : {
+          label: 'Add to favourites',
+          icon: Star,
+          onSelect: () => update.mutate({ id: page.id, changes: { favourite: true } }),
+        },
+    { label: 'Move to…', icon: FolderInput, onSelect: () => setMoving(true) },
     { label: 'Delete', icon: Trash2, danger: true, onSelect: deletePage },
   ];
 
   return (
-    <li className={styles.pageRow}>
+    <li className={styles.pageRow} ref={drag.nodeRef} style={drag.style}>
       {renaming ? (
         <InlineEdit
           value={page.title}
@@ -54,15 +74,18 @@ export function PageLink({ page, current, siblings }: PageLinkProps) {
       ) : (
         <ContextActions actions={actions}>
           <Link
+            {...drag.handleProps}
             to={`/page/${page.id}`}
             className={`${styles.page} ${page.title ? '' : styles.untitled}`}
             aria-current={current ? 'page' : undefined}
           >
             {title}
+            {page.favourite && <Star className={styles.star} size={14} aria-label="Favourite" />}
           </Link>
         </ContextActions>
       )}
       <ActionMenu label={`Actions for page ${title}`} actions={actions} />
+      <MovePageDialog open={moving} onOpenChange={setMoving} page={page} />
     </li>
   );
 }

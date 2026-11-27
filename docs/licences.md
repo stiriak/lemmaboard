@@ -9,6 +9,10 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 
 | Package | Version | Licence |
 | --- | --- | --- |
+| @dnd-kit/accessibility | 3.1.1 | MIT |
+| @dnd-kit/core | 6.3.1 | MIT |
+| @dnd-kit/sortable | 10.0.0 | MIT |
+| @dnd-kit/utilities | 3.2.2 | MIT |
 | @fastify/accept-negotiator | 2.1.2 | MIT |
 | @fastify/ajv-compiler | 4.0.8 | MIT |
 | @fastify/cookie | 11.1.5 | MIT |
@@ -72,6 +76,7 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | avvio | 9.3.1 | MIT |
 | balanced-match | 4.0.4 | MIT |
 | brace-expansion | 5.0.13 | MIT |
+| cmdk | 1.1.1 | MIT |
 | content-disposition | 3.1.0 | MIT |
 | cookie | 2.0.2 | MIT |
 | cookie-es | 3.1.1 | MIT |

@@ -1,22 +1,33 @@
 import { makeRailLabel, type Notebook } from '@lemmaboard/schema';
 import { Pin } from 'lucide-react';
 import { Link } from 'react-router';
+import { useSortableItem } from '../../shared/dnd.ts';
 import { InlineEdit } from '../../shared/InlineEdit.tsx';
 import { ActionMenu, ContextActions } from '../../shared/Menu.tsx';
 import { paletteStyle } from '../../shared/palette.ts';
 import { useNotebookMenu } from '../notebooks/useNotebookMenu.tsx';
 import styles from './BookshelfPage.module.css';
 
-/** One notebook on the bookshelf: a coloured cover with its short label and name. */
-export function NotebookCover({ notebook }: { notebook: Notebook }) {
+/**
+ * One notebook on the bookshelf: a coloured cover with its short label and name.
+ * Drag the cover to reorder (`sortable`: only on the main shelf, not the archive).
+ */
+export function NotebookCover({ notebook, sortable }: { notebook: Notebook; sortable: boolean }) {
   const menu = useNotebookMenu(notebook);
+  const drag = useSortableItem(notebook.id, notebook.name);
   return (
-    <li className={styles.item}>
+    <li
+      className={styles.item}
+      ref={sortable ? drag.nodeRef : undefined}
+      style={sortable ? drag.style : undefined}
+    >
       <ContextActions actions={menu.actions}>
         <Link
+          {...(sortable ? drag.handleProps : {})}
           to={`/notebook/${notebook.id}`}
           className={styles.cover}
           style={paletteStyle(notebook.colour)}
+          aria-label={notebook.name}
         >
           <span className={styles.label} aria-hidden>
             {notebook.railLabel ?? makeRailLabel(notebook.name)}
@@ -28,7 +39,7 @@ export function NotebookCover({ notebook }: { notebook: Notebook }) {
         {menu.renaming ? (
           <InlineEdit value={notebook.name} label="Notebook name" onDone={menu.finishRename} />
         ) : (
-          <Link to={`/notebook/${notebook.id}`} className={styles.name}>
+          <Link to={`/notebook/${notebook.id}`} className={styles.name} tabIndex={-1}>
             {notebook.name}
           </Link>
         )}
