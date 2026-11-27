@@ -6,6 +6,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PALETTE_COLOURS, paletteCssName } from '@lemmaboard/schema';
 import { describe, expect, it } from 'vitest';
 
 const themeDir = fileURLToPath(new URL('.', import.meta.url));
@@ -58,6 +59,11 @@ const PAIRS: [string, string, number][] = [
   ['border-strong', 'bg', 3],
   ['focus', 'surface', 3],
   ['focus', 'bg', 3],
+  // Text on notebook, section and tag colours.
+  ...PALETTE_COLOURS.map((colour): [string, string, number] => {
+    const name = paletteCssName(colour);
+    return [`on-palette-${name}`, `palette-${name}`, 4.5];
+  }),
 ];
 
 describe.each([

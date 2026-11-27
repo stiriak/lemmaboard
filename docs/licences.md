@@ -56,6 +56,7 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | fastify-type-provider-zod | 7.0.0 | MIT |
 | fastq | 1.20.3 | ISC |
 | find-my-way | 9.10.2 | MIT |
+| fractional-indexing | 4.0.0 | CC0-1.0 |
 | glob | 14.0.6 | BlueOak-1.0.0 |
 | helmet | 8.3.0 | MIT |
 | http-errors | 2.0.1 | MIT |

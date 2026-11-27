@@ -27,6 +27,28 @@
   --color-success: #1b6e3a;
   --color-success-bg: #e6f4ea;
 
+  /*
+   * Okabe–Ito palette for notebooks, sections and tags (names in packages/schema/src/palette.ts).
+   * --color-palette-X is the tile colour, --color-on-palette-X the text on it (WCAG AA).
+   * Vermillion is a little lighter than the original (#d55e00) so dark text passes on it.
+   */
+  --color-palette-blue: #0072b2;
+  --color-on-palette-blue: #ffffff;
+  --color-palette-sky-blue: #56b4e9;
+  --color-on-palette-sky-blue: #1b2430;
+  --color-palette-bluish-green: #009e73;
+  --color-on-palette-bluish-green: #1b2430;
+  --color-palette-yellow: #f0e442;
+  --color-on-palette-yellow: #1b2430;
+  --color-palette-orange: #e69f00;
+  --color-on-palette-orange: #1b2430;
+  --color-palette-vermillion: #e66600;
+  --color-on-palette-vermillion: #1b2430;
+  --color-palette-reddish-purple: #cc79a7;
+  --color-on-palette-reddish-purple: #1b2430;
+  --color-palette-black: #1b2430;
+  --color-on-palette-black: #ffffff;
+
   --shadow-card: 0 1px 3px rgb(27 36 48 / 12%);
   color-scheme: light;
 }
@@ -49,6 +71,19 @@
   --color-danger-bg: #3b1714;
   --color-success: #8fd5a6;
   --color-success-bg: #12301d;
+
+  /* Palette in dark mode: blue a little lighter, "black" shown light (like ink in dark mode). */
+  --color-palette-blue: #0083cd;
+  --color-on-palette-blue: #0b1218;
+  --color-on-palette-sky-blue: #0b1218;
+  --color-on-palette-bluish-green: #0b1218;
+  --color-on-palette-yellow: #0b1218;
+  --color-on-palette-orange: #0b1218;
+  --color-palette-vermillion: #d55e00;
+  --color-on-palette-vermillion: #0b1218;
+  --color-on-palette-reddish-purple: #0b1218;
+  --color-palette-black: #eef2f6;
+  --color-on-palette-black: #0b1218;
 
   --shadow-card: 0 1px 3px rgb(0 0 0 / 50%);
   color-scheme: dark;

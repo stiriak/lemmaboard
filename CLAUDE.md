@@ -16,37 +16,24 @@
 
 ## Current status
 
-Last updated: 2026-11-26.
+Last updated: 2026-11-27.
 
-- **Phase:** 1 (skeleton), approved. Plan and every decision made while building: `docs/phase-1-plan.md`
-  (section "Decisions in this phase"). Earlier decisions: `docs/phase-0-plan.md` section 1.
-- **Done:**
-  - Commit 1: monorepo and tooling (pnpm workspace, TypeScript 6, ESLint, Prettier, Vitest, licence check,
-    `packages/schema` with `newId()`, logo in `assets/logo/`).
-  - Commit 2: `apps/server` with settings (`config.ts`), PostgreSQL via Drizzle, first migration
-    (`organisations`), default organisation on start, `GET /api/health`, tests on PGlite.
-  - The owner approved MPL-2.0 for development tools only, and BlueOak-1.0.0 for all code (`scripts/licences/policy.ts`).
-  - Commit 3: login and sessions. Tables `users` and `sessions` (migration `0001_users-and-sessions`),
-    `src/auth/` (passwords, sessions, `requireLogin` + `loggedIn()`, first admin, routes), `src/security.ts`
-    (helmet CSP, Origin check, rate limit), shapes in `packages/schema/src/auth.ts`. Tests use
-    `createTestApp()` from `src/testing/test-app.ts` (sends the right `Origin` header for you).
-  - Commit 4: web app (`apps/web`, React 19 + Vite + React Router 8 + TanStack Query, CSS Modules). Colour tokens
-    in `src/theme/tokens.css` only (contrast test), System/Light/Dark switch, logo copied from `assets/logo` by
-    `scripts/copy-logo.ts`, login/home/change-password screens. Server serves `apps/web/dist` (`src/static.ts`).
-    Playwright test in `tests/e2e/` (`pnpm test:e2e`, uses `src/testing/memory-server.ts` on PGlite).
-  - Commit 5: `Dockerfile`, `compose.yaml` (+ `compose.build.yaml` to build from source), `docker/dbdump.sh`,
-    `.env.example`, `docs/combined-compose.example.yaml`, CI (`check`, `e2e`, `docker` jobs) and release
-    workflows, README, `docs/architecture.md`, `docs/reverse-proxy.md`. `pnpm dev` runs without Docker.
-- **Next: the owner tests Phase 1 in Docker** with the checklist `docs/phase-1-testing.md` (standalone, on a
-  tablet, combined with Plancil, CI on GitHub) and brings the results. Fix what they find. Pushed to GitHub on
-  2026-11-27: CI green (`check`, `e2e` incl. WebKit, `docker`). Plancil's real `docker-compose.yml` was read (the owner pasted it): the combined
-  example now includes it with `docs/plancil-combined.example.yaml`, which keeps Plancil's volume name `plancil_db-data`.
-  The owner runs Plancil from `~/docker/plancil` (real `.env`) and Lemmaboard from `~/projects/lemmaboard`;
+- **Phase:** 2 (organisation), approved. Plan, answers and decisions while building: `docs/phase-2-plan.md`.
+  Earlier: `docs/phase-1-plan.md` and `docs/phase-0-plan.md` (section 1, "Decisions").
+- **Phase 1 is finished.** CI is green; the owner tested the standalone and combined runs (2026-11-27). Not done yet:
+  the first release (`v0.1.0`, step 7 of `docs/phase-1-testing.md`), optional.
+- **Owner's setup:** Lemmaboard runs from `~/projects/lemmaboard`, Plancil from `~/docker/plancil` (real `.env`).
   `~/projects/plancil` is Plancil's source copy with another DB password. Both Plancil folders are the same Docker
-  project "plancil": never tell the owner to run `docker compose` in `~/projects/plancil`.
-  2026-11-27: the combined run with Plancil works (step 6 of the checklist, no issues).
-  Still to confirm: steps 1–5 (standalone, browser, restart, tablet) and the release workflow (step 7).
-- After the owner's OK: Phase 2 starts with a plan (`docs/phase-2-plan.md`), waiting for approval.
+  project "plancil": never tell the owner to run `docker compose` in `~/projects/plancil`. The combined stack lives
+  in `~/projects/compose.yaml` and includes `../docker/plancil/docker-compose.yml` + `plancil-combined.yaml`.
+- **Phase 2 done so far:**
+  - Commit 1: `packages/schema` gained `sort-keys.ts` (fractional-indexing; compare by char code), `palette.ts`
+    (Okabe–Ito names), `paper.ts` (templates, sizes in mm, presets), `page-content.ts` (v1, `migratePageContent`),
+    `rail-label.ts`. Tables notebooks, sections, pages, tags, page_tags, notebook_user_prefs, page_user_prefs
+    (migration `0002_notebooks-sections-pages`, `sort_key` is `COLLATE "C"`). Palette tokens in `tokens.css`
+    with contrast tests.
+- **Next:** commit 2 (API: tree, notebooks, sections, pages, prefs, tags, settings, trash, archive; tests incl.
+  organisation isolation), then commits 3–5 as listed in the plan.
 
 Update this section after every commit, so the next session can continue from here.
 

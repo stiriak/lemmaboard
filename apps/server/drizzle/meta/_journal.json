@@ -15,6 +15,13 @@
       "when": 1795727718461,
       "tag": "0001_users-and-sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795798474900,
+      "tag": "0002_notebooks-sections-pages",
+      "breakpoints": true
     }
   ]
 }
