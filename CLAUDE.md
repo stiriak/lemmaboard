@@ -44,7 +44,8 @@ Last updated: 2026-11-26.
   The owner runs Plancil from `~/docker/plancil` (real `.env`) and Lemmaboard from `~/projects/lemmaboard`;
   `~/projects/plancil` is Plancil's source copy with another DB password. Both Plancil folders are the same Docker
   project "plancil": never tell the owner to run `docker compose` in `~/projects/plancil`.
-  Unverified so far: the standalone and tablet tests on the owner's machine, the combined run, and the release workflow.
+  2026-11-27: the combined run with Plancil works (step 6 of the checklist, no issues).
+  Still to confirm: steps 1–5 (standalone, browser, restart, tablet) and the release workflow (step 7).
 - After the owner's OK: Phase 2 starts with a plan (`docs/phase-2-plan.md`), waiting for approval.
 
 Update this section after every commit, so the next session can continue from here.
