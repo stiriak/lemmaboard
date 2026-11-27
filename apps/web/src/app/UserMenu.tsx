@@ -1,9 +1,8 @@
 /**
- * The menu at the right of the top bar: Recently deleted, Change password, Log out.
- * (Layout settings join it in the next step.)
+ * The menu at the right of the top bar: Layout, Recently deleted, Change password, Log out.
  */
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { KeyRound, LogOut, Menu, Trash2 } from 'lucide-react';
+import { KeyRound, LayoutPanelLeft, LogOut, Menu, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { useLogout } from '../features/auth/useCurrentUser.ts';
 import menuStyles from '../shared/Menu.module.css';
@@ -21,6 +20,13 @@ export function UserMenu() {
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content className={menuStyles.content} align="end" sideOffset={4}>
+          <DropdownMenu.Item
+            className={menuStyles.item}
+            onSelect={() => void navigate('/settings/layout')}
+          >
+            <LayoutPanelLeft size={16} aria-hidden />
+            Layout
+          </DropdownMenu.Item>
           <DropdownMenu.Item
             className={menuStyles.item}
             onSelect={() => void navigate('/settings/trash')}

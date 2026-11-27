@@ -211,6 +211,21 @@ links (Phase 9), search inside pages (Phase 4 onwards).
     will be loaded only when needed.
   - **Tests may take up to 30 s** each (was 5 s): with many test files in parallel, starting the in-memory
     PostgreSQL can take longer than 5 s.
+- **Changes found while building commit 4 (layout):**
+  - **Rail tiles have no "Rename"** (a tile is too small to edit a whole name): their menu has "Change rail label"
+    and "Hide from rail", plus the notebook's other actions. Renaming happens in the panel or on the bookshelf.
+    An empty rail label goes back to the automatic one.
+  - **"All notebooks" at the bottom of the rail** is also the "Manage notebooks" list: each notebook has an
+    "On rail" tick box. Archived notebooks stay on the bookshelf only.
+  - **Layout A (tabs):** the notebook (name, or the dropdown) sits at the start of the tab row; the selected
+    section's pages are in the side panel. Choosing a tab opens that section's page used last.
+  - **Hidden panels are not remembered:** each visit starts with the panels shown.
+  - **Changing the writing hand also moves the panels** to the other side; the side can then still be changed.
+  - **The layout lives in a Zustand store** (`features/layout/layoutStore.ts`), saved in the browser. Rejected:
+    React context (redraws everything below it on each change).
+  - **Browser tests log in once** (`tests/e2e/login.setup.ts`) and reuse the cookie: with both browsers in CI,
+    logging in per test would hit the limit of 10 login attempts per minute. The setup also fixes the starting
+    layout, so the iPad-sized browser (which would default to tabs) runs the same tests.
 - **Supply-chain protection (owner's decision 2026-11-27, own commit before the API):**
   - `pnpm-workspace.yaml`: `minimumReleaseAge: 10080` (7 days, strict), `trustPolicy: no-downgrade`,
     `blockExoticSubdeps: true`. pnpm's built-in default (1 day, not strict) was too weak.

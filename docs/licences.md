@@ -46,6 +46,7 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | @radix-ui/react-focus-scope | 1.3.1 | MIT |
 | @radix-ui/react-id | 1.1.4 | MIT |
 | @radix-ui/react-menu | 2.2.1 | MIT |
+| @radix-ui/react-popover | 1.3.1 | MIT |
 | @radix-ui/react-popper | 1.4.0 | MIT |
 | @radix-ui/react-portal | 1.2.0 | MIT |
 | @radix-ui/react-presence | 1.1.11 | MIT |
@@ -159,6 +160,7 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | xtend | 4.0.2 | MIT |
 | yaml | 2.9.1 | ISC |
 | zod | 4.6.7 | MIT |
+| zustand | 5.1.0 | MIT |
 
 ## Development tools only (never shipped)
 

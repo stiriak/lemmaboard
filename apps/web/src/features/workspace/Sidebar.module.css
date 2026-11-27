@@ -3,7 +3,6 @@
   flex-direction: column;
   width: 18rem;
   flex-shrink: 0;
-  border-right: 1px solid var(--color-border);
   background: var(--color-surface);
 }
 
@@ -22,26 +21,8 @@
 }
 
 .notebook {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
   padding: 0 0.5rem 0.5rem 1rem;
   border-bottom: 1px solid var(--color-border);
-}
-
-.swatch {
-  width: 0.875rem;
-  height: 0.875rem;
-  flex-shrink: 0;
-  border-radius: 0.25rem;
-  background: var(--swatch);
-}
-
-.title {
-  flex: 1;
-  margin: 0;
-  font-size: 1.125rem;
-  overflow-wrap: anywhere;
 }
 
 .scroll {

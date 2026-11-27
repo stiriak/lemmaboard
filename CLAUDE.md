@@ -42,8 +42,15 @@ Last updated: 2026-11-27.
     notebook), `features/paper/PaperPicker`, `features/trash/`, `app/UserMenu.tsx`. Shared: Dialog, Menu (Radix),
     ColourPicker, Toast, ConfirmDialog, NameColourDialog, `palette.ts` (`--swatch` variables). Screens use
     `shared/Screen.module.css` for spacing. Browser tests: `tests/e2e/notebooks.spec.ts`.
-- **Next:** commit 4 (layout: rail/dropdown, tabs/tree, left/right, collapse Ctrl+\\, narrow screens,
-  Settings → Layout, "use on all my devices"), then commit 5 as listed in the plan.
+  - Rename in place (owner's request): `shared/InlineEdit.tsx`, "Colour" submenu in `shared/Menu.tsx`.
+  - Commit 4: layout. `features/layout/` (Zustand store, rules in `layout-logic.ts`, Settings → Layout page,
+    shared layout sync), `features/navigation/` (NotebookRail, AllNotebooksDialog, NotebookDropdown,
+    NotebookHeading), `features/workspace/WorkspaceFrame.tsx` (arranges panels; Ctrl+\ via `shared/shortcuts.ts`),
+    SectionTabs + PageListPanel (tabs layout), `useSectionMenu.tsx`. Browser tests: `tests/e2e/layout.spec.ts`;
+    all e2e tests reuse the login from `tests/e2e/login.setup.ts`.
+- **Next:** commit 5 (Ctrl+K switcher, drag and drop with dnd-kit, tags + tag filter, favourites and recent,
+  title search; README, architecture, `docs/phase-2-testing.md` checklist for the owner).
+- After the owner's OK on Phase 2: Phase 3a starts with a plan (`docs/phase-3a-plan.md`), waiting for approval.
 
 Update this section after every commit, so the next session can continue from here.
 

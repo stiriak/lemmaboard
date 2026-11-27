@@ -1,0 +1,74 @@
+.rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 3.5rem; /* about 56 px */
+  flex-shrink: 0;
+  padding: 0.5rem 0;
+  background: var(--color-surface);
+}
+
+.tiles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0;
+  padding: 0.25rem 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.5rem;
+  background: var(--swatch);
+  color: var(--on-swatch);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: none;
+  -webkit-touch-callout: none; /* long-press opens our menu, not the browser's */
+  user-select: none;
+}
+
+/* The current notebook: an outline around the tile, not only a colour. */
+.tile[aria-current='true'] {
+  outline: 3px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.labelEdit {
+  flex: 0 0 3rem;
+  width: 3rem;
+  text-align: center;
+}
+
+.all {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-top: 0.25rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.all:hover {
+  background: var(--color-surface-hover);
+}

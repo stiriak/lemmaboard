@@ -1,0 +1,88 @@
+/**
+ * The "tabs" layout, top part: the notebook (name or dropdown), then its sections as coloured
+ * tabs that scroll sideways when there are many, then "New section".
+ */
+import type { Notebook, Section } from '@lemmaboard/schema';
+import { Plus } from 'lucide-react';
+import { InlineEdit } from '../../shared/InlineEdit.tsx';
+import { ActionMenu, ContextActions } from '../../shared/Menu.tsx';
+import { paletteStyle } from '../../shared/palette.ts';
+import { NotebookHeading } from '../navigation/NotebookHeading.tsx';
+import styles from './SectionTabs.module.css';
+import { useSectionMenu } from './useSectionMenu.tsx';
+
+interface SectionTabsProps {
+  notebook: Notebook;
+  sections: Section[];
+  selectedId: string | null;
+  currentPageId: string | null;
+  newSectionId: string | null;
+  onSelect(section: Section): void;
+  onNewSection(): void;
+}
+
+export function SectionTabs(props: SectionTabsProps) {
+  const { notebook, sections, selectedId, currentPageId, newSectionId, onSelect, onNewSection } =
+    props;
+  return (
+    <div className={styles.bar}>
+      <div className={styles.notebook}>
+        <NotebookHeading notebook={notebook} />
+      </div>
+      <ul className={styles.tabs} aria-label={`Sections of ${notebook.name}`}>
+        {sections.map((section) => (
+          <Tab
+            key={section.id}
+            section={section}
+            selected={section.id === selectedId}
+            currentPageId={currentPageId}
+            isNew={section.id === newSectionId}
+            onSelect={() => onSelect(section)}
+          />
+        ))}
+      </ul>
+      <button
+        className={styles.add}
+        onClick={onNewSection}
+        aria-label="New section"
+        title="New section"
+      >
+        <Plus size={18} aria-hidden />
+      </button>
+    </div>
+  );
+}
+
+interface TabProps {
+  section: Section;
+  selected: boolean;
+  currentPageId: string | null;
+  isNew: boolean;
+  onSelect(): void;
+}
+
+function Tab({ section, selected, currentPageId, isNew, onSelect }: TabProps) {
+  const menu = useSectionMenu(section, { currentPageId, isNew });
+  return (
+    <li className={styles.item} style={paletteStyle(section.colour)}>
+      {menu.renaming ? (
+        <InlineEdit
+          value={section.name}
+          label="Section name"
+          onDone={menu.finishRename}
+          className={styles.edit}
+        />
+      ) : (
+        <ContextActions actions={menu.actions}>
+          <button className={styles.tab} aria-pressed={selected} onClick={onSelect}>
+            {section.name}
+          </button>
+        </ContextActions>
+      )}
+      {selected && !menu.renaming && (
+        <ActionMenu label={`Actions for section ${section.name}`} actions={menu.actions} />
+      )}
+      {menu.dialogs}
+    </li>
+  );
+}

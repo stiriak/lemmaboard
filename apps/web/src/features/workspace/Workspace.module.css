@@ -4,6 +4,28 @@
   min-height: 0;
 }
 
+/* Panels on the right: the same row, mirrored (rail at the right edge). */
+.workspace[data-side='right'] {
+  flex-direction: row-reverse;
+}
+
+/* A line between each panel and the next, on the side facing the page. */
+.panel {
+  border-right: 1px solid var(--color-border);
+}
+
+.workspace[data-side='right'] .panel {
+  border-right: 0;
+  border-left: 1px solid var(--color-border);
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .pageArea {
   flex: 1;
   min-width: 0;

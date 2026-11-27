@@ -81,6 +81,10 @@ itself: no CDNs, outside fonts or trackers (GDPR).
 - **Changes show at once** ("optimistic"): `src/features/tree/actions.ts` changes the copy in memory and sends the
   request; if the server refuses, the change is undone and a message appears at the bottom
   (`src/shared/Toast.tsx`). New things get their ID and sort key in the browser.
+- **Layout** (feature 16): `src/features/layout/` keeps this device's layout (rail/dropdown, tree/tabs,
+  left/right) in a small Zustand store saved in the browser; `layout-logic.ts` has the rules (narrow screens use
+  the dropdown; "Use on all my devices" is taken when newer than the device's own last change).
+  `src/features/workspace/WorkspaceFrame.tsx` arranges the rail, the panel and the page from it.
 - **Menus and dialogs:** Radix UI (`src/shared/Menu.tsx`, `Dialog.tsx`): keyboard, screen reader, mouse, pen and
   touch. Every "⋯" menu also opens with right-click or long-press.
 - **Colours:** only in `src/theme/tokens.css`, as CSS custom properties, one set for light and one for dark mode.
@@ -137,4 +141,5 @@ checks them and answers 409 if an ID is already taken.
   memory, so no Docker is needed. Each test gets a fresh, empty database.
 - **Browser tests** (`tests/e2e`, Playwright): start the real server with the built web app on PGlite
   (`apps/server/src/testing/memory-server.ts`) and click through the app in Chromium and WebKit.
+  `login.setup.ts` logs in once; the other tests reuse that login.
 - **CI** (`.github/workflows/ci.yml`) runs both on every push, plus a full Docker start with a test login.

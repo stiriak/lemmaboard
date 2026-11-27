@@ -5,6 +5,7 @@
 import { newId, sortKeyBetween, type PaletteColour, type Tree } from '@lemmaboard/schema';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
+import { useLayoutStore } from '../layout/layoutStore.ts';
 import { useCreateNotebook, useCreatePage, useCreateSection } from '../tree/actions.ts';
 import { bySortKey, TREE_KEY } from '../tree/useTree.ts';
 
@@ -27,6 +28,7 @@ export function useNewNotebook() {
       name,
       colour,
       sortKey: sortKeyBetween(last?.sortKey ?? null, null),
+      showOnRail: useLayoutStore.getState().layout.newNotebooksOnRail,
     });
     await createSection.mutateAsync({
       id: sectionId,

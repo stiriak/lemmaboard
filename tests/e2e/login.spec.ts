@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { ADMIN } from './helpers.ts';
 
-const ADMIN = { email: 'admin@school.example', password: 'correct horse battery' };
+// These tests are about logging in, so they start logged out.
+test.use({ storageState: { cookies: [], origins: [] } });
 
 /** Fails the test on any browser error, e.g. a file blocked by the Content-Security-Policy. */
 function collectErrors(page: Page): string[] {

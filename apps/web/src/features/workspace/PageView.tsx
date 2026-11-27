@@ -10,12 +10,20 @@ import {
   type PaperSize,
 } from '@lemmaboard/schema';
 import { useQuery } from '@tanstack/react-query';
-import { FileCog } from 'lucide-react';
+import {
+  FileCog,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { api } from '../../api/client.ts';
 import { Button } from '../../shared/Button.tsx';
 import { Message } from '../../shared/Message.tsx';
+import { SHORTCUTS } from '../../shared/shortcuts.ts';
+import { useLayoutStore } from '../layout/layoutStore.ts';
 import { useMarkPageOpened } from '../tree/actions.ts';
 import { PagePaperDialog } from './PagePaperDialog.tsx';
 import { PageTitle } from './PageTitle.tsx';
@@ -44,6 +52,7 @@ export function PageView({ page }: { page: PageSummary }) {
   return (
     <article className={styles.view}>
       <header className={styles.header}>
+        <PanelsButton />
         <PageTitle page={page} autoFocus={focusTitle} />
         <Button variant="plain" onClick={() => setPaperOpen(true)}>
           <FileCog size={18} aria-hidden />
@@ -89,5 +98,26 @@ function Sheet({ size }: { size: PaperSize }) {
     >
       {note}
     </div>
+  );
+}
+
+/** Hides or shows all panels (also Ctrl+\), for writing across the full width. */
+function PanelsButton() {
+  const hidden = useLayoutStore((state) => state.panelsHidden);
+  const side = useLayoutStore((state) => state.layout.side);
+  const toggle = useLayoutStore((state) => state.togglePanels);
+  const Icon =
+    side === 'left'
+      ? hidden
+        ? PanelLeftOpen
+        : PanelLeftClose
+      : hidden
+        ? PanelRightOpen
+        : PanelRightClose;
+  const label = `${hidden ? 'Show' : 'Hide'} panels (${SHORTCUTS.togglePanels.label})`;
+  return (
+    <Button variant="plain" onClick={toggle} aria-label={label} title={label}>
+      <Icon size={18} aria-hidden />
+    </Button>
   );
 }

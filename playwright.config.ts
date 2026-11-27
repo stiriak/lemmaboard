@@ -15,8 +15,18 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'webkit-ipad', use: { ...devices['iPad Pro 11 landscape'] } },
+    // Logs in once and saves the cookie (tests/e2e/login.setup.ts); the others start logged in.
+    { name: 'setup', testMatch: /login\.setup\.ts/ },
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], storageState: 'test-results/.auth/admin.json' },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'webkit-ipad',
+      use: { ...devices['iPad Pro 11 landscape'], storageState: 'test-results/.auth/admin.json' },
+      dependencies: ['setup'],
+    },
   ],
   webServer: {
     command: 'pnpm --filter @lemmaboard/web build && node apps/server/src/testing/memory-server.ts',

@@ -1,12 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const ADMIN = { email: 'admin@school.example', password: 'correct horse battery' };
-
+/** Starts on the bookshelf (already logged in: see login.setup.ts). */
 async function logIn(page: Page) {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(ADMIN.email);
-  await page.getByLabel('Password').fill(ADMIN.password);
-  await page.getByRole('button', { name: 'Log in' }).click();
+  await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Notebooks' })).toBeVisible();
 }
 
