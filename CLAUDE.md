@@ -54,8 +54,10 @@ Last updated: 2026-11-27.
     "Move to…" for pages. Browser tests: `tests/e2e/organise.spec.ts`. Owner checklist: `docs/phase-2-testing.md`.
   - After the first CI run: each test browser has its own school (`E2E_SCHOOLS=1`, `tests/e2e/helpers.ts`);
     tree changes are sent in order (`scope` in `useTreeMutation.ts`) and applied on screen synchronously.
-- **Next: the owner tests Phase 2** with `docs/phase-2-testing.md` (computer and tablet; CI on GitHub runs the
-  iPad-sized WebKit tests, which cannot run in the sandbox). Fix what they find.
+- CI is green for Phase 2 (`f5d567d`, 2026-11-27), including the iPad-sized WebKit tests. CI results can be read
+  without login: `curl https://api.github.com/repos/stiriak/lemmaboard/actions/runs` (allow `api.github.com`), then
+  the e2e job's check-run `/annotations`.
+- **Next: the owner tests Phase 2** with `docs/phase-2-testing.md` (computer and tablet). Fix what they find.
 - After the owner's OK on Phase 2: Phase 3a starts with a plan (`docs/phase-3a-plan.md`), waiting for approval.
 
 Update this section after every commit, so the next session can continue from here.
