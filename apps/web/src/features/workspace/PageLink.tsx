@@ -2,6 +2,8 @@
  * One page in the panel: opens it; drag it to reorder or move it; its menu can rename (in
  * place), mark as favourite, move to another section or notebook, or delete.
  */
+import highlight from '../../shared/Highlight.module.css';
+import { useJustMoved } from '../../shared/justMoved.ts';
 import type { PageSummary } from '@lemmaboard/schema';
 import { FolderInput, Pencil, Star, StarOff, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -30,6 +32,7 @@ export function PageLink({ page, current, siblings }: PageLinkProps) {
   const navigate = useNavigate();
   const title = pageTitle(page);
   const drag = useSortableItem(pageDragId(page.id), `page ${title}`);
+  const moved = useJustMoved(page.id);
 
   function deletePage() {
     // Pages go to the trash without asking: one click in Recently deleted brings them back.
@@ -58,7 +61,15 @@ export function PageLink({ page, current, siblings }: PageLinkProps) {
   ];
 
   return (
-    <li className={styles.pageRow} ref={drag.nodeRef} style={drag.style}>
+    <li
+      className={`${styles.pageRow} ${moved.justMoved ? highlight.justMoved : ''}`}
+      data-just-moved={moved.justMoved || undefined}
+      ref={(node) => {
+        drag.nodeRef(node);
+        moved.setElement(node);
+      }}
+      style={drag.style}
+    >
       {renaming ? (
         <InlineEdit
           value={page.title}

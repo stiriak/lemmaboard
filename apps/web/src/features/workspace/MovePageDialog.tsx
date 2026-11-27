@@ -5,6 +5,7 @@
 import type { PageSummary } from '@lemmaboard/schema';
 import { useEffect, useState } from 'react';
 import { Button } from '../../shared/Button.tsx';
+import { markJustMoved } from '../../shared/justMoved.ts';
 import { Dialog, DialogButtons } from '../../shared/Dialog.tsx';
 import formStyles from '../../shared/Form.module.css';
 import { SelectField } from '../../shared/SelectField.tsx';
@@ -48,6 +49,7 @@ export function MovePageDialog({ open, onOpenChange, page }: Props) {
       id: page.id,
       changes: { sectionId, sortKey: sortKeyForMove(target, page.id, target.length) },
     });
+    markJustMoved(page.id);
     onOpenChange(false);
   }
 

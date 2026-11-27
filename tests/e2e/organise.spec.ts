@@ -261,3 +261,34 @@ test('a dragged page floats above the note, not behind it', async ({ page }) => 
   await expect(preview).toHaveCount(0);
   expect(await pageOrder(page, 'Floating')).toEqual(['Above everything', 'Second']);
 });
+
+test('feedback: the target section lights up while dragging, the moved page after dropping', async ({
+  page,
+}) => {
+  await notebookWithPages(page, 'Feedback', ['Mover', 'Stayer']);
+  const tree = panel(page, 'Feedback');
+  await tree.getByRole('button', { name: 'New section' }).click();
+  await expect(page.getByLabel('Section name')).toBeFocused();
+  await page.keyboard.type('Target');
+  await page.keyboard.press('Enter');
+  const target = tree.getByRole('button', { name: 'Target', exact: true });
+  await expect(target).toBeVisible();
+
+  // While dragging "Mover" over "Target", the Target section is marked as the drop target.
+  const from = (await tree.getByRole('link', { name: 'Mover', exact: true }).boundingBox())!;
+  const to = (await target.boundingBox())!;
+  await page.mouse.move(from.x + 20, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 20, from.y + from.height / 2 + 10, { steps: 5 });
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 15 });
+  await expect(tree.locator('[data-drop-target]')).toContainText('Target');
+  await page.mouse.up();
+
+  // After the drop: the marking is gone, and the moved page lights up in its new place.
+  await expect(tree.locator('[data-drop-target]')).toHaveCount(0);
+  const moved = tree.locator('[data-just-moved]');
+  await expect(moved).toContainText('Mover');
+  await expect(moved).toBeInViewport();
+  // ...and only for a moment.
+  await expect(moved).toHaveCount(0, { timeout: 4000 });
+});

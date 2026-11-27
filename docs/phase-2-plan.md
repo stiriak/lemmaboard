@@ -263,6 +263,11 @@ links (Phase 9), search inside pages (Phase 4 onwards).
     which cuts off what sticks out (so that it can scroll). Now a floating copy follows the pen above everything
     (`shared/DragPreview.tsx`, dnd-kit's DragOverlay drawn outside all panels) and the original stays faded in
     its place. Same for sections, tabs, rail tiles and bookshelf covers.
+  - **Feedback where a page lands** (owner's request): while dragging, the section or tab the page will land in
+    is highlighted (dashed outline and highlight colour); after a drop the moved item lights up for 1.6 s in its
+    new place, its section opens if folded, and the list scrolls to it (`shared/justMoved.ts`,
+    `shared/Highlight.module.css`). Also for sections, rail tiles, covers and "Move to…". With "reduce motion"
+    switched on, the highlight shows without fading. New colour token `--color-highlight` (contrast tested).
   - **Dropping over the note no longer moves anything.** With a pointer, the target must be under it; before, the
     nearest page was taken. (The keyboard still moves to the nearest item.)
 - **Supply-chain protection (owner's decision 2026-11-27, own commit before the API):**

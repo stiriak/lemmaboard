@@ -2,6 +2,8 @@
  * The "tabs" layout, top part: the notebook (name or dropdown), then its sections as coloured
  * tabs that scroll sideways when there are many, then "New section".
  */
+import highlight from '../../shared/Highlight.module.css';
+import { useIsDropTarget, useJustMoved } from '../../shared/justMoved.ts';
 import { horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable';
 import type { Notebook, Section } from '@lemmaboard/schema';
 import { Plus } from 'lucide-react';
@@ -73,10 +75,21 @@ function Tab({ section, selected, currentPageId, isNew, onSelect }: TabProps) {
   const menu = useSectionMenu(section, { currentPageId, isNew });
   // Drag a tab to reorder sections; drop a page on a tab to move it into that section.
   const drag = useSortableItem(sectionDragId(section.id), `section ${section.name}`);
+  const moved = useJustMoved(section.id);
+  // Highlighted while a page from another section is dragged onto this tab.
+  const dropTarget = useIsDropTarget(
+    section.id,
+    menu.pages.map((p) => p.id),
+  );
   return (
     <li
-      className={styles.item}
-      ref={drag.nodeRef}
+      className={`${styles.item} ${dropTarget ? highlight.dropTarget : ''} ${moved.justMoved ? highlight.justMoved : ''}`}
+      data-just-moved={moved.justMoved || undefined}
+      data-drop-target={dropTarget || undefined}
+      ref={(node) => {
+        drag.nodeRef(node);
+        moved.setElement(node);
+      }}
       style={{ ...paletteStyle(section.colour), ...drag.style }}
     >
       {menu.renaming ? (

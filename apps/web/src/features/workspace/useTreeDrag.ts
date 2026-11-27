@@ -13,6 +13,7 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core';
 import type { Tree } from '@lemmaboard/schema';
+import { markJustMoved } from '../../shared/justMoved.ts';
 import { useUpdatePage, useUpdateSection } from '../tree/actions.ts';
 import { sortKeyForMove, targetIndexInSameList } from '../tree/moves.ts';
 import { pagesOf, pageTitle, sectionsOf } from '../tree/useTree.ts';
@@ -70,6 +71,7 @@ export function useTreeDrag(tree: Tree | undefined, notebookId: string) {
         over.kind === 'section' ? over.id : tree.pages.find((p) => p.id === over.id)?.sectionId;
       if (!overSectionId || overSectionId === active.id) return;
       const index = targetIndexInSameList(sections, active.id, overSectionId);
+      markJustMoved(active.id);
       updateSection.mutate({
         id: active.id,
         changes: { sortKey: sortKeyForMove(sections, active.id, index) },
@@ -84,6 +86,7 @@ export function useTreeDrag(tree: Tree | undefined, notebookId: string) {
       const target = pagesOf(tree, over.id);
       const sortKey = sortKeyForMove(target, page.id, target.length);
       updatePage.mutate({ id: page.id, changes: { sectionId: over.id, sortKey } });
+      markJustMoved(page.id);
       return;
     }
     const overPage = tree.pages.find((p) => p.id === over.id);
@@ -99,6 +102,7 @@ export function useTreeDrag(tree: Tree | undefined, notebookId: string) {
         ? { sortKey }
         : { sortKey, sectionId: overPage.sectionId };
     updatePage.mutate({ id: page.id, changes });
+    markJustMoved(page.id);
   }
 
   /** The plain name, for the floating copy while dragging. */

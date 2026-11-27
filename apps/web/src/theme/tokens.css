@@ -26,6 +26,7 @@
   --color-danger-bg: #fdecea;
   --color-success: #1b6e3a;
   --color-success-bg: #e6f4ea;
+  --color-highlight: #ffe8a3; /* drop target, and an item just moved */
 
   /*
    * Okabe–Ito palette for notebooks, sections and tags (names in packages/schema/src/palette.ts).
@@ -72,6 +73,7 @@
   --color-danger-bg: #3b1714;
   --color-success: #8fd5a6;
   --color-success-bg: #12301d;
+  --color-highlight: #4d4210;
 
   /* Palette in dark mode: blue a little lighter, "black" shown light (like ink in dark mode). */
   --color-palette-blue: #0083cd;

@@ -2,10 +2,12 @@
  * The sections of a notebook, each folding open to show its pages ("tree" layout).
  * Sections and pages can be dragged (see useTreeDrag.ts; the DndContext is in WorkspaceFrame).
  */
+import highlight from '../../shared/Highlight.module.css';
+import { useIsDropTarget, useJustMoved, useJustMovedStore } from '../../shared/justMoved.ts';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import type { Section } from '@lemmaboard/schema';
 import { ChevronDown, ChevronRight, FilePlus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '../../shared/Button.tsx';
 import { useSortableItem } from '../../shared/dnd.ts';
 import { InlineEdit } from '../../shared/InlineEdit.tsx';
@@ -55,15 +57,33 @@ function SectionItem({ section, currentPageId, isNew }: SectionItemProps) {
   const menu = useSectionMenu(section, { currentPageId, isNew, onNewPage: () => setOpen(true) });
   const drag = useSortableItem(sectionDragId(section.id), `section ${section.name}`);
   const listId = `section-${section.id}`;
+  const moved = useJustMoved(section.id);
+  const pageIds = menu.pages.map((p) => p.id);
+  // Highlighted while a page from another section is dragged over it.
+  const dropTarget = useIsDropTarget(section.id, pageIds);
+  // A page just dropped here: open the section, so it can be seen.
+  const pageJustMoved = useJustMovedStore(
+    (state) => state.id !== null && pageIds.includes(state.id),
+  );
+  useEffect(() => {
+    if (pageJustMoved) setOpen(true);
+  }, [pageJustMoved]);
 
   return (
     <li
-      className={styles.section}
-      ref={drag.nodeRef}
+      className={`${styles.section} ${moved.justMoved ? highlight.justMoved : ''}`}
+      data-just-moved={moved.justMoved || undefined}
+      ref={(node) => {
+        drag.nodeRef(node);
+        moved.setElement(node);
+      }}
       style={{ ...paletteStyle(section.colour), ...drag.style }}
     >
       <ContextActions actions={menu.actions}>
-        <div className={styles.header}>
+        <div
+          className={`${styles.header} ${dropTarget ? highlight.dropTarget : ''}`}
+          data-drop-target={dropTarget || undefined}
+        >
           {menu.renaming ? (
             <div className={styles.renaming}>
               <span className={styles.marker} aria-hidden />

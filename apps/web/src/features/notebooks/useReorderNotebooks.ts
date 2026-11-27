@@ -3,6 +3,7 @@
  */
 import type { DragEndEvent } from '@dnd-kit/core';
 import type { Notebook } from '@lemmaboard/schema';
+import { markJustMoved } from '../../shared/justMoved.ts';
 import { sortKeyForMove, targetIndexInSameList } from '../tree/moves.ts';
 import { useUpdateNotebook } from '../tree/actions.ts';
 
@@ -15,5 +16,6 @@ export function useReorderNotebooks(list: Notebook[]) {
     if (!overId || overId === movedId) return;
     const index = targetIndexInSameList(list, movedId, overId);
     update.mutate({ id: movedId, changes: { sortKey: sortKeyForMove(list, movedId, index) } });
+    markJustMoved(movedId);
   };
 }

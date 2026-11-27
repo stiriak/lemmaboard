@@ -3,6 +3,8 @@
  * colour). Right-click or long-press a tile for its menu; drag tiles to reorder them.
  * "All notebooks" at the bottom lists every notebook, also the ones hidden from the rail.
  */
+import highlight from '../../shared/Highlight.module.css';
+import { useJustMoved } from '../../shared/justMoved.ts';
 import { DndContext } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { makeRailLabel, railLabelSchema, type Notebook } from '@lemmaboard/schema';
@@ -85,6 +87,7 @@ function RailTile({ notebook, current }: { notebook: Notebook; current: boolean 
   const toast = useToast();
   const [editingLabel, setEditingLabel] = useState(false);
   const drag = useSortableItem(notebook.id, notebook.name);
+  const moved = useJustMoved(notebook.id);
 
   function finishLabel(label: string | null) {
     setEditingLabel(false);
@@ -109,7 +112,7 @@ function RailTile({ notebook, current }: { notebook: Notebook; current: boolean 
   ];
 
   return (
-    <li className={styles.item}>
+    <li className={styles.item} ref={moved.setElement}>
       {editingLabel ? (
         <InlineEdit
           value={notebook.railLabel ?? ''}
@@ -124,7 +127,8 @@ function RailTile({ notebook, current }: { notebook: Notebook; current: boolean 
           <Link
             {...drag.props}
             to={`/notebook/${notebook.id}`}
-            className={styles.tile}
+            className={`${styles.tile} ${moved.justMoved ? highlight.justMoved : ''}`}
+            data-just-moved={moved.justMoved || undefined}
             style={{ ...paletteStyle(notebook.colour), ...drag.style }}
             aria-label={notebook.name}
             aria-current={current ? 'true' : undefined}

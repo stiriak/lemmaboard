@@ -1,3 +1,5 @@
+import highlight from '../../shared/Highlight.module.css';
+import { useJustMoved } from '../../shared/justMoved.ts';
 import { makeRailLabel, type Notebook } from '@lemmaboard/schema';
 import { Pin } from 'lucide-react';
 import { Link } from 'react-router';
@@ -15,10 +17,15 @@ import styles from './BookshelfPage.module.css';
 export function NotebookCover({ notebook, sortable }: { notebook: Notebook; sortable: boolean }) {
   const menu = useNotebookMenu(notebook);
   const drag = useSortableItem(notebook.id, notebook.name);
+  const moved = useJustMoved(notebook.id);
   return (
     <li
-      className={styles.item}
-      ref={sortable ? drag.nodeRef : undefined}
+      className={`${styles.item} ${moved.justMoved ? highlight.justMoved : ''}`}
+      data-just-moved={moved.justMoved || undefined}
+      ref={(node) => {
+        if (sortable) drag.nodeRef(node);
+        moved.setElement(node);
+      }}
       style={sortable ? drag.style : undefined}
     >
       <ContextActions actions={menu.actions}>
