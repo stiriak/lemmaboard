@@ -177,6 +177,18 @@ links (Phase 9), search inside pages (Phase 4 onwards).
   - **Rail labels** count emoji and accented letters as one character each (`Intl.Segmenter`, built into
     browsers and Node).
 
+- **Supply-chain protection (owner's decision 2026-11-27, own commit before the API):**
+  - `pnpm-workspace.yaml`: `minimumReleaseAge: 10080` (7 days, strict), `trustPolicy: no-downgrade`,
+    `blockExoticSubdeps: true`. pnpm's built-in default (1 day, not strict) was too weak.
+  - 29 packages in the lockfile were younger than 7 days. Instead of excluding them, the lockfile was rebuilt with the
+    newest versions that are at least 7 days old (e.g. vitest 5.1.2 → 5.1.1, PGlite 0.6.0 → 0.5.17, React Query
+    5.108.4 → 5.108.2). Only those 29 changed.
+  - Docker base images pinned by checksum: `node:26-alpine@sha256:6bd9…` (the one the owner's first build used) and
+    `postgres:17-alpine@sha256:f9cf…`. They no longer update by themselves; `docs/updating-dependencies.md` says how
+    and when to update them.
+  - No automatic update bots. Rejected: Dependabot/Renovate (they propose new versions automatically, the opposite
+    of waiting).
+
 ## Answers (2026-11-27)
 
 1. **Notebook folders:** later.

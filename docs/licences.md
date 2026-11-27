@@ -13,7 +13,7 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | @fastify/ajv-compiler | 4.0.8 | MIT |
 | @fastify/cookie | 11.1.5 | MIT |
 | @fastify/deepmerge | 3.2.4 | MIT |
-| @fastify/error | 4.3.0 | MIT |
+| @fastify/error | 4.2.1 | MIT |
 | @fastify/fast-json-stringify-compiler | 5.2.0 | MIT |
 | @fastify/forwarded | 3.1.2 | MIT |
 | @fastify/helmet | 13.2.0 | MIT |
@@ -29,15 +29,15 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | @node-rs/argon2-linux-x64-gnu | 2.2.2 | MIT |
 | @pinojs/redact | 0.4.0 | MIT |
 | @remix-run/route-pattern | 0.22.1 | MIT |
-| @tanstack/query-core | 5.108.4 | MIT |
-| @tanstack/react-query | 5.108.4 | MIT |
+| @tanstack/query-core | 5.108.2 | MIT |
+| @tanstack/react-query | 5.108.2 | MIT |
 | abstract-logging | 2.0.1 | MIT |
 | ajv | 6.15.0, 8.20.0 | MIT |
 | ajv-formats | 3.0.1 | MIT |
 | atomic-sleep | 1.0.0 | MIT |
 | avvio | 9.3.1 | MIT |
 | balanced-match | 4.0.4 | MIT |
-| brace-expansion | 5.1.0 | MIT |
+| brace-expansion | 5.0.13 | MIT |
 | content-disposition | 3.1.0 | MIT |
 | cookie | 2.0.2 | MIT |
 | cookie-es | 3.1.1 | MIT |
@@ -48,9 +48,9 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | escape-html | 1.0.3 | MIT |
 | fast-decode-uri-component | 1.0.1 | MIT |
 | fast-deep-equal | 3.1.3 | MIT |
-| fast-json-stringify | 7.3.10 | MIT |
+| fast-json-stringify | 7.3.6 | MIT |
 | fast-querystring | 1.1.2 | MIT |
-| fast-uri | 3.1.9, 4.2.4 | BSD-3-Clause |
+| fast-uri | 3.1.9, 4.2.3 | BSD-3-Clause |
 | fastify | 5.12.8 | MIT |
 | fastify-plugin | 6.0.1 | MIT |
 | fastify-type-provider-zod | 7.0.0 | MIT |
@@ -68,7 +68,7 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | json-schema-traverse | 0.4.1, 1.0.0 | MIT |
 | light-my-request | 6.8.1 | BSD-3-Clause |
 | lru-cache | 11.5.3 | BlueOak-1.0.0 |
-| lucide-react | 1.80.0 | ISC |
+| lucide-react | 1.77.0 | ISC |
 | mime | 3.0.0 | MIT |
 | minimatch | 11.0.9 | BlueOak-1.0.0 |
 | minipass | 7.1.3 | BlueOak-1.0.0 |
@@ -95,7 +95,7 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | quick-format-unescaped | 4.0.4 | MIT |
 | react | 19.3.1 | MIT |
 | react-dom | 19.3.1 | MIT |
-| react-router | 8.5.3 | MIT |
+| react-router | 8.5.2 | MIT |
 | real-require | 1.0.0 | MIT |
 | require-from-string | 2.0.2 | MIT |
 | ret | 0.5.1 | MIT |
@@ -126,7 +126,7 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | @cacheable/memory | 2.2.0 | MIT |
 | @cacheable/utils | 2.5.0 | MIT |
 | @drizzle-team/brocli | 0.10.2 | Apache-2.0 |
-| @electric-sql/pglite | 0.6.0 | Apache-2.0 |
+| @electric-sql/pglite | 0.5.17 | Apache-2.0 |
 | @esbuild-kit/core-utils | 3.3.2 | MIT |
 | @esbuild-kit/esm-loader | 2.6.5 | MIT |
 | @esbuild/linux-x64 | 0.18.20, 0.25.12, 0.28.2 | MIT |
@@ -155,25 +155,25 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | @types/chai | 5.2.3 | MIT |
 | @types/deep-eql | 4.0.2 | MIT |
 | @types/esrecurse | 4.3.1 | MIT |
-| @types/estree | 1.0.11 | MIT |
+| @types/estree | 1.0.10 | MIT |
 | @types/json-schema | 7.0.15 | MIT |
-| @types/node | 26.6.10 | MIT |
+| @types/node | 26.6.6 | MIT |
 | @types/pg | 8.23.1 | MIT |
-| @types/react | 19.3.3 | MIT |
+| @types/react | 19.3.0 | MIT |
 | @types/react-dom | 19.3.0 | MIT |
-| @typescript-eslint/eslint-plugin | 8.74.0 | MIT |
-| @typescript-eslint/parser | 8.74.0 | MIT |
-| @typescript-eslint/project-service | 8.74.0 | MIT |
-| @typescript-eslint/scope-manager | 8.74.0 | MIT |
-| @typescript-eslint/tsconfig-utils | 8.74.0 | MIT |
-| @typescript-eslint/type-utils | 8.74.0 | MIT |
-| @typescript-eslint/types | 8.74.0 | MIT |
-| @typescript-eslint/typescript-estree | 8.74.0 | MIT |
-| @typescript-eslint/utils | 8.74.0 | MIT |
-| @typescript-eslint/visitor-keys | 8.74.0 | MIT |
+| @typescript-eslint/eslint-plugin | 8.73.0 | MIT |
+| @typescript-eslint/parser | 8.73.0 | MIT |
+| @typescript-eslint/project-service | 8.73.0 | MIT |
+| @typescript-eslint/scope-manager | 8.73.0 | MIT |
+| @typescript-eslint/tsconfig-utils | 8.73.0 | MIT |
+| @typescript-eslint/type-utils | 8.73.0 | MIT |
+| @typescript-eslint/types | 8.73.0 | MIT |
+| @typescript-eslint/typescript-estree | 8.73.0 | MIT |
+| @typescript-eslint/utils | 8.73.0 | MIT |
+| @typescript-eslint/visitor-keys | 8.73.0 | MIT |
 | @vitejs/plugin-react | 6.3.0 | MIT |
-| @vitest/mocker | 5.1.2 | MIT |
-| @vitest/spy | 5.1.2 | MIT |
+| @vitest/mocker | 5.1.1 | MIT |
+| @vitest/spy | 5.1.1 | MIT |
 | acorn | 8.19.0 | MIT |
 | acorn-jsx | 5.3.2 | MIT |
 | assertion-error | 2.0.1 | MIT |
@@ -209,7 +209,7 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | glob-parent | 6.0.2 | ISC |
 | hashery | 1.5.1 | MIT |
 | hookified | 1.15.1, 2.2.0 | MIT |
-| ignore | 5.3.2, 7.0.17 | MIT |
+| ignore | 5.3.2, 7.0.16 | MIT |
 | imurmurhash | 0.1.4 | MIT |
 | is-extglob | 2.1.1 | MIT |
 | is-glob | 4.0.3 | MIT |
@@ -246,18 +246,18 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | source-map-js | 1.2.4 | BSD-3-Clause |
 | source-map-support | 0.5.21 | MIT |
 | std-env | 4.3.0 | MIT |
-| tinybench | 6.2.5 | MIT |
-| tinyexec | 1.4.0 | MIT |
+| tinybench | 6.2.4 | MIT |
+| tinyexec | 1.3.1 | MIT |
 | tinyglobby | 0.2.17 | MIT |
 | ts-api-utils | 2.5.0 | MIT |
 | tsx | 4.23.15 | MIT |
 | type-check | 0.4.0 | MIT |
 | typescript | 6.0.3 | Apache-2.0 |
-| typescript-eslint | 8.74.0 | MIT |
+| typescript-eslint | 8.73.0 | MIT |
 | undici-types | 8.9.0 | MIT |
 | uri-js | 4.4.1 | BSD-2-Clause |
 | vite | 8.3.8 | MIT |
-| vitest | 5.1.2 | MIT |
+| vitest | 5.1.1 | MIT |
 | which | 2.0.2 | ISC |
 | why-is-node-running | 3.2.1 | MIT |
 | word-wrap | 1.2.5 | MIT |

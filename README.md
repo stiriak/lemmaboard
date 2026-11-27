@@ -168,10 +168,12 @@ release, set the package to public once in GitHub (your profile → Packages →
 
 - [docs/architecture.md](docs/architecture.md): how the parts fit together
 - [docs/SPEC.md](docs/SPEC.md): the full specification
-- [docs/phase-0-plan.md](docs/phase-0-plan.md), [docs/phase-1-plan.md](docs/phase-1-plan.md): plans and decisions
+- [docs/phase-0-plan.md](docs/phase-0-plan.md), [docs/phase-1-plan.md](docs/phase-1-plan.md),
+  [docs/phase-2-plan.md](docs/phase-2-plan.md): plans and decisions
 - [docs/reverse-proxy.md](docs/reverse-proxy.md): HTTPS with a reverse proxy
 - [docs/phase-1-testing.md](docs/phase-1-testing.md): checklist for testing Phase 1
 - [docs/licences.md](docs/licences.md): every library and its licence
+- [docs/updating-dependencies.md](docs/updating-dependencies.md): how packages and images are kept safe and updated
 
 ## Licence
 

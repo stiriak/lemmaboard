@@ -10,7 +10,9 @@ services:
   lemmaboard-db:
     # Fixed name: Docker refuses to start a second copy (e.g. standalone and combined at once).
     container_name: lemmaboard-db
-    image: postgres:17-alpine
+    # Pinned to an exact checksum (see docs/updating-dependencies.md). The dump service below
+    # must use the same image, so its pg_dump matches the database version.
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
     restart: unless-stopped
     environment:
       POSTGRES_DB: lemmaboard
@@ -29,7 +31,7 @@ services:
   # Runs once on every `docker compose up`, then stops ("exited (0)" is normal).
   lemmaboard-dbdump:
     container_name: lemmaboard-dbdump
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
     restart: 'no'
     depends_on:
       lemmaboard-db:

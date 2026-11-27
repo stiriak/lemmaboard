@@ -6,7 +6,12 @@
 #   prod-deps  installs only the server's runtime libraries
 #   runtime    the small final image; runs as the non-root user "node"
 
-FROM node:26-alpine AS workspace
+# The Node base image, pinned to an exact checksum ("digest") so a changed or tampered image
+# cannot slip in unnoticed. The digest is for the multi-platform index (x86 and ARM).
+# How to update it: docs/updating-dependencies.md.
+ARG NODE_IMAGE=node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+
+FROM ${NODE_IMAGE} AS workspace
 # Corepack is no longer part of Node 26, so pnpm is installed directly (same version as package.json).
 RUN npm install --global pnpm@12.23.0
 WORKDIR /app
@@ -31,7 +36,7 @@ FROM workspace AS prod-deps
 # Only the server and what it depends on (the schema package), without development tools.
 RUN pnpm install --frozen-lockfile --prod --filter "@lemmaboard/server..."
 
-FROM node:26-alpine AS runtime
+FROM ${NODE_IMAGE} AS runtime
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=8100 \

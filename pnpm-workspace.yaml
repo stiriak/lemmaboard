@@ -4,3 +4,14 @@ packages:
   - 'packages/*'
 allowBuilds:
   esbuild: true
+
+# ── Supply-chain protection (Phase 2, owner's decision 2026-11-27) ──────────────────────────
+# Most npm attacks publish a poisoned new version from a stolen account; they are usually
+# found and removed within hours or days. pnpm refuses versions younger than this (minutes;
+# 10080 = 7 days). Setting it here also makes the check strict: too-young versions fail.
+minimumReleaseAge: 10080
+# Refuse a version published with weaker proof of origin than earlier versions of the same
+# package (e.g. without "built on GitHub" provenance), as happens with a stolen account.
+trustPolicy: no-downgrade
+# Only packages from the npm registry, never from git repositories or download links.
+blockExoticSubdeps: true
