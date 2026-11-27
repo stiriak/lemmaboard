@@ -36,8 +36,7 @@ test('log in, switch the theme, log out', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('Email or password is wrong');
 
   await logIn(page);
-  await expect(page.getByRole('heading', { name: 'Welcome, admin' })).toBeVisible();
-  await expect(page.getByText('Your notebooks will appear here.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Notebooks' })).toBeVisible();
 
   // Dark mode: the page and the logo switch, and the choice survives a reload.
   const html = page.locator('html');
@@ -60,7 +59,8 @@ test('log in, switch the theme, log out', async ({ page }) => {
   await expect(html).toHaveAttribute('data-theme', 'light');
 
   // Log out: back to the login screen, and the home screen is no longer reachable.
-  await page.getByRole('button', { name: 'Log out' }).click();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('menuitem', { name: 'Log out' }).click();
   await expect(page).toHaveURL(/\/login/);
   await page.goto('/');
   await expect(page).toHaveURL(/\/login/);

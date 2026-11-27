@@ -1,0 +1,89 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.header h1 {
+  margin: 0;
+}
+
+.empty {
+  color: var(--color-text-muted);
+}
+
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 1.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.cover {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 3 / 4;
+  border-radius: 0.25rem 0.75rem 0.75rem 0.25rem;
+  /* The darker strip on the left looks like a spine. */
+  border-left: 0.6rem solid var(--color-overlay);
+  background: var(--swatch);
+  color: var(--on-swatch);
+  box-shadow: var(--shadow-card);
+  text-decoration: none;
+  -webkit-touch-callout: none; /* long-press opens our menu, not the iPad link preview */
+  user-select: none;
+}
+
+.label {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.pin {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+}
+
+.caption {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.name {
+  flex: 1;
+  padding-top: 0.375rem;
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.name:hover {
+  text-decoration: underline;
+}
+
+.archive {
+  margin-top: 2.5rem;
+}
+
+.archive summary {
+  min-height: 2.75rem;
+  margin-bottom: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}

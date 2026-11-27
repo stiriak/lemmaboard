@@ -1,7 +1,8 @@
 .layout {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  /* Exactly the window: the notebook view scrolls its own panels, other screens scroll in <main>. */
+  height: 100%;
 }
 
 .bar {
@@ -37,13 +38,24 @@
   text-decoration: none;
 }
 
-.link:hover {
+.link {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.link:hover,
+.link[data-state='open'] {
   background: var(--color-surface-hover);
 }
 
 .main {
   flex: 1;
-  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
 }
 
 @media (max-width: 700px) {
@@ -54,4 +66,10 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
+}
+
+.separator {
+  height: 1px;
+  margin: 0.25rem 0;
+  background: var(--color-border);
 }

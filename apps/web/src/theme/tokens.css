@@ -50,6 +50,7 @@
   --color-on-palette-black: #ffffff;
 
   --shadow-card: 0 1px 3px rgb(27 36 48 / 12%);
+  --color-overlay: rgb(27 36 48 / 40%); /* behind dialogs */
   color-scheme: light;
 }
 
@@ -86,5 +87,6 @@
   --color-on-palette-black: #0b1218;
 
   --shadow-card: 0 1px 3px rgb(0 0 0 / 50%);
+  --color-overlay: rgb(0 0 0 / 60%);
   color-scheme: dark;
 }

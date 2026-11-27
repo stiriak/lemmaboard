@@ -3,7 +3,7 @@ import styles from './Button.module.css';
 
 // The props a Button accepts: everything a normal <button> accepts, plus `variant`.
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'plain';
+  variant?: 'primary' | 'secondary' | 'plain' | 'danger';
 }
 
 export function Button({

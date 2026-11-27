@@ -42,3 +42,13 @@
   color: var(--color-text);
   font-weight: 400;
 }
+
+.danger {
+  background: var(--color-surface);
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.danger:hover:not(:disabled) {
+  background: var(--color-danger-bg);
+}

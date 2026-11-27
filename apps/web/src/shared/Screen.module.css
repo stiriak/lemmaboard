@@ -1,0 +1,7 @@
+/* Spacing around a whole screen (all screens except the notebook view, which fills the window). */
+.screen {
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}

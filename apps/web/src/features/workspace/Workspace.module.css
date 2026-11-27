@@ -1,0 +1,16 @@
+.workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.pageArea {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 1.5rem;
+}
+
+.hint {
+  color: var(--color-text-muted);
+}

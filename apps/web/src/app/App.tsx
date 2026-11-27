@@ -3,7 +3,11 @@ import { BrowserRouter, Route, Routes } from 'react-router';
 import { ChangePasswordPage } from '../features/auth/ChangePasswordPage.tsx';
 import { LoginPage } from '../features/auth/LoginPage.tsx';
 import { RequireLogin } from '../features/auth/RequireLogin.tsx';
-import { HomePage } from '../features/home/HomePage.tsx';
+import { BookshelfPage } from '../features/bookshelf/BookshelfPage.tsx';
+import { TrashPage } from '../features/trash/TrashPage.tsx';
+import { NotebookRedirect } from '../features/workspace/NotebookRedirect.tsx';
+import { WorkspacePage } from '../features/workspace/WorkspacePage.tsx';
+import { ToastProvider } from '../shared/Toast.tsx';
 import { AppLayout } from './AppLayout.tsx';
 import { NotFoundPage } from './NotFoundPage.tsx';
 
@@ -16,22 +20,27 @@ const queryClient = new QueryClient();
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route
-            element={
-              <RequireLogin>
-                <AppLayout />
-              </RequireLogin>
-            }
-          >
-            <Route index element={<HomePage />} />
-            <Route path="settings/password" element={<ChangePasswordPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <ToastProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route
+              element={
+                <RequireLogin>
+                  <AppLayout />
+                </RequireLogin>
+              }
+            >
+              <Route index element={<BookshelfPage />} />
+              <Route path="notebook/:notebookId" element={<NotebookRedirect />} />
+              <Route path="page/:pageId" element={<WorkspacePage />} />
+              <Route path="settings/trash" element={<TrashPage />} />
+              <Route path="settings/password" element={<ChangePasswordPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </ToastProvider>
     </QueryClientProvider>
   );
 }

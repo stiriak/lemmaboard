@@ -37,8 +37,13 @@ Last updated: 2026-11-27.
   - Commit 2: API in `apps/server/src/organisation/` (tree, notebooks, sections, pages, tags, trash, settings), shapes
     in `packages/schema/src/organisation.ts` and `layout.ts`. Tests use `apiAs()` / `otherOrganisationSession()` from
     `src/testing/organisation-helpers.ts`; `isolation.test.ts` checks organisations are kept apart.
-- **Next:** commit 3 (web: bookshelf, notebook view with tree, page view, create/rename/colour/delete, deep links,
-  last page), then commits 4–5 as listed in the plan.
+  - Commit 3: web screens. `features/tree/` (useTree, optimistic `actions.ts`), `features/bookshelf/`,
+    `features/workspace/` (/page/:id with Sidebar, SectionTree, PageView), `features/notebooks/` (menu, new
+    notebook), `features/paper/PaperPicker`, `features/trash/`, `app/UserMenu.tsx`. Shared: Dialog, Menu (Radix),
+    ColourPicker, Toast, ConfirmDialog, NameColourDialog, `palette.ts` (`--swatch` variables). Screens use
+    `shared/Screen.module.css` for spacing. Browser tests: `tests/e2e/notebooks.spec.ts`.
+- **Next:** commit 4 (layout: rail/dropdown, tabs/tree, left/right, collapse Ctrl+\\, narrow screens,
+  Settings → Layout, "use on all my devices"), then commit 5 as listed in the plan.
 
 Update this section after every commit, so the next session can continue from here.
 

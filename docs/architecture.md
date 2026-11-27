@@ -73,8 +73,16 @@ itself: no CDNs, outside fonts or trackers (GDPR).
 
 - **Screens and addresses:** React Router (`src/app/App.tsx`). Everything except `/login` needs a login. When you
   open an address directly, the server answers with `index.html` and React shows the right screen.
+- **Screens:** `/` the bookshelf, `/notebook/<id>` opens a notebook at its last page, `/page/<id>` a page with its
+  notebook's sidebar (bookmarkable), `/settings/trash` Recently deleted, `/settings/password`.
 - **Data from the server:** TanStack Query keeps answers (for example "who is logged in") and shares them between
-  screens.
+  screens. The navigation data comes from one request (`src/features/tree/useTree.ts`); every screen reads that
+  one copy.
+- **Changes show at once** ("optimistic"): `src/features/tree/actions.ts` changes the copy in memory and sends the
+  request; if the server refuses, the change is undone and a message appears at the bottom
+  (`src/shared/Toast.tsx`). New things get their ID and sort key in the browser.
+- **Menus and dialogs:** Radix UI (`src/shared/Menu.tsx`, `Dialog.tsx`): keyboard, screen reader, mouse, pen and
+  touch. Every "⋯" menu also opens with right-click or long-press.
 - **Colours:** only in `src/theme/tokens.css`, as CSS custom properties, one set for light and one for dark mode.
   Components use `var(--color-...)`. A test checks the contrast of every text colour, and fails if a colour is
   written anywhere else.

@@ -189,6 +189,20 @@ links (Phase 9), search inside pages (Phase 4 onwards).
   - **Unreadable stored page content** (e.g. from a newer Lemmaboard) is answered with a clear error instead of being
     sent to the browser.
   - **"Use on all my devices"** saves the layout with the server's clock, so all devices compare against one clock.
+- **Changes found while building commit 3 (web):**
+  - **A new notebook starts with "Section 1" and one empty page** and opens on it, so you can start writing at once.
+    A new page opens with the cursor in its title.
+  - **Changes show at once and are undone if the server refuses** (with a message at the bottom of the screen).
+    Rejected: waiting for the server on every change (slow on school Wi-Fi).
+  - **Deleting asks first for notebooks and sections, not for pages:** a page is one click away in Recently deleted,
+    and asking every time gets in the way.
+  - **The top bar has one "Menu"** (Recently deleted, Change password, Log out) instead of separate buttons; Layout
+    settings join it in commit 4.
+  - **Paper choices use the browser's own drop-down lists,** which tablets show as their touch-friendly picker.
+  - **The web bundle is 163 KB compressed** (mostly React and Zod). Big libraries of later phases (MathLive, pdf.js)
+    will be loaded only when needed.
+  - **Tests may take up to 30 s** each (was 5 s): with many test files in parallel, starting the in-memory
+    PostgreSQL can take longer than 5 s.
 - **Supply-chain protection (owner's decision 2026-11-27, own commit before the API):**
   - `pnpm-workspace.yaml`: `minimumReleaseAge: 10080` (7 days, strict), `trustPolicy: no-downgrade`,
     `blockExoticSubdeps: true`. pnpm's built-in default (1 day, not strict) was too weak.
