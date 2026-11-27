@@ -14,6 +14,7 @@ within hours or days. These rules make sure such a version never gets in by acci
 | Registry only | `pnpm-workspace.yaml` (`blockExoticSubdeps`) | No packages from git repositories or download links. |
 | No install scripts | `pnpm-workspace.yaml` (`allowBuilds`) | Packages cannot run code while being installed, except the ones listed (only `esbuild`). |
 | Pinned base images | `Dockerfile`, `compose.yaml` | Images are used by checksum (`@sha256:...`), not just by name. |
+| Pinned GitHub Actions | `.github/workflows/` | Build steps are used by exact commit, not by a version name that can be moved. |
 | Licence check | `pnpm licences:check` | Every package needs an allowed licence. |
 | Few packages | phase plans | Every new library needs the owner's OK in a phase plan. |
 
@@ -45,3 +46,13 @@ a security problem in Node, Alpine or PostgreSQL is announced.
 2. Replace the part after `@sha256:` in `Dockerfile` (`NODE_IMAGE`) and in both `postgres` lines of `compose.yaml`
    (they must stay the same, so the dump tool matches the database).
 3. Push; CI builds the image and starts the whole stack with the new images.
+
+## Updating the GitHub Actions
+
+Each `uses:` line names an exact commit, with the version as a comment (`# v5.1.0`). To update one:
+
+1. Find the newest release of the same major version that is at least 7 days old, on the action's GitHub page
+   under **Releases** (or `git ls-remote --tags https://github.com/<owner>/<action>.git`).
+2. Take the commit of that release (for tags shown twice, the line ending in `^{}`), replace the long checksum after
+   the `@`, and update the comment.
+3. Push and check that CI is green.

@@ -186,6 +186,9 @@ links (Phase 9), search inside pages (Phase 4 onwards).
   - Docker base images pinned by checksum: `node:26-alpine@sha256:6bd9…` (the one the owner's first build used) and
     `postgres:17-alpine@sha256:f9cf…`. They no longer update by themselves; `docs/updating-dependencies.md` says how
     and when to update them.
+  - GitHub Actions pinned to exact commits (the version as a comment); all are the commits their version names
+    already pointed to when CI last passed, and months old. `pnpm/action-setup` stays on v4.3.0, which `v4` points to
+    (v4.4.0 is a breaking release the maintainers did not move `v4` to).
   - No automatic update bots. Rejected: Dependabot/Renovate (they propose new versions automatically, the opposite
     of waiting).
 

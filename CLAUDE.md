@@ -68,7 +68,7 @@ Update this section after every commit, so the next session can continue from he
 - After adding or removing a dependency: `pnpm licences:update` and commit `docs/licences.md`.
 - Supply chain: pnpm refuses versions younger than 7 days and trust downgrades (`pnpm-workspace.yaml`). Never add
   entries to `minimumReleaseAgeExclude` or loosen these settings without the owner's OK. Docker base images are
-  pinned by digest. See `docs/updating-dependencies.md`.
+  pinned by digest, GitHub Actions by commit. See `docs/updating-dependencies.md`.
   (Not `pnpm licences`: that is a built-in pnpm command.)
 
 ## Working inside the Claude Code sandbox
