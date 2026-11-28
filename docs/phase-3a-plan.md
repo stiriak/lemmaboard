@@ -1,7 +1,6 @@
 # Phase 3a plan: ink basics
 
-Status: **approved 2026-11-28** (answers at the end); built in steps 1–4, waiting for the owner's test
-(`docs/phase-3a-testing.md`).
+Status: **finished 2026-11-29** (owner's OK after two tests on the iPad; fixes from both tests at the end).
 
 Goal: write and draw on a page with the Apple Pencil, a Wacom pen or the mouse; the ink is smooth and follows
 pressure; zoom and pan; the page shows its paper (lined, grid, ...); everything drawn is saved to the server and is

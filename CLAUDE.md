@@ -16,70 +16,36 @@
 
 ## Current status
 
-Last updated: 2026-11-28 (end of the session).
+Last updated: 2026-11-29.
 
 ### Where we left off
 
-- **Owner's second test of 3a (2026-11-28)** and what was done (all committed, notes at the end of
-  `docs/phase-3a-plan.md`, retest list in **section 5 of `docs/phase-3a-testing.md`**):
-  1. Ink disappearing at the edges after zooming: canvas clip never removed (`af3b6fa`).
-  2. Pen-width dots invisible on the toolbar (`dfdc1a1`).
-  3. Straight pieces on fast strokes: iPad Safari sends ~1 point per frame (points 2–5 mm apart); drawing now uses
-     a centripetal Catmull–Rom curve (`stroke/smooth.ts`). The owner's stylus is NOT an Apple Pencil and sends a
-     constant pressure (0.12): such strokes now get an even width (`pressureVaries`) (`eec6259`).
-  4. Paper for new pages per part (pattern/size/colour: notebook or mine); old stored setting upgraded on read
-     (`upgradeUserSettings`) (`26bec36`).
-  5. Pen, Paper, Layout settings as dialogs from the Menu; `/settings/*` routes removed (`e2066e2`).
-  6. Page title/star/tags in the top bar (`app/TopBarSlot.tsx`, portal), theme choice in the Menu, panels and
-     paper buttons in the pen toolbar, fixed-width save status (`a40518b`).
-- Owner's decisions: erasers come as the **first step of Phase 3b** (not in 3a).
-- Owner pushed and rebuilt; first impression "works great so far". CI e2e failed on webkit-ipad (test used
-  `mouse.wheel`); fixed in `6065bda`; then too strict a pixel count in real WebKit (91 % of the ink after zooming back), loosened to "ink near the edge again" + 70 %. Pushed, CI all green (2026-11-28).
-- **Waiting for:** the owner's OK on 3a (section 5 of the test list), then write the Phase 3b plan.
+- **Phase 3a is finished** (owner's OK 2026-11-29, CI green). Plan, answers and all fixes from the owner's two
+  iPad tests: `docs/phase-3a-plan.md`; how the engine works: `docs/ink-engine.md`.
+- **Phase 3b plan written: `docs/phase-3b-plan.md`. Waiting for the owner's answers and approval. No code yet.**
+  Proposed: split into 3b (tools: erasers first, pencil, highlighter, laser pointer (owner's wish), lasso, full
+  undo/redo with finger taps, GoodNotes-like pen organisation: colour/width slots edited in place, number of
+  colours, own colours) and 3c (palm rejection + debug overlay, offline-first with Dexie, service worker, sync).
+  Questions: split?, lasso rule, own colours, pencil now?, laser details.
 
-### Owner's first test of 3a (2026-11-28) and what was done
+### Things to know about the owner's setup and tests
 
-- Worked: drawing on the tablet (pen and finger), backgrounds, zoom, undo/redo, colours, light/dark mode.
-- Reported and fixed (one commit each, all noted at the end of `docs/phase-3a-plan.md`):
-  1. Straight tail on quick strokes / straight line behind the pen: perfect-freehand works in px and draws the last
-     3 units straight; with mm that was 3 mm. `stroke/outline.ts` now uses 1/50 mm units; the pen has no
-     streamline. Regression test in `stroke/stroke.test.ts`. (Delay with Scribble on = Scribble; tip says turn off.)
-  2. Pen width reset when switching pages: the toolbar pen now stays, per device (`inkDeviceStore.pen`);
-     Settings → Pen is the usual pen for all devices and also takes it into use on this device.
-  3. Paper colour regardless of light/dark mode: per page (paper dialog): auto (follow mode, default), white,
-     cream, light blue, light green, light pink, dark. Ink/lines follow the paper's tone. Notebook default paper
-     colour. Settings → Paper: new pages from the notebook or "my paper" (`newPagePaper` in user settings,
-     `paperForNewPage()` in `packages/schema/src/paper.ts`, used by browser and server). Migration
-     `0003_paper-colour`. Tokens `--color-paper-<colour>`, `--color-paper-light|dark-*`, `--color-ink-on-light|dark-*`
-     (3:1 on every paper, tested); `--color-ink-*` are aliases that follow the app's mode.
-  4. Resizable sections-and-pages panel: `features/workspace/PanelResizer.tsx`, `panelWidths.ts` (per device).
-
-### Phase 3a in short (plan, answers and decisions: `docs/phase-3a-plan.md`; how it works: `docs/ink-engine.md`)
-
-- `packages/schema`: `elements.ts` (stroke: raw points `[x mm, y mm, pressure]`, palette colour, width, `z` sort
-  key), `pen.ts`, `page-changes.ts` (add/remove changes, `applyPageChanges`). Page content stays schemaVersion 1
-  (rule: the version only goes up when old documents must change).
-- Server: `POST /api/v1/pages/:id/changes` (`organisation/page-content-routes.ts`, row lock, 5 MB limit),
-  `PUT /api/v1/settings/pen`, `PUT /api/v1/settings/new-page-paper`.
-- `packages/ink-engine` (no React; perfect-freehand 1.2.3): `camera.ts`, `input/` (dom-input, tested
-  input-router), `stroke/`, `paper/` (tested template geometry), `render/renderer.ts` (3 canvas layers),
-  `engine.ts` (`InkEngine`). Lined paper 8 mm (owner's answer).
-- Web `features/ink/`: `PageWriting.tsx` → `PenToolbar.tsx` + `PageCanvas.tsx` (hosts the engine),
-  `page-saver.ts` (tested; batching, retries, waits for tree changes) + `pageInk.ts`, `useStrokeHistory.ts`
-  (undo/redo of this visit's strokes), `PenSettingsPage.tsx`, `ScribbleTip.tsx`, `inkDeviceStore.ts`,
-  `appearance.ts`, `useWarnUnsaved.ts`. Paper: `features/paper/PaperPicker.tsx`, `PaperSettingsPage.tsx`.
-- Browser tests: `tests/e2e/ink.spec.ts` (pen/finger simulated with dispatched PointerEvents), resizing in
-  `layout.spec.ts`. All 62 e2e pass at desktop and iPad size (Chromium). Known: `organise.spec.ts` "drag notebooks
-  on the rail" failed once with all tests in parallel (passes alone and on rerun; CI retries once).
-- In browser tests, `page.mouse.wheel` does not work in CI's webkit-ipad project (mobile WebKit); dispatch a
-  `WheelEvent` on the surface instead (see the zoom test in `ink.spec.ts`). The local iPad run uses Chromium and
-  does not catch this.
+- The owner's iPad stylus is **not an Apple Pencil** and sends a constant pressure (0.12): such strokes are drawn
+  with an even width (`pressureVaries` in `stroke/smooth.ts`). iPad Safari sends ~1 point per frame; drawing
+  smooths with a centripetal Catmull–Rom curve (`stroke/smooth.ts`).
+- Settings (Pen, Paper, Layout) are dialogs from the Menu; the theme choice is in the Menu; the page title, star
+  and tags sit in the top bar (`app/TopBarSlot.tsx`, a React portal).
+- Browser tests: `page.mouse.wheel` does not work in CI's webkit-ipad project (mobile WebKit); dispatch a
+  `WheelEvent` instead. The local iPad-size run uses Chromium and does not catch this. Pixel counts can differ a
+  little in real WebKit: assert what matters, not exact counts.
 - iPad-sized local test run: a Playwright config with the projects of `playwright.config.ts`, the webkit-ipad
   project using `devices['iPad Pro 11 landscape']` with `browserName: 'chromium'`, and `webServer.cwd` set to the
-  repo. (WebKit itself does not run in the sandbox; CI runs it.)
+  repo. (WebKit itself does not run in the sandbox; CI runs it.) Known flaky: `organise.spec.ts` "drag notebooks on
+  the rail" when all tests run in parallel (passes alone; CI retries once).
 
 ### Earlier phases
 
+- **Phase 3a is finished** (2026-11-29), see above.
 - **Phase 2 is finished** (owner tested it, 2026-11-28): notebooks/sections/pages, layouts, Ctrl+K, drag and drop,
   tags, trash. Plan and decisions: `docs/phase-2-plan.md`. Earlier: `docs/phase-1-plan.md`, `docs/phase-0-plan.md`
   (section 1 "Decisions", section 6 phase list).
@@ -95,22 +61,16 @@ Last updated: 2026-11-28 (end of the session).
 
 ## How to continue (next session)
 
-When the owner says "let's pick up where we left off", "let's continue" (or similar), it means: **continue Phase 3a
+When the owner says "let's pick up where we left off", "let's continue" (or similar), it means: **continue Phase 3b
 from "Where we left off" above.** Do this, in order:
 
-1. Read `docs/SPEC.md`, this file and `docs/phase-3a-plan.md` (especially its last section, "Found in the owner's
-   test on the iPad"), then `git log --oneline -15` and `git status`.
-   If commits are not pushed ("ahead of origin"), remind the owner to run `git push` in their own terminal, then
-   `docker compose up -d --build` (no database change since the paper colour columns). Check CI.
-2. Ask the owner, briefly, in one message:
-   - Did the retest (section 5 of `docs/phase-3a-testing.md`) go well? Above all: fast strokes with the stylus
-     (round curves, line width as chosen), and the new screen layout on the iPad.
-3. Fix what they report first (small commits, tests, note it at the end of `docs/phase-3a-plan.md`).
-4. With the owner's OK on 3a: mark it finished here and write `docs/phase-3b-plan.md` (**erasers first**, owner's
-   choice: stroke eraser, partial eraser, pen eraser end; then palm rejection with all
-   rules + debug overlay, erasers, highlighter, lasso, full undo/redo incl. two-/three-finger taps, offline-first
-   saving with Dexie and a service worker; see `docs/phase-0-plan.md` section 6 and the "Not in 3a" list in
-   `docs/phase-3a-plan.md`). Wait for approval before any code.
+1. Read `docs/SPEC.md`, this file and `docs/phase-3b-plan.md`, then `git log --oneline -15` and `git status`.
+   If commits are not pushed ("ahead of origin"), remind the owner to run `git push` in their own terminal. Check CI.
+2. If the plan has no answers yet: ask the owner the plan's questions (briefly, in one message) and wait for the
+   approval. Write the answers into the plan ("Answers" section), update the plan's status, commit.
+3. Then build step by step as in the plan (erasers first), one commit per step, `pnpm check` and the browser tests
+   (desktop and iPad size) before each commit. Only libraries approved in the plan.
+4. At the end: `docs/phase-3b-testing.md` for the owner's test on the iPad.
 
 Update this section after every commit, so the next session can continue from here.
 

@@ -6,10 +6,11 @@ Lemmaboard is a self-hosted, browser-based handwriting notebook for maths teache
 tools, notebooks linked like a wiki, sharing by link and backups to a folder you control. It runs in Docker, on its
 own or next to the teacher planner Plancil.
 
-**Status: early development (Phase 3a, ink basics).** You can create notebooks, sections and pages, arrange
+**Status: early development (Phase 3a, ink basics, is finished; Phase 3b is being planned).** You can create notebooks, sections and pages, arrange
 them by drag and drop, tag pages, find anything with Ctrl+K and choose how the navigation looks (rail or dropdown,
-tree or tabs, left or right). You can write on pages with a pen or the mouse, on any paper template. Palm
-rejection, erasers, selecting ink and offline saving come in Phase 3b. The full plan is in [docs/SPEC.md](docs/SPEC.md).
+tree or tabs, left or right). You can write on pages with a pen or the mouse, on any paper template, in any
+paper colour. Erasers, highlighter, laser pointer and selecting ink come in Phase 3b; palm rejection and offline
+saving in Phase 3c (proposed, see [docs/phase-3b-plan.md](docs/phase-3b-plan.md)). The full plan is in [docs/SPEC.md](docs/SPEC.md).
 
 ## Using Lemmaboard
 
