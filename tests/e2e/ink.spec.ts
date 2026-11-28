@@ -52,6 +52,18 @@ function paintedPixels(page: Page, layer: number): Promise<number> {
   })()`);
 }
 
+/** Like `paintedPixels`, but only in a band of columns (fractions of the width). */
+function paintedPixelsBetween(page: Page, layer: number, from: number, to: number) {
+  return page.evaluate(`(() => {
+    const canvas = document.querySelectorAll('[data-testid="page-surface"] canvas')[${layer}];
+    const x0 = Math.round(canvas.width * ${from}), x1 = Math.round(canvas.width * ${to});
+    const data = canvas.getContext('2d').getImageData(x0, 0, x1 - x0, canvas.height).data;
+    let count = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i] > 0) count++;
+    return count;
+  })()`) as Promise<number>;
+}
+
 /** Sends a simulated pen or finger stroke through the given points. */
 async function simulatedStroke(
   page: Page,
@@ -142,6 +154,38 @@ test('zoom with the buttons and the keyboard; Ctrl+0 fits the page again', async
   await expect(level).not.toHaveText(fitted!);
   await level.click();
   await expect(level).toHaveText(fitted!);
+});
+
+test('ink near the edge of the page stays visible after zooming out and back in', async ({
+  page,
+}) => {
+  // Wide enough that the toolbar never wraps: a resized drawing area resets the canvases,
+  // which used to hide this bug.
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await newNotebook(page, 'Zoom edge');
+  // A stroke near the page's left edge: outside the small view you get when zoomed out.
+  const start = await at(page, 0.08, 0.3);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 40, start.y + 40, { steps: 6 });
+  await page.mouse.up();
+  await expectSaved(page);
+  const fitted = await paintedPixels(page, 1);
+  expect(fitted).toBeGreaterThan(0);
+
+  // Ctrl+wheel in the middle of the page: out, then back in by the same amount.
+  const middle = await at(page, 0.5, 0.5);
+  await page.mouse.move(middle.x, middle.y);
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0, 30);
+  await expect.poll(() => paintedPixels(page, 1)).toBeLessThan(fitted);
+  // Zoomed out, the page no longer reaches the left edge, so no ink may be left there.
+  // (The bug: the old drawing stayed there, and new ink only appeared in the middle.)
+  expect(await paintedPixelsBetween(page, 1, 0, 0.12)).toBe(0);
+  await page.mouse.wheel(0, -30);
+  await page.keyboard.up('Control');
+  // The same view as before, so the same ink (allowing a pixel or two of rounding).
+  await expect.poll(() => paintedPixels(page, 1)).toBeGreaterThan(fitted * 0.95);
 });
 
 test('dark mode shows dark paper and light ink, without changing the saved colour', async ({
@@ -316,6 +360,13 @@ test('paper colour: dark paper in light mode shows light ink; Settings → Paper
       return (r + g + b) / 3;
     })()`) as Promise<number>;
   await expect.poll(paperBrightness).toBeLessThan(60);
+  // The width dots sit on the light toolbar, so they stay dark (light ink would be invisible).
+  const dotBrightness = await page.evaluate(`(() => {
+    const dot = document.querySelector('[aria-label="Pen width"] button[aria-pressed="true"] span');
+    const [r, g, b] = getComputedStyle(dot).backgroundColor.match(/\\d+/g).map(Number);
+    return (r + g + b) / 3;
+  })()`);
+  expect(dotBrightness).toBeLessThan(100);
   const response = await page.request.get(`/api/v1/pages/${pageId}`);
   expect((await response.json()).paperColour).toBe('dark');
 

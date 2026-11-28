@@ -219,3 +219,12 @@ Nothing else new. (Recorded in `docs/licences.md`.)
 - **The sections-and-pages panel can be resized** (owner's request): drag the line between panel and page (mouse,
   pen or finger), or focus it and use the arrow keys; double-click returns to the usual width. Widths are kept per
   device and per layout (tree panel, page list next to tabs) in `features/workspace/panelWidths.ts`.
+
+## Found in the owner's second test (2026-11-28)
+
+- **Zooming sometimes showed only the middle part of the ink** (PC and iPad). Cause: a canvas keeps its clipping
+  area (the page's edge, so ink beyond it is hidden) until it is removed, and each new `clip()` only shrinks it.
+  After zooming out, the small page became the clipping area and stayed so when zooming back in. Only resizing
+  the canvas reset it, which is why it came and went (the toolbar changing between one and two rows resized it).
+  The renderer now removes the clipping area after each drawing (`save` … `restore`). Browser test: "ink near the
+  edge of the page stays visible after zooming out and back in".

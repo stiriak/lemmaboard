@@ -137,24 +137,23 @@ export class Renderer {
   /** Redraws all finished strokes, in drawing order. */
   drawInk(scene: Scene, elements: readonly Element[]): void {
     const ctx = this.begin(this.ink, scene.camera);
-    this.clipToPage(ctx, scene);
-    this.paintStrokes(ctx, scene, sortForDrawing(elements));
+    this.onPage(ctx, scene, () => this.paintStrokes(ctx, scene, sortForDrawing(elements)));
   }
 
   /** Draws new strokes on top of the ink already there (cheaper than redrawing everything). */
   drawInkOnTop(scene: Scene, strokes: readonly Element[]): void {
     const ctx = this.continue(this.ink, scene.camera);
-    this.clipToPage(ctx, scene);
-    this.paintStrokes(ctx, scene, sortForDrawing(strokes));
+    this.onPage(ctx, scene, () => this.paintStrokes(ctx, scene, sortForDrawing(strokes)));
   }
 
   /** The stroke being drawn, or nothing. */
   drawLive(scene: Scene, stroke: (OutlineInput & { colour: PaletteColour }) | null): void {
     const ctx = this.begin(this.live, scene.camera);
     if (!stroke || stroke.points.length === 0) return;
-    this.clipToPage(ctx, scene);
-    ctx.fillStyle = scene.appearance.inkColour(stroke.colour);
-    ctx.fill(new Path2D(outlineToPath(strokeOutline(stroke, false))));
+    this.onPage(ctx, scene, () => {
+      ctx.fillStyle = scene.appearance.inkColour(stroke.colour);
+      ctx.fill(new Path2D(outlineToPath(strokeOutline(stroke, false))));
+    });
   }
 
   private paintStrokes(ctx: CanvasRenderingContext2D, scene: Scene, elements: readonly Element[]) {
@@ -198,12 +197,26 @@ export class Renderer {
     return ctx;
   }
 
-  /** On a fixed-size page, ink beyond the edge is not shown (it is still saved). */
-  private clipToPage(ctx: CanvasRenderingContext2D, scene: Scene): void {
-    if (!scene.page) return;
-    ctx.beginPath();
-    ctx.rect(0, 0, scene.page.width, scene.page.height);
-    ctx.clip();
+  /**
+   * On a fixed-size page, ink beyond the edge is not shown (it is still saved): `draw` runs
+   * with the page as a clipping area.
+   *
+   * The clipping area must be removed again afterwards (`save` … `restore`). A canvas keeps it
+   * until then, and a new `clip()` only shrinks the old one: after zooming out and back in, only
+   * the part of the page that fitted the small view stayed visible (owner's test, 2026-11-28).
+   */
+  private onPage(ctx: CanvasRenderingContext2D, scene: Scene, draw: () => void): void {
+    ctx.save();
+    try {
+      if (scene.page) {
+        ctx.beginPath();
+        ctx.rect(0, 0, scene.page.width, scene.page.height);
+        ctx.clip();
+      }
+      draw();
+    } finally {
+      ctx.restore();
+    }
   }
 }
 
