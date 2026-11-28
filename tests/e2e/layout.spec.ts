@@ -151,3 +151,31 @@ test('“Use on all my devices” reaches another device', async ({ page, browse
   await expect(otherPage.getByLabel('Tabs')).toBeChecked();
   await other.close();
 });
+
+test('the sections-and-pages panel can be made wider and narrower, and keeps its width', async ({
+  page,
+}) => {
+  await newNotebook(page, 'Wide panel');
+  const panel = page.getByRole('navigation', { name: /Sections and pages/ });
+  const handle = page.getByRole('separator', { name: 'Panel width' });
+  const before = (await panel.boundingBox())!.width;
+
+  const box = (await handle.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 100, box.y + 200, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => (await panel.boundingBox())!.width).toBeCloseTo(before + 100, 0);
+
+  // The keyboard works too, and the width is kept after a reload.
+  await handle.focus();
+  await page.keyboard.press('ArrowLeft');
+  const after = (await panel.boundingBox())!.width;
+  expect(after).toBeCloseTo(before + 100 - 16, 0);
+  await page.reload();
+  await expect.poll(async () => (await panel.boundingBox())!.width).toBeCloseTo(after, 0);
+
+  // Double-click: back to the usual width.
+  await handle.dblclick();
+  await expect.poll(async () => (await panel.boundingBox())!.width).toBeCloseTo(before, 0);
+});

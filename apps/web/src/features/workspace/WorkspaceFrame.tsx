@@ -9,7 +9,7 @@
  */
 import { DndContext } from '@dnd-kit/core';
 import type { Notebook, PageSummary, Section } from '@lemmaboard/schema';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { announcements, useDragSensors } from '../../shared/dnd.ts';
 import { DragPreview, useDragPreview } from '../../shared/DragPreview.tsx';
@@ -20,6 +20,8 @@ import { NotebookRail } from '../navigation/NotebookRail.tsx';
 import { useNewSection } from '../navigation/useNewSection.ts';
 import { sectionsOf, startPageOfSection, useTree } from '../tree/useTree.ts';
 import { PageListPanel } from './PageListPanel.tsx';
+import { PanelResizer } from './PanelResizer.tsx';
+import { usePanelWidths } from './panelWidths.ts';
 import { SectionTabs } from './SectionTabs.tsx';
 import { Sidebar } from './Sidebar.tsx';
 import { treeCollisions, useTreeDrag } from './useTreeDrag.ts';
@@ -69,9 +71,15 @@ export function WorkspaceFrame({ notebook, currentPage, children }: Props) {
 
   const showPanels = !layout.panelsHidden;
   const tabs = layout.sectionStyle === 'tabs';
+  // Panel widths chosen with the PanelResizer, as CSS variables for the panels' styles.
+  const widths = usePanelWidths((state) => state.widths);
+  const widthStyle = {
+    ...(widths.tree ? { '--panel-width-tree': `${widths.tree}px` } : {}),
+    ...(widths.tabs ? { '--panel-width-tabs': `${widths.tabs}px` } : {}),
+  } as CSSProperties;
 
   return (
-    <div className={styles.workspace} data-side={layout.side}>
+    <div className={styles.workspace} data-side={layout.side} style={widthStyle}>
       {showPanels && layout.notebookSwitcher === 'rail' && (
         <NotebookRail currentNotebookId={notebook.id} className={styles.panel} />
       )}
@@ -90,6 +98,7 @@ export function WorkspaceFrame({ notebook, currentPage, children }: Props) {
         {showPanels && !tabs && (
           <Sidebar notebook={notebook} currentPageId={currentPageId} className={styles.panel} />
         )}
+        {showPanels && !tabs && <PanelResizer kind="tree" side={layout.side} />}
         {showPanels && tabs && (
           <PageListPanel
             section={selected}
@@ -97,6 +106,7 @@ export function WorkspaceFrame({ notebook, currentPage, children }: Props) {
             className={styles.panel}
           />
         )}
+        {showPanels && tabs && <PanelResizer kind="tabs" side={layout.side} />}
         <div className={styles.main}>
           {showPanels && tabs && (
             <SectionTabs

@@ -216,3 +216,6 @@ Nothing else new. (Recorded in `docs/licences.md`.)
   notebook ("Paper for new pages…", as before) or from the user's own paper, the same in every notebook. Stored
   in the user's settings (`newPagePaper`); the server applies it too (`paperForNewPage()` in
   `packages/schema/src/paper.ts`, used by browser and server).
+- **The sections-and-pages panel can be resized** (owner's request): drag the line between panel and page (mouse,
+  pen or finger), or focus it and use the arrow keys; double-click returns to the usual width. Widths are kept per
+  device and per layout (tree panel, page list next to tabs) in `features/workspace/panelWidths.ts`.

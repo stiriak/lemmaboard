@@ -37,6 +37,14 @@ Last updated: 2026-11-28.
     `useStrokeHistory.ts` (undo/redo of this visit's strokes), `PenSettingsPage.tsx` (/settings/pen, Menu → Pen),
     `ScribbleTip.tsx`, `inkDeviceStore.ts` (Draw with finger, tip seen; per device). Shortcuts gained `shift` and
     `notWhileTyping`. Engine refits a fitted page on resize. Docs: `docs/ink-engine.md`, `docs/phase-3a-testing.md`.
+  - **Owner's first test (2026-11-28):** drawing, backgrounds, zoom, undo/redo, colours, dark mode work. Fixed after
+    it (one commit each): straight tails on quick strokes (perfect-freehand works in px; `stroke/outline.ts` now
+    uses 1/50 mm units, pen without streamline), toolbar pen stays across pages (`inkDeviceStore.pen`), paper
+    colours per page + notebook default + Settings → Paper (`newPagePaper`, `paperForNewPage()`, migration 0003,
+    tokens `--color-paper-*`, `--color-ink-on-light|dark-*`), resizable panel (`PanelResizer.tsx`,
+    `panelWidths.ts`). Section 4 of `docs/phase-3a-testing.md` lists what to retest.
+  - Known: `organise.spec.ts` "drag notebooks on the rail" failed once with 62 tests in parallel (passes alone and on
+    rerun; CI retries once).
   - **Phase 3a is built; waiting for the owner's test** (`docs/phase-3a-testing.md`). The iPad-sized test config
     (Chromium with iPad size/touch, all e2e) is easy to recreate: copy playwright.config.ts's projects with
     `devices['iPad Pro 11 landscape']` and `browserName: 'chromium'`, set `webServer.cwd` to the repo.

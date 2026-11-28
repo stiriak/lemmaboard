@@ -33,7 +33,8 @@ rejection, erasers, selecting ink and offline saving come in Phase 3b. The full 
   following light/dark mode). **Menu → Paper** chooses whether new pages take their notebook's paper or your own.
 - **Tags**: the "Tags" button above a page; **Menu → Tags** lists every tag and its pages.
 - **Layout**: **Menu → Layout** chooses rail or dropdown, tree or tabs, left or right and your writing hand, for
-  this device. "Use on all my devices" sends it to your other devices.
+  this device. "Use on all my devices" sends it to your other devices. Drag the line between the sections panel and
+  the page to change the panel's width.
 
 ## Contents
 

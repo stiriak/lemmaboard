@@ -1,0 +1,32 @@
+/*
+ * A thin strip between panel and page. It is 12 px wide (easy to grab with a finger) but takes
+ * no room: negative margins let it overlap the panel's edge line. It shows a line when hovered,
+ * dragged or focused.
+ */
+.resizer {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  width: 12px;
+  margin: 0 -6px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.resizer::after {
+  content: '';
+  position: absolute;
+  inset: 0 5px;
+  background: transparent;
+  transition: background-color 0.15s;
+}
+
+.resizer:hover::after,
+.resizer:active::after,
+.resizer:focus-visible::after {
+  background: var(--color-accent);
+}
+
+.resizer:focus-visible {
+  outline: none;
+}
