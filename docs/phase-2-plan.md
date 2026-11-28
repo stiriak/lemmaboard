@@ -1,6 +1,7 @@
 # Phase 2 plan: organisation
 
-Status: **approved 2026-11-27; built in commits 1–5, waiting for the owner's test** (`docs/phase-2-testing.md`).
+Status: **finished.** Built in commits 1–5 plus fixes; tested by the owner on the computer and the iPad
+(`docs/phase-2-testing.md`, 2026-11-27/28). No release yet (owner's decision: not until it works as a note-taking app).
 
 Goal: notebooks, sections and pages you can create, rename, colour, reorder and move, with every navigation layout
 from feature 16 (rail/dropdown × tabs/tree × left/right), the Ctrl+K switcher, the bookshelf home screen, tags and

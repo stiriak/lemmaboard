@@ -16,18 +16,20 @@
 
 ## Current status
 
-Last updated: 2026-11-27 (end of the session).
+Last updated: 2026-11-28.
 
-- **Phase:** 2 (organisation), built and tested by the owner; formal OK still to be confirmed (see "How to continue").
-  Plan, answers and decisions: `docs/phase-2-plan.md`.
+- **Phase:** 3a (ink basics), **planning**. `docs/phase-3a-plan.md` is written and waits for the owner's OK and
+  answers to its 5 questions. No code before that.
+- **Phase 2 is finished** (owner tested it, 2026-11-28). Plan and decisions: `docs/phase-2-plan.md`.
   Earlier: `docs/phase-1-plan.md` and `docs/phase-0-plan.md` (section 1, "Decisions").
-- **Phase 1 is finished.** CI is green; the owner tested the standalone and combined runs (2026-11-27). Not done yet:
-  the first release (`v0.1.0`, step 7 of `docs/phase-1-testing.md`), optional.
+- **No release yet:** the owner does not want `v0.1.0` (or any release) until Lemmaboard works as a note-taking app.
+  Do not ask about it again before then.
+- **Phase 1 is finished.** CI is green; the owner tested the standalone and combined runs (2026-11-27).
 - **Owner's setup:** Lemmaboard runs from `~/projects/lemmaboard`, Plancil from `~/docker/plancil` (real `.env`).
   `~/projects/plancil` is Plancil's source copy with another DB password. Both Plancil folders are the same Docker
   project "plancil": never tell the owner to run `docker compose` in `~/projects/plancil`. The combined stack lives
   in `~/projects/compose.yaml` and includes `../docker/plancil/docker-compose.yml` + `plancil-combined.yaml`.
-- **Phase 2 done so far:**
+- **What Phase 2 built** (for orientation):
   - Commit 1: `packages/schema` gained `sort-keys.ts` (fractional-indexing; compare by char code), `palette.ts`
     (Okabe–Ito names), `paper.ts` (templates, sizes in mm, presets), `page-content.ts` (v1, `migratePageContent`),
     `rail-label.ts`. Tables notebooks, sections, pages, tags, page_tags, notebook_user_prefs, page_user_prefs
@@ -70,24 +72,12 @@ Last updated: 2026-11-27 (end of the session).
 
 When the owner says "let's continue" (or similar), do this, in order:
 
-1. Read `docs/SPEC.md`, this file, and the end of `docs/phase-2-plan.md` (decisions), then `git log --oneline -15`.
-   Check `git status`; if commits are not pushed yet (`git status` says "ahead of origin"), remind the owner to run
-   `git push` in their own terminal and check CI (see above for reading CI results without login).
-2. Ask the owner, briefly, in one message:
-   - Did the rest of `docs/phase-2-testing.md` pass (especially the tablet part: long-press menus, hold-then-drag,
-     renaming without zoom, "Use on all my devices")? Anything that felt awkward?
-   - Is the highlight after a drop (1.6 s) clear enough and long enough?
-   - Optional, still open from Phase 1: the first release `v0.1.0` (step 7 of `docs/phase-1-testing.md`).
-3. Fix anything they report first (small commits, tests, update `docs/phase-2-plan.md`).
-4. With the owner's OK on Phase 2: update this status (Phase 2 finished), then **write `docs/phase-3a-plan.md`** and
-   wait for approval before any code. Phase 3a (from `docs/phase-0-plan.md`, section 6): pointer input for
-   pen/mouse/touch, pressure ink with perfect-freehand in `packages/ink-engine` (no React), zoom/pan, drawing the
-   paper templates (blank, lined, grid, dotted, graph, isometric, Cornell) for all page sizes incl. infinite,
-   saving page content to the server (new element type "stroke" in `packages/schema/src/page-content.ts`, which
-   needs a schema version decision), Okabe–Ito pen palette with dark-mode variants (names already in
-   `packages/schema/src/palette.ts`). Palm rejection, erasers, lasso, undo and offline sync are Phase 3b.
-   New libraries for 3a must be approved in the plan (perfect-freehand is on the Phase 0 list) and pass the
-   7-day supply-chain rule.
+1. Read `docs/SPEC.md`, this file and `docs/phase-3a-plan.md`, then `git log --oneline -15` and `git status`.
+   If commits are not pushed yet ("ahead of origin"), remind the owner to run `git push` in their own terminal.
+2. If the plan is not approved yet: ask for the OK and the answers to its questions; record them in the plan
+   (an "Answers" section) and adjust it. Then build it step by step (4 commits, listed in the plan).
+3. New libraries: only perfect-freehand 1.2.3 (MIT, checked 2026-11-28). `packages/ink-engine` is a new
+   workspace package with no React; add it to `docs/licences.md` via `pnpm licences:update`.
 
 Update this section after every commit, so the next session can continue from here.
 
