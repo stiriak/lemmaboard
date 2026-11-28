@@ -1,5 +1,5 @@
 /**
- * Settings → Pen: the default pen colour and width, saved with the user (the same on all
+ * Menu → Pen (a dialog over the page): the default pen colour and width, saved with the user (the same on all
  * devices). Choosing it here also makes it the pen in use on this device; on another device it
  * is the pen until something else is chosen in the toolbar. Changes are saved at once.
  */
@@ -15,15 +15,29 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client.ts';
 import { Button } from '../../shared/Button.tsx';
+import { Dialog, DialogButtons } from '../../shared/Dialog.tsx';
 import { ColourPicker } from '../../shared/ColourPicker.tsx';
 import { Message } from '../../shared/Message.tsx';
-import screen from '../../shared/Screen.module.css';
 import { TextField } from '../../shared/TextField.tsx';
 import { SETTINGS_KEY, useUserSettings } from '../layout/useSharedLayout.ts';
 import { useInkDeviceStore } from './inkDeviceStore.ts';
-import styles from './PenSettingsPage.module.css';
+import styles from './PenSettingsDialog.module.css';
 
-export function PenSettingsPage() {
+export function PenSettingsDialog(props: { open: boolean; onOpenChange(open: boolean): void }) {
+  return (
+    <Dialog {...props} title="Pen" wide>
+      <PenSettings />
+      <DialogButtons>
+        <Button variant="primary" onClick={() => props.onOpenChange(false)}>
+          Done
+        </Button>
+      </DialogButtons>
+    </Dialog>
+  );
+}
+
+/** Changes are saved at once, so the dialog only needs "Done". */
+function PenSettings() {
   const pen = useUserSettings().data?.pen ?? DEFAULT_PEN;
   const save = useSavePen();
   const [widthText, setWidthText] = useState(String(pen.width));
@@ -41,8 +55,7 @@ export function PenSettingsPage() {
   }
 
   return (
-    <div className={screen.screen}>
-      <h1>Pen</h1>
+    <>
       <p className={styles.intro}>
         Your usual pen, on all your devices. Choosing it here also takes it into use on this device.
         A colour or width chosen in the toolbar above a page stays until you change it again.
@@ -92,7 +105,7 @@ export function PenSettingsPage() {
           </form>
         </fieldset>
       </div>
-    </div>
+    </>
   );
 }
 

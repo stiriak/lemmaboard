@@ -13,16 +13,18 @@ interface DialogProps {
   title: string;
   /** One sentence under the title; screen readers read it too. */
   description?: string;
+  /** Wider, for settings with more on them. */
+  wide?: boolean;
   children: ReactNode;
 }
 
-export function Dialog({ open, onOpenChange, title, description, children }: DialogProps) {
+export function Dialog({ open, onOpenChange, title, description, wide, children }: DialogProps) {
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className={styles.overlay} />
         <RadixDialog.Content
-          className={styles.content}
+          className={`${styles.content} ${wide ? styles.wide : ''}`}
           // Without a description Radix would warn; `undefined` tells it there is none on purpose.
           {...(description ? {} : { 'aria-describedby': undefined })}
         >

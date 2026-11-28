@@ -1,19 +1,33 @@
 /**
- * Settings → Layout: how notebooks, sections and pages are shown on this device.
+ * Menu → Layout (a dialog over the page): how notebooks, sections and pages are shown on this device.
  */
 import type { LayoutSettings } from '@lemmaboard/schema';
 import { MonitorSmartphone } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { Button } from '../../shared/Button.tsx';
+import { Dialog, DialogButtons } from '../../shared/Dialog.tsx';
 import { Message } from '../../shared/Message.tsx';
-import screen from '../../shared/Screen.module.css';
 import { SHORTCUTS } from '../../shared/shortcuts.ts';
 import { NARROW_WIDTH_PX } from './layout-logic.ts';
 import { useLayoutStore } from './layoutStore.ts';
-import styles from './LayoutSettingsPage.module.css';
+import styles from './LayoutSettingsDialog.module.css';
 import { useShareLayout, useUserSettings } from './useSharedLayout.ts';
 
-export function LayoutSettingsPage() {
+export function LayoutSettingsDialog(props: { open: boolean; onOpenChange(open: boolean): void }) {
+  return (
+    <Dialog {...props} title="Layout" wide>
+      <LayoutSettings />
+      <DialogButtons>
+        <Button variant="primary" onClick={() => props.onOpenChange(false)}>
+          Done
+        </Button>
+      </DialogButtons>
+    </Dialog>
+  );
+}
+
+/** Changes apply at once (you see them behind the dialog), so the dialog only needs "Done". */
+function LayoutSettings() {
   const layout = useLayoutStore((state) => state.layout);
   const change = useLayoutStore((state) => state.change);
   const share = useShareLayout();
@@ -21,8 +35,7 @@ export function LayoutSettingsPage() {
   const savedAt = settings?.sharedLayout?.savedAt;
 
   return (
-    <div className={screen.screen}>
-      <h1>Layout</h1>
+    <>
       <p className={styles.intro}>
         These settings are for this device only, so a tablet and a computer can look different.
       </p>
@@ -96,7 +109,7 @@ export function LayoutSettingsPage() {
       {share.isSuccess && (
         <Message kind="success">This layout is now used on all your devices.</Message>
       )}
-    </div>
+    </>
   );
 }
 

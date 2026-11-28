@@ -243,3 +243,6 @@ Nothing else new. (Recorded in `docs/licences.md`.)
   each for pattern, size and colour, each "from the notebook" or "mine". The setting's `from` is now one choice per
   part; the old form (`from: 'mine'` or `'notebook'`) is upgraded when it is read (`upgradeUserSettings()` in
   `packages/schema`, used by the server), so nothing stored is lost.
+- **Pen, Paper and Layout settings are dialogs over the page** (owner's wish) instead of their own screens:
+  `PenSettingsDialog`, `PaperSettingsDialog` ("My paper for new pages"), `LayoutSettingsDialog`, opened from the
+  Menu. Changes still save at once, so each has only "Done". The `/settings/pen|paper|layout` addresses are gone.

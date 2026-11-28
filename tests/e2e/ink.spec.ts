@@ -87,6 +87,16 @@ async function expectSaved(page: Page) {
   await expect(page.locator('[data-save-status]')).toHaveText('Saved');
 }
 
+/** Opens Menu → Layout, Pen or Paper (dialogs over the current screen). */
+async function openSettings(page: Page, item: 'Layout' | 'Pen' | 'Paper') {
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('menuitem', { name: item }).click();
+  const title = item === 'Paper' ? 'My paper for new pages' : item;
+  const dialog = page.getByRole('dialog', { name: title });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
 test('a stroke drawn with the mouse is saved and still there after a reload', async ({ page }) => {
   const pageId = await newNotebook(page, 'Mouse ink');
   const start = await at(page, 0.3, 0.3);
@@ -100,7 +110,7 @@ test('a stroke drawn with the mouse is saved and still there after a reload', as
 
   const saved = await savedPage(page, pageId);
   expect(saved.content.elements).toHaveLength(1);
-  // (Not the colour: the Settings → Pen test may change the default at the same time.)
+  // (Not the colour: the Menu → Pen test may change the default at the same time.)
   expect(saved.content.elements[0]).toMatchObject({ type: 'stroke', pressure: false });
   expect(saved.content.elements[0]!.points.length).toBeGreaterThan(5);
 
@@ -293,8 +303,9 @@ test('the pen chosen in the toolbar stays when switching pages', async ({ page }
   ).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('Settings → Pen sets the pen every page opens with', async ({ page }) => {
-  await page.goto('/settings/pen');
+test('Menu → Pen sets the pen every page opens with', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openSettings(page, 'Pen');
   await page.getByText('Blue', { exact: true }).click();
   await page.getByLabel('Width in mm').fill('0.45');
   await page.getByLabel('Width in mm').press('Enter');
@@ -303,6 +314,7 @@ test('Settings → Pen sets the pen every page opens with', async ({ page }) => 
   await expect
     .poll(async () => (await (await page.request.get('/api/v1/settings')).json()).pen)
     .toEqual({ colour: 'okabe:blue', width: 0.45 });
+  await dialog.getByRole('button', { name: 'Done' }).click();
 
   const pageId = await newNotebook(page, 'Default pen');
   // The default width is not one of the three, so it gets its own button.
@@ -335,7 +347,7 @@ test('a page fitted to the width stays fitted when the window changes size', asy
   expect(fitted).not.toBe(before);
 });
 
-test('paper colour: dark paper in light mode shows light ink; Settings → Paper gives new pages my pattern', async ({
+test('paper colour: dark paper in light mode shows light ink; Menu → Paper gives new pages my pattern', async ({
   page,
 }) => {
   const pageId = await newNotebook(page, 'Paper colour');
@@ -379,7 +391,7 @@ test('paper colour: dark paper in light mode shows light ink; Settings → Paper
   await page.getByRole('button', { name: 'New page' }).first().click();
   await expect(page.getByRole('button', { name: /A4 portrait · Lined/ })).toBeVisible();
 
-  // ...until Settings → Paper says "my pattern" (blank, as the standard paper, so that tests
+  // ...until Menu → Paper says "my pattern" (blank, as the standard paper, so that tests
   // running at the same time are not affected).
   const standard = {
     template: 'blank',
@@ -390,18 +402,17 @@ test('paper colour: dark paper in light mode shows light ink; Settings → Paper
   await page.request.put('/api/v1/settings/new-page-paper', {
     data: { from: all('notebook'), paper: standard },
   });
-  const notebookUrl = page.url();
-  await page.goto('/settings/paper');
-  await page.getByRole('radio', { name: 'Pattern: mine' }).click();
-  await expect(page.getByRole('region', { name: 'My paper' })).toBeVisible();
+  const settings = await openSettings(page, 'Paper');
+  await settings.getByRole('radio', { name: 'Pattern: mine' }).click();
+  await expect(settings.getByRole('region', { name: 'My paper' })).toBeVisible();
   await expect
     .poll(async () => (await (await page.request.get('/api/v1/settings')).json()).newPagePaper)
     .toEqual({ from: { ...all('notebook'), template: 'mine' }, paper: standard });
   // Only my part is shown: the pattern, not size or colour.
-  const mine = page.getByRole('region', { name: 'My paper' });
+  const mine = settings.getByRole('region', { name: 'My paper' });
   await expect(mine.getByLabel('Paper', { exact: true })).toBeVisible();
   await expect(mine.getByLabel('Size')).toHaveCount(0);
-  await page.goto(notebookUrl);
+  await settings.getByRole('button', { name: 'Done' }).click();
   await page.getByRole('button', { name: 'New page' }).first().click();
   // Blank pattern (mine), size from the notebook (A4 portrait).
   await expect(page.getByRole('button', { name: /^A4 portrait · Blank$/ })).toBeVisible();

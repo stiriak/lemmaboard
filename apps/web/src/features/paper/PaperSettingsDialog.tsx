@@ -1,5 +1,5 @@
 /**
- * Settings → Paper: where new pages get their paper from, part by part (pattern, size, colour):
+ * Menu → Paper (a dialog over the page): where new pages get their paper from, part by part (pattern, size, colour):
  *   - "Notebook's": every notebook has its own default ("Paper for new pages…" in the
  *     notebook's menu).
  *   - "Mine": the same everywhere, chosen here.
@@ -21,11 +21,12 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useId } from 'react';
 import { api } from '../../api/client.ts';
+import { Button } from '../../shared/Button.tsx';
+import { Dialog, DialogButtons } from '../../shared/Dialog.tsx';
 import { Message } from '../../shared/Message.tsx';
-import screen from '../../shared/Screen.module.css';
 import { SETTINGS_KEY, useUserSettings } from '../layout/useSharedLayout.ts';
 import { PaperPicker } from './PaperPicker.tsx';
-import styles from './PaperSettingsPage.module.css';
+import styles from './PaperSettingsDialog.module.css';
 
 const STANDARD_PAPER: Paper = {
   template: DEFAULT_PAPER_TEMPLATE,
@@ -45,17 +46,21 @@ const PART_LABELS: Readonly<Record<PaperPart, string>> = {
   colour: 'Colour',
 };
 
-export function PaperSettingsPage() {
+export function PaperSettingsDialog(props: { open: boolean; onOpenChange(open: boolean): void }) {
   return (
-    <div className={screen.screen}>
-      <h1>Paper</h1>
+    <Dialog {...props} title="My paper for new pages" wide>
       <PaperSettings />
-    </div>
+      <DialogButtons>
+        <Button variant="primary" onClick={() => props.onOpenChange(false)}>
+          Done
+        </Button>
+      </DialogButtons>
+    </Dialog>
   );
 }
 
-/** The settings themselves, without a heading. */
-export function PaperSettings() {
+/** Changes are saved at once, so the dialog only needs "Done". */
+function PaperSettings() {
   const current: NewPagePaper = useUserSettings().data?.newPagePaper ?? {
     from: ALL_FROM_NOTEBOOK,
     paper: STANDARD_PAPER,

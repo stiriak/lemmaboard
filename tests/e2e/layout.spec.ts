@@ -21,6 +21,16 @@ async function openLayoutSettings(page: Page) {
 
 const rail = (page: Page) => page.getByRole('navigation', { name: 'Notebooks on the rail' });
 
+/** Opens Menu → Layout, Pen or Paper (dialogs over the current screen). */
+async function openSettings(page: Page, item: 'Layout' | 'Pen' | 'Paper') {
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('menuitem', { name: item }).click();
+  const title = item === 'Paper' ? 'My paper for new pages' : item;
+  const dialog = page.getByRole('dialog', { name: title });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
 test('the rail: tiles, hiding a notebook, and finding it again in two taps', async ({ page }) => {
   await newNotebook(page, 'Physics');
   await newNotebook(page, 'Chemistry Year 10');
@@ -121,7 +131,8 @@ test('dropdown, tabs and the right side; hiding the panels', async ({ page }) =>
 });
 
 test('the writing hand moves the panels to the other side', async ({ page }) => {
-  await page.goto('/settings/layout');
+  await page.goto('/');
+  await openSettings(page, 'Layout');
   await page.getByLabel('Left-handed').check();
   await expect(page.getByLabel('Right', { exact: true })).toBeChecked();
   await page.getByLabel('Right-handed').check();
@@ -138,7 +149,8 @@ test('narrow screens use the dropdown', async ({ page }) => {
 });
 
 test('“Use on all my devices” reaches another device', async ({ page, browser }) => {
-  await page.goto('/settings/layout');
+  await page.goto('/');
+  await openSettings(page, 'Layout');
   await page.getByLabel('Tabs').check();
   await page.getByRole('button', { name: 'Use on all my devices' }).click();
   await expect(page.getByText('This layout is now used on all your devices.')).toBeVisible();
@@ -147,7 +159,8 @@ test('“Use on all my devices” reaches another device', async ({ page, browse
   const cookies = await page.context().cookies();
   const other = await browser.newContext({ storageState: { cookies, origins: [] } });
   const otherPage = await other.newPage();
-  await otherPage.goto('/settings/layout');
+  await otherPage.goto('/');
+  await openSettings(otherPage, 'Layout');
   await expect(otherPage.getByLabel('Tabs')).toBeChecked();
   await other.close();
 });
