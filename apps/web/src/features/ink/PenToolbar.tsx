@@ -19,7 +19,7 @@ interface PenToolbarProps {
   /** The default width from Settings → Pen, shown as an extra button if it is not a preset. */
   defaultWidth: number;
   onPenChange(pen: Pen): void;
-  /** Light or dark paper: the swatches show ink as it looks on this page. */
+  /** Light or dark paper: the colour swatches show ink as it looks on this page. */
   tone: 'light' | 'dark';
   undo: { onUndo(): void; onRedo(): void; canUndo: boolean; canRedo: boolean };
 }
@@ -68,7 +68,9 @@ export function PenToolbar({ pen, defaultWidth, onPenChange, tone, undo }: PenTo
               style={
                 {
                   '--dot': `${Math.round(3 + width * 9)}px`,
-                  ...inkStyle(pen.colour, tone),
+                  // The dot sits on the toolbar, not on the paper: its shade follows the app's
+                  // light or dark mode (black ink on a dark toolbar would be invisible).
+                  ...inkStyle(pen.colour),
                 } as CSSProperties
               }
             />

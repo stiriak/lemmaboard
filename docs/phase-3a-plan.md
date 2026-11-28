@@ -228,3 +228,6 @@ Nothing else new. (Recorded in `docs/licences.md`.)
   the canvas reset it, which is why it came and went (the toolbar changing between one and two rows resized it).
   The renderer now removes the clipping area after each drawing (`save` … `restore`). Browser test: "ink near the
   edge of the page stays visible after zooming out and back in".
+- **The pen-width dots took the paper's ink shade**, so a black pen gave black dots on the dark toolbar when the
+  paper was light (and light dots on a light toolbar with dark paper). The dots sit on the toolbar, so they now
+  follow the app's mode; the colour swatches still show ink as it looks on the page.
