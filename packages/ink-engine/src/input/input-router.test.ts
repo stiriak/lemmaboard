@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest';
+import { InputRouter, type PointerSample } from './input-router.ts';
+
+function sample(fields: Partial<PointerSample>): PointerSample {
+  return { id: 1, kind: 'pen', x: 0, y: 0, pressure: 0.5, button: 0, buttons: 1, ...fields };
+}
+const pen = (fields: Partial<PointerSample> = {}) => sample({ id: 1, kind: 'pen', ...fields });
+const mouse = (fields: Partial<PointerSample> = {}) => sample({ id: 2, kind: 'mouse', ...fields });
+const finger = (id: number, x: number, y: number) =>
+  sample({ id, kind: 'touch', x, y, pressure: 0 });
+
+function router(fingerDraws = false) {
+  return new InputRouter({ fingerDraws, spaceHeld: false });
+}
+
+describe('input router', () => {
+  it('draws with the pen, passing on every coalesced point', () => {
+    const r = router();
+    expect(r.down(pen())).toEqual([{ kind: 'stroke-start', sample: pen() }]);
+    const points = [pen({ x: 1 }), pen({ x: 2 })];
+    expect(r.move(points)).toEqual([{ kind: 'stroke-move', samples: points }]);
+    expect(r.up(1)).toEqual([{ kind: 'stroke-end' }]);
+    expect(r.isDrawing).toBe(false);
+  });
+
+  it('ignores the eraser end of a pen (Phase 3b)', () => {
+    expect(router().down(pen({ buttons: 32 }))).toEqual([]);
+  });
+
+  it('ignores touches while the pen is writing, until they are lifted', () => {
+    const r = router();
+    r.down(pen());
+    expect(r.down(finger(10, 50, 50))).toEqual([]);
+    expect(r.move([finger(10, 80, 80)])).toEqual([]);
+    r.up(1);
+    expect(r.move([finger(10, 90, 90)])).toEqual([]);
+  });
+
+  it('drops a finger stroke when the pen comes down', () => {
+    const r = router(true);
+    r.down(finger(10, 0, 0));
+    expect(r.down(pen())).toEqual([
+      { kind: 'stroke-cancel' },
+      { kind: 'stroke-start', sample: pen() },
+    ]);
+  });
+
+  it('draws with the left mouse button and pans with the right one', () => {
+    const r = router();
+    expect(r.down(mouse())[0]?.kind).toBe('stroke-start');
+    r.up(2);
+    expect(r.down(mouse({ button: 2, x: 10, y: 10 }))).toEqual([]);
+    expect(r.move([mouse({ x: 15, y: 7 })])).toEqual([{ kind: 'pan', dx: 5, dy: -3 }]);
+  });
+
+  it('pans with Space + left mouse button', () => {
+    const r = router();
+    r.update({ spaceHeld: true });
+    expect(r.down(mouse())).toEqual([]);
+    expect(r.move([mouse({ x: 4 })])).toEqual([{ kind: 'pan', dx: 4, dy: 0 }]);
+  });
+
+  it('pans with one finger', () => {
+    const r = router();
+    expect(r.down(finger(10, 0, 0))).toEqual([]);
+    expect(r.move([finger(10, 3, 4)])).toEqual([{ kind: 'pan', dx: 3, dy: 4 }]);
+  });
+
+  it('pinch-zooms with two fingers around their middle', () => {
+    const r = router();
+    r.down(finger(10, 0, 0));
+    r.down(finger(11, 100, 0));
+    expect(r.move([finger(11, 200, 0)])).toEqual([
+      { kind: 'pinch', factor: 2, around: { x: 100, y: 0 }, dx: 50, dy: 0 },
+    ]);
+  });
+
+  it('ignores a third finger', () => {
+    const r = router();
+    r.down(finger(10, 0, 0));
+    r.down(finger(11, 100, 0));
+    r.down(finger(12, 50, 50));
+    expect(r.move([finger(12, 60, 60)])).toEqual([]);
+  });
+
+  describe('with "Draw with finger"', () => {
+    it('draws with one finger', () => {
+      const r = router(true);
+      expect(r.down(finger(10, 0, 0))[0]?.kind).toBe('stroke-start');
+      expect(r.move([finger(10, 5, 5)])[0]?.kind).toBe('stroke-move');
+      expect(r.up(10)).toEqual([{ kind: 'stroke-end' }]);
+    });
+
+    it('drops the stroke when a second finger comes down, and zooms instead', () => {
+      const r = router(true);
+      r.down(finger(10, 0, 0));
+      expect(r.down(finger(11, 100, 0))).toEqual([{ kind: 'stroke-cancel' }]);
+      expect(r.move([finger(11, 50, 0)])[0]?.kind).toBe('pinch');
+      expect(r.up(10)).toEqual([]);
+    });
+  });
+
+  it('drops the stroke when the browser cancels the pointer', () => {
+    const r = router();
+    r.down(pen());
+    expect(r.cancel(1)).toEqual([{ kind: 'stroke-cancel' }]);
+  });
+});

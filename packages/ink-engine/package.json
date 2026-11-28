@@ -1,0 +1,18 @@
+{
+  "name": "@lemmaboard/ink-engine",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Drawing on pages: pointer input, pressure ink, zoom/pan and paper templates on canvas. No React.",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@lemmaboard/schema": "workspace:*",
+    "perfect-freehand": "^1.2.3"
+  }
+}

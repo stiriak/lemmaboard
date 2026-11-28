@@ -1,0 +1,9 @@
+{
+  // The engine runs in the browser (it draws on <canvas>), so it needs the DOM types.
+  // It has no JSX: React stays in apps/web.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"]
+  },
+  "include": ["src"]
+}

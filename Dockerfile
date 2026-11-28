@@ -19,6 +19,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
 COPY packages/schema/package.json packages/schema/
+COPY packages/ink-engine/package.json packages/ink-engine/
 
 FROM workspace AS build
 RUN pnpm install --frozen-lockfile

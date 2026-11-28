@@ -23,7 +23,11 @@ Last updated: 2026-11-28.
     `page-changes.ts` (add/remove changes, `applyPageChanges`); page content stays version 1. Server:
     `POST /api/v1/pages/:id/changes` (`organisation/page-content-routes.ts`, row lock, 5 MB body limit) and
     `PUT /api/v1/settings/pen`.
-  - Next: step 2, `packages/ink-engine`.
+  - Step 2 done: `packages/ink-engine` (perfect-freehand 1.2.3). Pure, tested parts: `camera.ts`, `paper/`
+    (geometry + templates), `stroke/` (points, outline), `input/input-router.ts`. Browser parts (tested from step 3
+    on): `input/dom-input.ts`, `render/renderer.ts` (3 canvas layers), `engine.ts` (`InkEngine`). The Dockerfile
+    copies its package.json for the install step; the server image does not need it.
+  - Next: step 3, web (`apps/web/src/features/ink/`: InkSurface, appearance from tokens, zoom/pan, dark mode).
 - **Phase 2 is finished** (owner tested it, 2026-11-28). Plan and decisions: `docs/phase-2-plan.md`.
   Earlier: `docs/phase-1-plan.md` and `docs/phase-0-plan.md` (section 1, "Decisions").
 - **No release yet:** the owner does not want `v0.1.0` (or any release) until Lemmaboard works as a note-taking app.

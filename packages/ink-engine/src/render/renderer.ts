@@ -1,0 +1,254 @@
+/**
+ * Draws on three stacked <canvas> layers:
+ *
+ *   paper  – the sheet and its pattern; redrawn when zooming or scrolling
+ *   ink    – all finished strokes; redrawn when zooming, scrolling or when strokes change
+ *   live   – only the stroke being drawn right now; redrawn on every pen movement
+ *
+ * While writing, only the small live layer changes, which keeps the pen fast even on a page
+ * full of ink. Everything is drawn from vectors at the current zoom, so ink stays sharp.
+ */
+import {
+  compareSortKeys,
+  type Element,
+  type PaletteColour,
+  type PaperTemplate,
+  type Stroke,
+} from '@lemmaboard/schema';
+import { toPage, type Camera, type Viewport } from '../camera.ts';
+import type { Box } from '../paper/geometry.ts';
+import { paperPattern, type LineKind } from '../paper/templates.ts';
+import { outlineToPath, strokeOutline, type OutlineInput } from '../stroke/outline.ts';
+
+/** Colours, as CSS colour strings. The web app takes them from its light or dark tokens. */
+export interface Appearance {
+  inkColour(colour: PaletteColour): string;
+  paper: string;
+  pageBorder: string;
+  lines: Record<LineKind, string>;
+}
+
+export interface Scene {
+  camera: Camera;
+  viewport: Viewport;
+  /** Fixed page size in mm, or null for an infinite page. */
+  page: { width: number; height: number } | null;
+  template: PaperTemplate;
+  appearance: Appearance;
+}
+
+/** Line widths of the paper pattern, in CSS pixels (the same at every zoom). */
+const LINE_WIDTH_PX: Record<LineKind, number> = {
+  fine: 0.75,
+  normal: 1,
+  strong: 1.5,
+  margin: 1.25,
+};
+
+/** Lines closer than this many CSS pixels are left out of the pattern. */
+const MIN_PATTERN_SPACING_PX = 4;
+
+interface CachedStroke {
+  path: Path2D;
+  box: Box;
+}
+
+export class Renderer {
+  readonly paper: HTMLCanvasElement;
+  readonly ink: HTMLCanvasElement;
+  readonly live: HTMLCanvasElement;
+  private pixelRatio = 1;
+  /** Outlines are computed once per stroke (perfect-freehand is the slow part). */
+  private cache = new WeakMap<Stroke, CachedStroke>();
+
+  constructor(container: HTMLElement) {
+    this.paper = layer(container);
+    this.ink = layer(container);
+    this.live = layer(container);
+  }
+
+  destroy(): void {
+    this.paper.remove();
+    this.ink.remove();
+    this.live.remove();
+  }
+
+  /** Canvases have real pixels: on a "retina" screen 2 or 3 per CSS pixel, for sharp lines. */
+  resize(viewport: Viewport, pixelRatio: number): void {
+    this.pixelRatio = pixelRatio;
+    for (const canvas of [this.paper, this.ink, this.live]) {
+      canvas.width = Math.max(1, Math.round(viewport.width * pixelRatio));
+      canvas.height = Math.max(1, Math.round(viewport.height * pixelRatio));
+    }
+  }
+
+  drawPaper(scene: Scene): void {
+    const ctx = this.begin(this.paper, scene.camera);
+    const { camera, page, appearance } = scene;
+    const visible = visibleBox(scene);
+    ctx.fillStyle = appearance.paper;
+    if (page) {
+      ctx.fillRect(0, 0, page.width, page.height);
+    } else {
+      ctx.fillRect(
+        visible.left,
+        visible.top,
+        visible.right - visible.left,
+        visible.bottom - visible.top,
+      );
+    }
+
+    const pattern = paperPattern({
+      template: scene.template,
+      page,
+      visible,
+      minSpacing: MIN_PATTERN_SPACING_PX / camera.scale,
+    });
+    const byKind = new Map<LineKind, Path2D>();
+    for (const line of pattern.lines) {
+      let path = byKind.get(line.kind);
+      if (!path) byKind.set(line.kind, (path = new Path2D()));
+      path.moveTo(line.x1, line.y1);
+      path.lineTo(line.x2, line.y2);
+    }
+    for (const [kind, path] of byKind) {
+      ctx.strokeStyle = appearance.lines[kind];
+      ctx.lineWidth = LINE_WIDTH_PX[kind] / camera.scale;
+      ctx.stroke(path);
+    }
+    if (pattern.dots.length > 0) {
+      const radius = Math.max(0.3, 1 / camera.scale);
+      const dots = new Path2D();
+      for (const { x, y } of pattern.dots) {
+        dots.moveTo(x + radius, y);
+        dots.arc(x, y, radius, 0, 2 * Math.PI);
+      }
+      ctx.fillStyle = appearance.lines.normal;
+      ctx.fill(dots);
+    }
+
+    if (page) {
+      ctx.strokeStyle = appearance.pageBorder;
+      ctx.lineWidth = 1 / camera.scale;
+      ctx.strokeRect(0, 0, page.width, page.height);
+    }
+  }
+
+  /** Redraws all finished strokes, in drawing order. */
+  drawInk(scene: Scene, elements: readonly Element[]): void {
+    const ctx = this.begin(this.ink, scene.camera);
+    this.clipToPage(ctx, scene);
+    this.paintStrokes(ctx, scene, sortForDrawing(elements));
+  }
+
+  /** Draws new strokes on top of the ink already there (cheaper than redrawing everything). */
+  drawInkOnTop(scene: Scene, strokes: readonly Element[]): void {
+    const ctx = this.continue(this.ink, scene.camera);
+    this.clipToPage(ctx, scene);
+    this.paintStrokes(ctx, scene, sortForDrawing(strokes));
+  }
+
+  /** The stroke being drawn, or nothing. */
+  drawLive(scene: Scene, stroke: (OutlineInput & { colour: PaletteColour }) | null): void {
+    const ctx = this.begin(this.live, scene.camera);
+    if (!stroke || stroke.points.length === 0) return;
+    this.clipToPage(ctx, scene);
+    ctx.fillStyle = scene.appearance.inkColour(stroke.colour);
+    ctx.fill(new Path2D(outlineToPath(strokeOutline(stroke, false))));
+  }
+
+  private paintStrokes(ctx: CanvasRenderingContext2D, scene: Scene, elements: readonly Element[]) {
+    const visible = visibleBox(scene);
+    for (const element of elements) {
+      const { path, box } = this.outline(element);
+      const offScreen =
+        box.right < visible.left ||
+        box.left > visible.right ||
+        box.bottom < visible.top ||
+        box.top > visible.bottom;
+      if (offScreen) continue;
+      ctx.fillStyle = scene.appearance.inkColour(element.colour);
+      ctx.fill(path);
+    }
+  }
+
+  private outline(stroke: Stroke): CachedStroke {
+    let cached = this.cache.get(stroke);
+    if (!cached) {
+      cached = { path: new Path2D(outlineToPath(strokeOutline(stroke))), box: strokeBox(stroke) };
+      this.cache.set(stroke, cached);
+    }
+    return cached;
+  }
+
+  /** Clears a canvas and sets it up so that drawing happens in page millimetres. */
+  private begin(canvas: HTMLCanvasElement, camera: Camera): CanvasRenderingContext2D {
+    const ctx = context(canvas);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    return this.continue(canvas, camera);
+  }
+
+  /** Like `begin`, but keeps what is already drawn. */
+  private continue(canvas: HTMLCanvasElement, camera: Camera): CanvasRenderingContext2D {
+    const ctx = context(canvas);
+    const r = this.pixelRatio;
+    // From mm to real pixels: scale by (CSS px per mm × pixels per CSS px), then move.
+    ctx.setTransform(camera.scale * r, 0, 0, camera.scale * r, camera.x * r, camera.y * r);
+    return ctx;
+  }
+
+  /** On a fixed-size page, ink beyond the edge is not shown (it is still saved). */
+  private clipToPage(ctx: CanvasRenderingContext2D, scene: Scene): void {
+    if (!scene.page) return;
+    ctx.beginPath();
+    ctx.rect(0, 0, scene.page.width, scene.page.height);
+    ctx.clip();
+  }
+}
+
+function layer(container: HTMLElement): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.style.position = 'absolute';
+  canvas.style.inset = '0';
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
+  canvas.style.pointerEvents = 'none'; // the container receives all input
+  container.append(canvas);
+  return canvas;
+}
+
+function context(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('This browser cannot draw on a canvas.');
+  return ctx;
+}
+
+/** The part of the page that is on screen, in mm. */
+export function visibleBox(scene: Pick<Scene, 'camera' | 'viewport'>): Box {
+  const topLeft = toPage(scene.camera, { x: 0, y: 0 });
+  const bottomRight = toPage(scene.camera, { x: scene.viewport.width, y: scene.viewport.height });
+  return { left: topLeft.x, top: topLeft.y, right: bottomRight.x, bottom: bottomRight.y };
+}
+
+/** Lower sort keys first; equal keys (two devices drawing at once) by ID, so all devices agree. */
+export function sortForDrawing(elements: readonly Element[]): Element[] {
+  return [...elements].sort(
+    (a, b) => compareSortKeys(a.z, b.z) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  );
+}
+
+function strokeBox(stroke: Stroke): Box {
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  for (const [x, y] of stroke.points) {
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  }
+  const margin = stroke.width; // the outline is at most about the width wider than the points
+  return { left: left - margin, top: top - margin, right: right + margin, bottom: bottom + margin };
+}

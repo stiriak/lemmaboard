@@ -117,6 +117,7 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | on-exit-leak-free | 2.1.2 | MIT |
 | openapi-types | 12.1.3 | MIT |
 | path-scurry | 3.0.0 | BlueOak-1.0.0 |
+| perfect-freehand | 1.2.3 | MIT |
 | pg | 8.23.1 | MIT |
 | pg-cloudflare | 1.4.1 | MIT |
 | pg-connection-string | 2.14.1 | MIT |
