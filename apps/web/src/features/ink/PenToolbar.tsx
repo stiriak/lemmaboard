@@ -97,14 +97,16 @@ export function PenToolbar({ pen, defaultWidth, onPenChange, tone, undo }: PenTo
           <Redo2 size={18} aria-hidden />
         </Button>
         {touchScreen && (
+          // Only the icon, to keep the toolbar short on a tablet; the name is in the tooltip.
           <Button
             variant="plain"
+            className={styles.toggle}
             aria-pressed={fingerDraws}
+            aria-label="Draw with finger"
             onClick={() => changeDevice({ fingerDraws: !fingerDraws })}
             title="Draw with finger (for devices without a pen). Off: one finger scrolls."
           >
             <Hand size={18} aria-hidden />
-            <span>Draw with finger</span>
           </Button>
         )}
       </div>

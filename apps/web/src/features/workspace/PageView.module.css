@@ -7,19 +7,10 @@
   overflow: hidden; /* the drawing area scrolls and zooms by itself */
 }
 
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
-
+/* In the top bar: takes the room left over, but leaves the buttons on the same line. */
 .title {
-  flex: 1;
-  min-width: 12rem;
+  flex: 1 1 8rem;
+  min-width: 6rem;
   min-height: 2.75rem;
   padding: 0 0.5rem;
   border: 1px solid transparent;
@@ -27,8 +18,9 @@
   background: transparent;
   color: var(--color-text);
   font: inherit;
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   font-weight: 600;
+  text-overflow: ellipsis;
 }
 
 .title:hover {
@@ -43,12 +35,6 @@
 .title::placeholder {
   color: var(--color-text-muted);
   font-style: italic;
-}
-
-/* The tags take their own line under the title. */
-.tags {
-  flex-basis: 100%;
-  padding-left: 3.25rem;
 }
 
 /* A filled star when the page is a favourite (with aria-pressed for screen readers). */

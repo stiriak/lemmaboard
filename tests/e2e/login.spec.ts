@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ADMIN } from './helpers.ts';
+import { ADMIN, chooseTheme } from './helpers.ts';
 
 // These tests are about logging in, so they start logged out.
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -42,22 +42,24 @@ test('log in, switch the theme, log out', async ({ page }) => {
 
   // Dark mode: the page and the logo switch, and the choice survives a reload.
   const html = page.locator('html');
-  await page.getByRole('radio', { name: 'Dark' }).click();
+  await chooseTheme(page, 'Dark');
   await expect(html).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('img[src*="mark-dark"]')).toBeVisible();
   await expect(page.locator('img[src*="mark-light"]')).toBeHidden();
   await page.reload();
   await expect(html).toHaveAttribute('data-theme', 'dark');
-  await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(page.getByRole('menuitemradio', { name: 'Dark' })).toBeChecked();
+  await page.keyboard.press('Escape');
 
   // "System" follows the device setting.
-  await page.getByRole('radio', { name: 'System' }).click();
+  await chooseTheme(page, 'System');
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(html).toHaveAttribute('data-theme', 'light');
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(html).toHaveAttribute('data-theme', 'dark');
 
-  await page.getByRole('radio', { name: 'Light' }).click();
+  await chooseTheme(page, 'Light');
   await expect(html).toHaveAttribute('data-theme', 'light');
 
   // Log out: back to the login screen, and the home screen is no longer reachable.

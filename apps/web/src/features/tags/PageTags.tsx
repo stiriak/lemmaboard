@@ -1,6 +1,7 @@
 /**
  * The tags of a page: chips, and a "Tags" button that opens a list to tick tags on or off
- * and to create a new one.
+ * and to create a new one. They sit in the top bar, so only a few chips are shown; the button
+ * counts the rest ("+2"). On narrow screens the button alone shows how many there are.
  */
 import { newId, PALETTE_COLOURS, type PageSummary } from '@lemmaboard/schema';
 import * as Popover from '@radix-ui/react-popover';
@@ -12,6 +13,9 @@ import { useTree } from '../tree/useTree.ts';
 import { TagChip } from './TagChip.tsx';
 import styles from './Tags.module.css';
 
+/** Chips shown before the rest is only counted. */
+const MAX_CHIPS = 2;
+
 export function PageTags({ page }: { page: PageSummary }) {
   const { data: tree } = useTree();
   const setTags = useSetPageTags();
@@ -19,6 +23,7 @@ export function PageTags({ page }: { page: PageSummary }) {
   const [newName, setNewName] = useState('');
   const tags = tree?.tags ?? [];
   const onPage = tags.filter((tag) => page.tagIds.includes(tag.id));
+  const hidden = Math.max(0, onPage.length - MAX_CHIPS);
 
   function toggle(tagId: string, on: boolean) {
     const tagIds = on ? [...page.tagIds, tagId] : page.tagIds.filter((id) => id !== tagId);
@@ -40,13 +45,20 @@ export function PageTags({ page }: { page: PageSummary }) {
 
   return (
     <div className={styles.pageTags}>
-      {onPage.map((tag) => (
-        <TagChip key={tag.id} tag={tag} />
+      {onPage.slice(0, MAX_CHIPS).map((tag) => (
+        <span key={tag.id} className={styles.topChip}>
+          <TagChip tag={tag} />
+        </span>
       ))}
       <Popover.Root>
-        <Popover.Trigger className={styles.tagsButton}>
+        <Popover.Trigger
+          className={styles.tagsButton}
+          title={onPage.length > 0 ? onPage.map((tag) => tag.name).join(', ') : undefined}
+        >
           <Tags size={16} aria-hidden />
           Tags
+          {hidden > 0 && <span className={styles.countMore}>+{hidden}</span>}
+          {onPage.length > 0 && <span className={styles.countAll}>{onPage.length}</span>}
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Content

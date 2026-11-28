@@ -23,8 +23,23 @@
   text-decoration: none;
 }
 
-.spacer {
+/* Filled by the open page (title, star, tags); otherwise it just pushes the buttons right. */
+.slot {
+  display: flex;
   flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+/* With a page in the top bar, only the logo mark is shown, to leave room for the title. The
+   name stays for screen readers (it is the link's name). */
+.bar:has(.slot:not(:empty)) .brandName {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .link {

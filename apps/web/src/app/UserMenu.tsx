@@ -1,15 +1,26 @@
 /**
  * The menu at the right of the top bar: Tags, Layout, Pen, Paper, Recently deleted, Change
- * password, Log out. Layout, Pen and Paper open as dialogs over the page you are on.
+ * password, Log out, and the colour theme (System, Light, Dark; moved here from the top bar to
+ * make room for the page title). Layout, Pen and Paper open as dialogs over the page you are on.
  */
+
+const THEMES = [
+  { choice: 'system', label: 'System', Icon: Monitor },
+  { choice: 'light', label: 'Light', Icon: Sun },
+  { choice: 'dark', label: 'Dark', Icon: Moon },
+] as const;
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
+  Check,
   KeyRound,
   LayoutPanelLeft,
   LogOut,
   Menu,
+  Monitor,
+  Moon,
   PenLine,
   StickyNote,
+  Sun,
   Tags,
   Trash2,
 } from 'lucide-react';
@@ -20,11 +31,13 @@ import { PenSettingsDialog } from '../features/ink/PenSettingsDialog.tsx';
 import { LayoutSettingsDialog } from '../features/layout/LayoutSettingsDialog.tsx';
 import { PaperSettingsDialog } from '../features/paper/PaperSettingsDialog.tsx';
 import menuStyles from '../shared/Menu.module.css';
+import { setThemeChoice, useThemeChoice, type ThemeChoice } from '../theme/theme.ts';
 import styles from './AppLayout.module.css';
 
 export function UserMenu() {
   const logout = useLogout();
   const navigate = useNavigate();
+  const theme = useThemeChoice();
   const [dialog, setDialog] = useState<'layout' | 'pen' | 'paper' | null>(null);
   const dialogProps = (name: 'layout' | 'pen' | 'paper') => ({
     open: dialog === name,
@@ -70,6 +83,22 @@ export function UserMenu() {
               <KeyRound size={16} aria-hidden />
               Change password
             </DropdownMenu.Item>
+            <DropdownMenu.Separator className={styles.separator} />
+            <DropdownMenu.Label className={menuStyles.label}>Colour theme</DropdownMenu.Label>
+            <DropdownMenu.RadioGroup
+              value={theme}
+              onValueChange={(value) => setThemeChoice(value as ThemeChoice)}
+            >
+              {THEMES.map(({ choice, label, Icon }) => (
+                <DropdownMenu.RadioItem key={choice} value={choice} className={menuStyles.item}>
+                  <Icon size={16} aria-hidden />
+                  {label}
+                  <DropdownMenu.ItemIndicator className={menuStyles.end}>
+                    <Check size={16} aria-hidden />
+                  </DropdownMenu.ItemIndicator>
+                </DropdownMenu.RadioItem>
+              ))}
+            </DropdownMenu.RadioGroup>
             <DropdownMenu.Separator className={styles.separator} />
             <DropdownMenu.Item
               className={menuStyles.item}

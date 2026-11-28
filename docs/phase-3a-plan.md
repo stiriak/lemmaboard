@@ -246,3 +246,9 @@ Nothing else new. (Recorded in `docs/licences.md`.)
 - **Pen, Paper and Layout settings are dialogs over the page** (owner's wish) instead of their own screens:
   `PenSettingsDialog`, `PaperSettingsDialog` ("My paper for new pages"), `LayoutSettingsDialog`, opened from the
   Menu. Changes still save at once, so each has only "Done". The `/settings/pen|paper|layout` addresses are gone.
+- **Tidier screen** (owner's wish): the page title, star and tags are on the logo's line (top-bar slot, a React
+  portal: `app/TopBarSlot.tsx`); at most two tag chips, the Tags button counts the rest ("+2"), and on narrow
+  screens shows only the number. The light/dark choice moved into the Menu (spec feature 15 asked for a toolbar
+  toggle; changed with the owner's OK). The panels and paper buttons are in the pen toolbar; the paper button shows
+  only the pattern and "Draw with finger" only its icon (both named in full in the tooltip), and the finger button
+  now shows when it is on. "Saved" has a fixed width, so the toolbar no longer jumps between one and two rows.

@@ -3,6 +3,7 @@
  * hiding the panels, narrow screens, and "Use on all my devices".
  */
 import { expect, test, type Page } from '@playwright/test';
+import { openSettings } from './helpers.ts';
 
 /** Creates a notebook (with "Section 1" and a page) and waits until its page is open. */
 async function newNotebook(page: Page, name: string) {
@@ -20,16 +21,6 @@ async function openLayoutSettings(page: Page) {
 }
 
 const rail = (page: Page) => page.getByRole('navigation', { name: 'Notebooks on the rail' });
-
-/** Opens Menu → Layout, Pen or Paper (dialogs over the current screen). */
-async function openSettings(page: Page, item: 'Layout' | 'Pen' | 'Paper') {
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('menuitem', { name: item }).click();
-  const title = item === 'Paper' ? 'My paper for new pages' : item;
-  const dialog = page.getByRole('dialog', { name: title });
-  await expect(dialog).toBeVisible();
-  return dialog;
-}
 
 test('the rail: tiles, hiding a notebook, and finding it again in two taps', async ({ page }) => {
   await newNotebook(page, 'Physics');

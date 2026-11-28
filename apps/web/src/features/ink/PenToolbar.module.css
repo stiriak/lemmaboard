@@ -50,3 +50,10 @@
   border-radius: 50%;
   background: var(--swatch);
 }
+
+/* An on/off button (Draw with finger): outlined and shaded while on. */
+.toggle[aria-pressed='true'] {
+  outline: 2px solid var(--color-text);
+  outline-offset: -2px;
+  background: var(--color-surface-hover);
+}

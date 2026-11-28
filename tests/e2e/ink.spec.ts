@@ -7,6 +7,7 @@
  * browser types.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { chooseTheme, openSettings } from './helpers.ts';
 
 interface SavedPage {
   revision: number;
@@ -85,16 +86,6 @@ async function simulatedStroke(
 
 async function expectSaved(page: Page) {
   await expect(page.locator('[data-save-status]')).toHaveText('Saved');
-}
-
-/** Opens Menu → Layout, Pen or Paper (dialogs over the current screen). */
-async function openSettings(page: Page, item: 'Layout' | 'Pen' | 'Paper') {
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('menuitem', { name: item }).click();
-  const title = item === 'Paper' ? 'My paper for new pages' : item;
-  const dialog = page.getByRole('dialog', { name: title });
-  await expect(dialog).toBeVisible();
-  return dialog;
 }
 
 test('a stroke drawn with the mouse is saved and still there after a reload', async ({ page }) => {
@@ -221,9 +212,9 @@ test('dark mode shows dark paper and light ink, without changing the saved colou
     })()`) as Promise<number[]>;
   const brightness = ([r, g, b]: number[]) => (r! + g! + b!) / 3;
 
-  await page.getByRole('radio', { name: 'Light' }).click();
+  await chooseTheme(page, 'Light');
   await expect.poll(async () => brightness(await pixel(0, 0.5, 0.6))).toBeGreaterThan(200);
-  await page.getByRole('radio', { name: 'Dark' }).click();
+  await chooseTheme(page, 'Dark');
   await expect.poll(async () => brightness(await pixel(0, 0.5, 0.6))).toBeLessThan(60);
   // The stroke is drawn in a light colour now.
   const inkLine = await page.evaluate(`(() => {
@@ -237,7 +228,7 @@ test('dark mode shows dark paper and light ink, without changing the saved colou
   })()`);
   expect(inkLine).toBeGreaterThan(200);
   expect((await savedPage(page, pageId)).content.elements[0]!.colour).toBe('okabe:black');
-  await page.getByRole('radio', { name: 'System' }).click();
+  await chooseTheme(page, 'System');
 });
 
 /** A short horizontal mouse stroke at a fraction of the drawing area. */
@@ -351,7 +342,7 @@ test('paper colour: dark paper in light mode shows light ink; Menu → Paper giv
   page,
 }) => {
   const pageId = await newNotebook(page, 'Paper colour');
-  await page.getByRole('radio', { name: 'Light' }).click();
+  await chooseTheme(page, 'Light');
   await page
     .getByRole('group', { name: 'Pen colour' })
     .getByRole('button', { name: 'Black' })
@@ -420,5 +411,5 @@ test('paper colour: dark paper in light mode shows light ink; Menu → Paper giv
   await page.request.put('/api/v1/settings/new-page-paper', {
     data: { from: all('notebook'), paper: standard },
   });
-  await page.getByRole('radio', { name: 'System' }).click();
+  await chooseTheme(page, 'System');
 });

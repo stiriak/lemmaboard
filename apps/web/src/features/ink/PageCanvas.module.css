@@ -36,7 +36,7 @@
 }
 
 .zoomLevel {
-  min-width: 4.5rem;
+  min-width: 4rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -44,6 +44,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
+  /* Room for "Saving…" and "Saved": changing text must not change the toolbar's rows, which
+     would resize the drawing area (and move the page) while writing. */
+  min-width: 6.5rem;
   color: var(--color-text-muted);
   font-size: 0.875rem;
 }

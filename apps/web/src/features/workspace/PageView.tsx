@@ -1,5 +1,6 @@
 /**
- * One page: its title (edit in place), tags, paper, and the drawing area (features/ink).
+ * One page: its title (edit in place), star and tags in the top bar (next to the logo, to save
+ * a line), and the drawing area (features/ink) with the panels and paper buttons in its toolbar.
  */
 import {
   PAPER_COLOUR_LABELS,
@@ -21,6 +22,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { api } from '../../api/client.ts';
+import { InTopBar } from '../../app/TopBarSlot.tsx';
 import { Button } from '../../shared/Button.tsx';
 import { Message } from '../../shared/Message.tsx';
 import { SHORTCUTS } from '../../shared/shortcuts.ts';
@@ -60,25 +62,20 @@ export function PageView({ page }: { page: PageSummary }) {
 
   return (
     <article className={styles.view}>
-      <header className={styles.header}>
-        <PanelsButton />
+      <InTopBar>
         <PageTitle page={page} autoFocus={focusTitle} />
         <FavouriteButton page={page} />
-        <Button variant="plain" onClick={() => setPaperOpen(true)}>
-          <FileCog size={18} aria-hidden />
-          <span>
-            {paperDescription(page.size, PAPER_TEMPLATE_LABELS[page.template])}
-            {page.paperColour !== 'auto' && ` · ${PAPER_COLOUR_LABELS[page.paperColour]}`}
-          </span>
-        </Button>
-        <div className={styles.tags}>
-          <PageTags page={page} />
-        </div>
-      </header>
+        <PageTags page={page} />
+      </InTopBar>
 
       {content.error && <Message kind="error">{content.error.message}</Message>}
 
-      <PageWriting summary={page} page={content.data} />
+      <PageWriting
+        summary={page}
+        page={content.data}
+        toolsBefore={<PanelsButton />}
+        toolsAfter={<PaperButton page={page} onClick={() => setPaperOpen(true)} />}
+      />
 
       <PagePaperDialog open={paperOpen} onOpenChange={setPaperOpen} page={page} />
     </article>
@@ -95,6 +92,22 @@ export function paperDescription(size: PaperSize, templateLabel: string): string
   const isScreen = size.preset !== 'custom' && PAPER_PRESETS[size.preset].group === 'screen';
   const orientation = isScreen ? '' : size.width > size.height ? ' landscape' : ' portrait';
   return `${name}${orientation} · ${templateLabel}`;
+}
+
+/**
+ * Opens the paper dialog. Shows only the pattern (short, for the toolbar on a tablet); the
+ * full description ("A4 portrait · Grid (5 mm) · Cream") is its name and tooltip.
+ */
+function PaperButton({ page, onClick }: { page: PageSummary; onClick(): void }) {
+  const description =
+    paperDescription(page.size, PAPER_TEMPLATE_LABELS[page.template]) +
+    (page.paperColour !== 'auto' ? ` · ${PAPER_COLOUR_LABELS[page.paperColour]}` : '');
+  return (
+    <Button variant="plain" onClick={onClick} aria-label={description} title={description}>
+      <FileCog size={18} aria-hidden />
+      <span>{PAPER_TEMPLATE_LABELS[page.template]}</span>
+    </Button>
+  );
 }
 
 /** Hides or shows all panels (also Ctrl+\), for writing across the full width. */

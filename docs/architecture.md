@@ -97,7 +97,9 @@ itself: no CDNs, outside fonts or trackers (GDPR).
   Components use `var(--color-...)`. A test checks the contrast of every text colour, and fails if a colour is
   written anywhere else.
 - **Light/dark:** `public/theme-init.js` sets `<html data-theme="light|dark">` before anything is drawn; the switch
-  and the "System" setting are in `src/theme/theme.ts`.
+  and the "System" setting are in `src/theme/theme.ts`. The choice is in the Menu (and on the login screen).
+- **Top bar:** the open page puts its title, star and tags into the top bar through a React portal
+  (`src/app/TopBarSlot.tsx`), so they share the logo's line.
 - **Styles:** each component has a small `.module.css` file next to it (CSS Modules), so class names cannot clash.
 
 ## Database

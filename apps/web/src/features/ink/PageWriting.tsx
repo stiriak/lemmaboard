@@ -5,6 +5,7 @@
  * testing 3a); until one is chosen, the default pen from Settings → Pen is used.
  */
 import { DEFAULT_PEN, paperTone, type Page, type PageSummary } from '@lemmaboard/schema';
+import type { ReactNode } from 'react';
 import { SHORTCUTS, useShortcut } from '../../shared/shortcuts.ts';
 import { useAppliedTheme } from '../../theme/theme.ts';
 import { useUserSettings } from '../layout/useSharedLayout.ts';
@@ -14,7 +15,15 @@ import { PenToolbar } from './PenToolbar.tsx';
 import { ScribbleTip } from './ScribbleTip.tsx';
 import { useStrokeHistory } from './useStrokeHistory.ts';
 
-export function PageWriting({ summary, page }: { summary: PageSummary; page: Page | undefined }) {
+interface PageWritingProps {
+  summary: PageSummary;
+  page: Page | undefined;
+  /** More buttons for the toolbar, before and after the pen's (e.g. panels, paper). */
+  toolsBefore?: ReactNode;
+  toolsAfter?: ReactNode;
+}
+
+export function PageWriting({ summary, page, toolsBefore, toolsAfter }: PageWritingProps) {
   const defaultPen = useUserSettings().data?.pen ?? DEFAULT_PEN;
   const chosen = useInkDeviceStore((state) => state.pen);
   const changeDevice = useInkDeviceStore((state) => state.change);
@@ -37,18 +46,22 @@ export function PageWriting({ summary, page }: { summary: PageSummary; page: Pag
         fingerDraws={fingerDraws}
         onStrokeDrawn={history.drawn}
         tools={
-          <PenToolbar
-            pen={pen}
-            defaultWidth={defaultPen.width}
-            onPenChange={(changed) => changeDevice({ pen: changed })}
-            tone={tone}
-            undo={{
-              onUndo: history.undo,
-              onRedo: history.redo,
-              canUndo: history.canUndo,
-              canRedo: history.canRedo,
-            }}
-          />
+          <>
+            {toolsBefore}
+            <PenToolbar
+              pen={pen}
+              defaultWidth={defaultPen.width}
+              onPenChange={(changed) => changeDevice({ pen: changed })}
+              tone={tone}
+              undo={{
+                onUndo: history.undo,
+                onRedo: history.redo,
+                canUndo: history.canUndo,
+                canRedo: history.canRedo,
+              }}
+            />
+            {toolsAfter}
+          </>
         }
       />
     </>
