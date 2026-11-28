@@ -195,3 +195,12 @@ Nothing else new. (Recorded in `docs/licences.md`.)
   new to the engine, which would then redraw the whole page. It is loaded when the page is opened.
 - **Ink that is still being saved stays on screen** (shown = saved content + changes on their way); closing the tab
   in that moment asks first.
+
+## Found in the owner's test on the iPad (2026-11-28)
+
+- **Quick strokes ("=", "+", "x") had a straight tail, and the line behind the pen was straight until the pen
+  moved on.** Cause: perfect-freehand is made for screen pixels and draws the last 3 units of a stroke as a straight
+  line; our units are mm, so that was the last 3 mm. It now works in 1/50 mm and the outline is scaled back
+  (`stroke/outline.ts`, with a test that a short, quick curve is covered exactly). The pen also no longer uses
+  "streamline" (it made the line lag behind the pen and jump to it at the end); mouse and finger use a little.
+- **With Scribble on, the next stroke had to wait:** that is Scribble; the tip tells you to switch it off.

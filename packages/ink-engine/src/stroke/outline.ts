@@ -14,15 +14,25 @@ export interface OutlineInput {
   pressure: boolean;
 }
 
+/**
+ * perfect-freehand is made for screen pixels: some of its rules use fixed distances (it draws
+ * the last 3 units of a stroke as a straight line, and skips the first `size` units). In mm,
+ * 3 units are 3 mm: quick, short strokes like "=" or "+" came out mostly straight, with a
+ * straight tail behind the pen (owner's iPad test). So it works in units of 1/50 mm, and the
+ * outline is scaled back to mm afterwards.
+ */
+const UNITS_PER_MM = 50;
+
 function options(stroke: OutlineInput, finished: boolean): StrokeOptions {
   return {
-    size: stroke.width,
+    size: stroke.width * UNITS_PER_MM,
     // How much pressure changes the width: 0 = not at all.
     thinning: stroke.pressure ? 0.6 : 0,
     // Softens the outline's corners a little.
     smoothing: 0.5,
-    // Evens out a shaky hand; higher values lag behind the pen, so keep it moderate.
-    streamline: 0.35,
+    // Evening out a shaky hand makes the line lag behind the pen (and jump to the pen when it
+    // is lifted). A pen is precise, so only a little for mouse and finger.
+    streamline: stroke.pressure ? 0 : 0.15,
     simulatePressure: false,
     start: { cap: true, taper: 0 },
     end: { cap: true, taper: 0 },
@@ -32,7 +42,15 @@ function options(stroke: OutlineInput, finished: boolean): StrokeOptions {
 
 /** The outline as a list of [x, y] points in mm (a closed polygon). */
 export function strokeOutline(stroke: OutlineInput, finished = true): number[][] {
-  return getStroke(stroke.points as StrokePoint[], options(stroke, finished));
+  const scaled = stroke.points.map(([x, y, pressure]) => [
+    x * UNITS_PER_MM,
+    y * UNITS_PER_MM,
+    pressure,
+  ]);
+  return getStroke(scaled, options(stroke, finished)).map(([x, y]) => [
+    x! / UNITS_PER_MM,
+    y! / UNITS_PER_MM,
+  ]);
 }
 
 /**
