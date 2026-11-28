@@ -34,7 +34,7 @@ Last updated: 2026-11-28 (end of the session).
      paper buttons in the pen toolbar, fixed-width save status (`a40518b`).
 - Owner's decisions: erasers come as the **first step of Phase 3b** (not in 3a).
 - Owner pushed and rebuilt; first impression "works great so far". CI e2e failed on webkit-ipad (test used
-  `mouse.wheel`); fixed in `6065bda`; then too strict a pixel count in real WebKit (91 % of the ink after zooming back), loosened to "ink near the edge again" + 70 % (needs a push).
+  `mouse.wheel`); fixed in `6065bda`; then too strict a pixel count in real WebKit (91 % of the ink after zooming back), loosened to "ink near the edge again" + 70 %. Pushed, CI all green (2026-11-28).
 - **Waiting for:** the owner's OK on 3a (section 5 of the test list), then write the Phase 3b plan.
 
 ### Owner's first test of 3a (2026-11-28) and what was done
