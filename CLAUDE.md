@@ -33,8 +33,9 @@ Last updated: 2026-11-28 (end of the session).
   6. Page title/star/tags in the top bar (`app/TopBarSlot.tsx`, portal), theme choice in the Menu, panels and
      paper buttons in the pen toolbar, fixed-width save status (`a40518b`).
 - Owner's decisions: erasers come as the **first step of Phase 3b** (not in 3a).
-- **Waiting for:** the owner's retest (section 5), then the OK on 3a. Not pushed at the end of the session:
-  remind the owner to `git push` and `docker compose up -d --build`.
+- Owner pushed and rebuilt; first impression "works great so far". CI e2e failed on webkit-ipad (test used
+  `mouse.wheel`); fixed in `6065bda` (needs a push).
+- **Waiting for:** the owner's OK on 3a (section 5 of the test list), then write the Phase 3b plan.
 
 ### Owner's first test of 3a (2026-11-28) and what was done
 
@@ -70,6 +71,9 @@ Last updated: 2026-11-28 (end of the session).
 - Browser tests: `tests/e2e/ink.spec.ts` (pen/finger simulated with dispatched PointerEvents), resizing in
   `layout.spec.ts`. All 62 e2e pass at desktop and iPad size (Chromium). Known: `organise.spec.ts` "drag notebooks
   on the rail" failed once with all tests in parallel (passes alone and on rerun; CI retries once).
+- In browser tests, `page.mouse.wheel` does not work in CI's webkit-ipad project (mobile WebKit); dispatch a
+  `WheelEvent` on the surface instead (see the zoom test in `ink.spec.ts`). The local iPad run uses Chromium and
+  does not catch this.
 - iPad-sized local test run: a Playwright config with the projects of `playwright.config.ts`, the webkit-ipad
   project using `devices['iPad Pro 11 landscape']` with `browserName: 'chromium'`, and `webServer.cwd` set to the
   repo. (WebKit itself does not run in the sandbox; CI runs it.)
