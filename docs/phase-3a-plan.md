@@ -231,3 +231,11 @@ Nothing else new. (Recorded in `docs/licences.md`.)
 - **The pen-width dots took the paper's ink shade**, so a black pen gave black dots on the dark toolbar when the
   paper was light (and light dots on a light toolbar with dark paper). The dots sit on the toolbar, so they now
   follow the app's mode; the colour swatches still show ink as it looks on the page.
+- **A straight line between two recent points on very fast strokes** (rare; gone when zoomed in). The owner's page
+  data showed the cause: iPad Safari sends about one pen position per screen frame, so on fast strokes the points
+  were 2–5 mm apart and were joined by straight lines. The drawing now goes through them on a smooth curve
+  (centripetal Catmull–Rom, `stroke/smooth.ts`): extra points every 0.25 mm where the gap is over 0.5 mm. Only the
+  drawing changes; the saved points stay as recorded, so old strokes get smoother too.
+- **The owner's stylus sends no real pressure** (every point 0.12), so all lines were drawn at about half the chosen
+  width. A pen stroke whose pressure never changes is now drawn with an even width, like a mouse stroke (also for
+  strokes already saved).

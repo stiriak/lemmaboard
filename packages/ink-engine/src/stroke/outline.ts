@@ -6,6 +6,7 @@
  */
 import type { StrokePoint } from '@lemmaboard/schema';
 import { getStroke, type StrokeOptions } from 'perfect-freehand';
+import { pressureVaries, smoothPoints } from './smooth.ts';
 
 export interface OutlineInput {
   points: readonly StrokePoint[];
@@ -24,10 +25,12 @@ export interface OutlineInput {
 const UNITS_PER_MM = 50;
 
 function options(stroke: OutlineInput, finished: boolean): StrokeOptions {
+  // A pen that sends the same pressure everywhere has no real pressure: even width.
+  const pressure = stroke.pressure && pressureVaries(stroke.points);
   return {
     size: stroke.width * UNITS_PER_MM,
     // How much pressure changes the width: 0 = not at all.
-    thinning: stroke.pressure ? 0.6 : 0,
+    thinning: pressure ? 0.6 : 0,
     // Softens the outline's corners a little.
     smoothing: 0.5,
     // Evening out a shaky hand makes the line lag behind the pen (and jump to the pen when it
@@ -42,7 +45,8 @@ function options(stroke: OutlineInput, finished: boolean): StrokeOptions {
 
 /** The outline as a list of [x, y] points in mm (a closed polygon). */
 export function strokeOutline(stroke: OutlineInput, finished = true): number[][] {
-  const scaled = stroke.points.map(([x, y, pressure]) => [
+  // Curves instead of straight joins where the recorded points are far apart (smooth.ts).
+  const scaled = smoothPoints(stroke.points).map(([x, y, pressure]) => [
     x * UNITS_PER_MM,
     y * UNITS_PER_MM,
     pressure,
