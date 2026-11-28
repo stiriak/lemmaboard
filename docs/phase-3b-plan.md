@@ -1,7 +1,6 @@
 # Phase 3b plan: tools for writing
 
-Status: **waiting for the owner's approval** (questions at the end). Written 2026-11-29, after Phase 3a was
-finished.
+Status: **approved 2026-11-29** (answers at the end). Written 2026-11-29, after Phase 3a was finished.
 
 Goal: everything you need to really work on a page, not just write on it: **erasers** (first, as you asked),
 pencil and highlighter, a **laser pointer**, the **lasso** to move and change what you wrote, **undo/redo for
@@ -173,3 +172,15 @@ vite-plugin-pwa (on the Phase 0 list) come with 3c.
    even. (b) Leave it for later.
 5. **The laser pointer:** red and fading after about a second, as described. OK, or do you want to choose its
    colour or have it stay until the pen is lifted?
+
+## Answers (2026-11-29)
+
+The owner accepted every recommendation:
+
+1. **Split:** yes. 3b = tools (this plan), 3c = palm rejection with debug overlay, offline-first saving, service
+   worker and sync.
+2. **Lasso:** selects strokes with most of their length inside the loop.
+3. **Colours:** the 8 palette colours plus own colours (`custom:#rrggbb`), with an automatic shade on paper where
+   they would be too faint. The standard colours stay the default.
+4. **Pencil:** yes, as a simple pencil look (lighter, fine grain, darker when pressed).
+5. **Laser:** red, fades after about a second, as described.

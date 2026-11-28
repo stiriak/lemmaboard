@@ -22,11 +22,11 @@ Last updated: 2026-11-29.
 
 - **Phase 3a is finished** (owner's OK 2026-11-29, CI green). Plan, answers and all fixes from the owner's two
   iPad tests: `docs/phase-3a-plan.md`; how the engine works: `docs/ink-engine.md`.
-- **Phase 3b plan written: `docs/phase-3b-plan.md`. Waiting for the owner's answers and approval. No code yet.**
-  Proposed: split into 3b (tools: erasers first, pencil, highlighter, laser pointer (owner's wish), lasso, full
+- **Phase 3b plan approved 2026-11-29** (`docs/phase-3b-plan.md`, all recommendations accepted). Building step 1
+  (erasers). Split into 3b (tools: erasers first, pencil, highlighter, laser pointer (owner's wish), lasso, full
   undo/redo with finger taps, GoodNotes-like pen organisation: colour/width slots edited in place, number of
   colours, own colours) and 3c (palm rejection + debug overlay, offline-first with Dexie, service worker, sync).
-  Questions: split?, lasso rule, own colours, pencil now?, laser details.
+  Answers: split yes; lasso = mostly inside; own colours yes; pencil yes; laser red, fades after ~1 s.
 
 ### Things to know about the owner's setup and tests
 
