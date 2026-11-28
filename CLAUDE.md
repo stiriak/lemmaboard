@@ -20,14 +20,18 @@ Last updated: 2026-11-28 (end of the session).
 
 ### Where we left off
 
-- **Phase 3a (ink basics) is built, plus the fixes from the owner's first iPad test. The owner has NOT retested yet**
-  (no time at the end of the session). Nothing is half-done; the working tree was clean.
-- Last code commit: `026d494` ("Resizable sections-and-pages panel"), already pushed; only this hand-over commit
-  was not pushed at the end of the session. Whether the owner has rebuilt Docker with these changes is unknown.
-- Waiting for: the owner's retest with **section 4 of `docs/phase-3a-testing.md`**, above all quick "=", "+", "x"
-  with the Apple Pencil (the straight-tail fix), then the OK on Phase 3a. After that comes the Phase 3b plan.
-- Open question the owner did not answer yet: Settings → Paper ("My paper, in every notebook") covers pattern,
-  size **and** colour; the owner asked for colour. Ask whether that is right or should be colour only.
+- **Owner's second test of 3a (2026-11-28):** smoother Pencil, paper colours and paper defaults work, all other
+  3a tests pass. Fixed and committed (notes at the end of `docs/phase-3a-plan.md`): ink disappearing at the edges
+  after zooming (canvas clip never removed; `af3b6fa`), pen-width dots invisible on the toolbar (`dfdc1a1`).
+- **Waiting for the owner's answers** (asked at the end of the session) before doing the rest of the report:
+  1. Rare straight line between two recent points on very fast strokes (goes away when zoomed in). Asked for the
+     page's JSON (`/api/v1/pages/<id>` in the browser) and whether the line is still there after a reload.
+  2. UI clean-up: theme switch into the menu, page title on the logo line, tags on the title line. Proposed:
+     paper button and panels button move to the pen toolbar; the save status must not make the toolbar wrap
+     (it resizes the drawing area).
+  3. Pen and Paper settings as floating dialogs instead of screens (Layout too?).
+  4. "Mix" of notebook paper and my paper: what exactly (e.g. pattern/size from notebook, colour mine)?
+  5. Eraser: stroke eraser now, or erasers (stroke + partial) as the first step of 3b? Erasers are 3b scope.
 
 ### Owner's first test of 3a (2026-11-28) and what was done
 
