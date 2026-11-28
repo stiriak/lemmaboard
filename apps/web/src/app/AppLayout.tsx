@@ -1,6 +1,7 @@
 import { Search } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Link, Outlet } from 'react-router';
+import { useWarnUnsaved } from '../features/ink/useWarnUnsaved.ts';
 import { useAdoptSharedLayout } from '../features/layout/useSharedLayout.ts';
 import { QuickSwitcher } from '../features/switcher/QuickSwitcher.tsx';
 import { SHORTCUTS, useShortcut } from '../shared/shortcuts.ts';
@@ -13,6 +14,7 @@ import { UserMenu } from './UserMenu.tsx';
 export function AppLayout() {
   // Take the layout saved by "Use on all my devices", if it is newer than this device's.
   useAdoptSharedLayout();
+  useWarnUnsaved();
   const [switcherOpen, setSwitcherOpen] = useState(false);
   useShortcut(
     SHORTCUTS.quickSwitcher,

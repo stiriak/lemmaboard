@@ -1,8 +1,8 @@
 /**
- * One page: its title (edit in place), its paper, and the sheet itself. Writing on the sheet
- * arrives in Phase 3; for now it shows the paper's shape.
+ * One page: its title (edit in place), tags, paper, and the drawing area (features/ink).
  */
 import {
+  DEFAULT_PEN,
   PAPER_PRESETS,
   PAPER_TEMPLATE_LABELS,
   type Page,
@@ -24,7 +24,10 @@ import { api } from '../../api/client.ts';
 import { Button } from '../../shared/Button.tsx';
 import { Message } from '../../shared/Message.tsx';
 import { SHORTCUTS } from '../../shared/shortcuts.ts';
+import { PageCanvas } from '../ink/PageCanvas.tsx';
+import { pageKey } from '../ink/pageInk.ts';
 import { useLayoutStore } from '../layout/layoutStore.ts';
+import { useUserSettings } from '../layout/useSharedLayout.ts';
 import { PageTags } from '../tags/PageTags.tsx';
 import { useMarkPageOpened, useUpdatePage } from '../tree/actions.ts';
 import { PagePaperDialog } from './PagePaperDialog.tsx';
@@ -32,13 +35,17 @@ import { PageTitle } from './PageTitle.tsx';
 import styles from './PageView.module.css';
 
 export function PageView({ page }: { page: PageSummary }) {
-  // The full page with its content (the drawing, from Phase 3 on). The sidebar data has the rest.
+  // The full page with its content (the drawing). The sidebar data has the rest.
   const content = useQuery({
-    queryKey: ['page', page.id],
+    queryKey: pageKey(page.id),
     queryFn: () => api<Page>(`/api/v1/pages/${page.id}`),
     // A page just created is already in memory (see useCreatePage); no need to ask at once.
     staleTime: 30 * 1000,
+    // Loaded when the page is opened, not again whenever the window gets focus: reloading
+    // would make every stroke new to the engine, which then draws the whole page again.
+    refetchOnWindowFocus: false,
   });
+  const pen = useUserSettings().data?.pen ?? DEFAULT_PEN;
   const markOpened = useMarkPageOpened();
   const location = useLocation();
   const [paperOpen, setPaperOpen] = useState(false);
@@ -70,9 +77,7 @@ export function PageView({ page }: { page: PageSummary }) {
 
       {content.error && <Message kind="error">{content.error.message}</Message>}
 
-      <div className={styles.desk}>
-        <Sheet size={page.size} />
-      </div>
+      <PageCanvas summary={page} page={content.data} pen={pen} />
 
       <PagePaperDialog open={paperOpen} onOpenChange={setPaperOpen} page={page} />
     </article>
@@ -89,24 +94,6 @@ export function paperDescription(size: PaperSize, templateLabel: string): string
   const isScreen = size.preset !== 'custom' && PAPER_PRESETS[size.preset].group === 'screen';
   const orientation = isScreen ? '' : size.width > size.height ? ' landscape' : ' portrait';
   return `${name}${orientation} · ${templateLabel}`;
-}
-
-/** The sheet of paper, drawn in its real proportions. */
-function Sheet({ size }: { size: PaperSize }) {
-  const note = <p className={styles.note}>Writing on pages arrives in Phase 3.</p>;
-  if (size.kind === 'infinite')
-    return <div className={`${styles.sheet} ${styles.infinite}`}>{note}</div>;
-  return (
-    <div
-      className={styles.sheet}
-      style={{
-        aspectRatio: `${size.width} / ${size.height}`,
-        width: `min(100%, ${size.width * 3}px)`,
-      }}
-    >
-      {note}
-    </div>
-  );
 }
 
 /** Hides or shows all panels (also Ctrl+\), for writing across the full width. */

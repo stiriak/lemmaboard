@@ -54,3 +54,15 @@ export function useThemeChoice(): ThemeChoice {
   // useSyncExternalStore connects React to data that lives outside React (here: localStorage).
   return useSyncExternalStore(subscribe, getThemeChoice);
 }
+
+function appliedTheme(): 'light' | 'dark' {
+  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+}
+
+/**
+ * For React components: the mode actually shown ("light" or "dark"), also when "system" is
+ * chosen and the device switches. Drawings use it to pick their colours.
+ */
+export function useAppliedTheme(): 'light' | 'dark' {
+  return useSyncExternalStore(subscribe, appliedTheme);
+}

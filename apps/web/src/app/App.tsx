@@ -1,5 +1,6 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Route, Routes } from 'react-router';
+import { queryClient } from '../api/queryClient.ts';
 import { ChangePasswordPage } from '../features/auth/ChangePasswordPage.tsx';
 import { LoginPage } from '../features/auth/LoginPage.tsx';
 import { RequireLogin } from '../features/auth/RequireLogin.tsx';
@@ -12,8 +13,6 @@ import { WorkspacePage } from '../features/workspace/WorkspacePage.tsx';
 import { ToastProvider } from '../shared/Toast.tsx';
 import { AppLayout } from './AppLayout.tsx';
 import { NotFoundPage } from './NotFoundPage.tsx';
-
-const queryClient = new QueryClient();
 
 /**
  * The whole app: which screen belongs to which address.

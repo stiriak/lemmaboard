@@ -1,0 +1,131 @@
+/**
+ * The drawing area of a page: hosts the ink engine (packages/ink-engine) and connects it to
+ * the app: the page's paper and ink, the pen, light/dark colours, and saving new strokes.
+ *
+ * The engine is not React; this component creates it once per page and passes it every change
+ * in a `useEffect` ("after drawing the screen, also tell the engine").
+ */
+import { InkEngine, type Pen } from '@lemmaboard/ink-engine';
+import {
+  compareSortKeys,
+  newId,
+  sortKeyBetween,
+  type Element,
+  type Page,
+  type PageSummary,
+  type Stroke,
+} from '@lemmaboard/schema';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { SHORTCUTS, useShortcut } from '../../shared/shortcuts.ts';
+import { useAppliedTheme } from '../../theme/theme.ts';
+import { readAppearance } from './appearance.ts';
+import styles from './PageCanvas.module.css';
+import { pageSaver, usePageSaveState, useShownElements } from './pageInk.ts';
+import { SaveStatus } from './SaveStatus.tsx';
+import { ZoomControls } from './ZoomControls.tsx';
+
+const ZOOM_STEP = 1.25;
+
+interface PageCanvasProps {
+  summary: PageSummary;
+  /** The page with its content, once loaded. */
+  page: Page | undefined;
+  pen: Pen;
+  fingerDraws?: boolean;
+  /** Called with each stroke drawn on this visit (for undo). */
+  onStrokeDrawn?(stroke: Stroke): void;
+  /** Extra tools shown before the zoom controls (the pen toolbar). */
+  tools?: React.ReactNode;
+}
+
+export function PageCanvas({
+  summary,
+  page,
+  pen,
+  fingerDraws = false,
+  onStrokeDrawn,
+  tools,
+}: PageCanvasProps) {
+  const surface = useRef<HTMLDivElement>(null);
+  const [engine, setEngine] = useState<InkEngine | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const theme = useAppliedTheme();
+  const saveState = usePageSaveState(summary.id);
+  const elements = useShownElements(page, saveState.unsaved);
+
+  // The engine calls back into React when a stroke is finished. It must see the newest
+  // values, without being created again on every change: keep them in a ref.
+  const latest = useRef({ elements, onStrokeDrawn, topZ: null as string | null });
+  latest.current.elements = elements;
+  latest.current.onStrokeDrawn = onStrokeDrawn;
+
+  const pageId = summary.id;
+  useEffect(() => {
+    const created = new InkEngine(surface.current!, {
+      onStrokeFinished: (draft) => {
+        const stroke: Stroke = { ...draft, type: 'stroke', id: newId(), z: nextZ(latest.current) };
+        latest.current.topZ = stroke.z;
+        pageSaver.add(pageId, { op: 'add', element: stroke });
+        latest.current.onStrokeDrawn?.(stroke);
+        return stroke;
+      },
+      onZoomChange: setZoom,
+    });
+    setEngine(created);
+    return () => {
+      created.destroy();
+      // Leaving the page: send its last strokes now instead of after the pause.
+      pageSaver.flush(pageId);
+    };
+  }, [pageId]);
+
+  // The size as text, so a reloaded tree (new objects, same size) does not reset the view.
+  const sizeKey = JSON.stringify(summary.size);
+  const size = useMemo(() => JSON.parse(sizeKey) as PageSummary['size'], [sizeKey]);
+  useEffect(() => engine?.setPage(size, summary.template), [engine, size, summary.template]);
+  useEffect(() => engine?.setElements(elements), [engine, elements]);
+  useEffect(() => engine?.setPen(pen), [engine, pen]);
+  useEffect(() => engine?.setFingerDraws(fingerDraws), [engine, fingerDraws]);
+  useEffect(() => engine?.setAppearance(readAppearance()), [engine, theme]);
+
+  const zoomIn = useCallback(() => engine?.zoomBy(ZOOM_STEP), [engine]);
+  const zoomOut = useCallback(() => engine?.zoomBy(1 / ZOOM_STEP), [engine]);
+  const resetView = useCallback(() => engine?.resetView(), [engine]);
+  useShortcut(SHORTCUTS.zoomIn, zoomIn);
+  useShortcut(SHORTCUTS.zoomInPlus, zoomIn);
+  useShortcut(SHORTCUTS.zoomOut, zoomOut);
+  useShortcut(SHORTCUTS.resetZoom, resetView);
+
+  return (
+    <div className={styles.area}>
+      <div className={styles.toolbar} role="toolbar" aria-label="Pen and view">
+        {tools}
+        <span className={styles.spacer} />
+        <SaveStatus state={saveState} />
+        <ZoomControls
+          zoom={zoom}
+          infinite={size.kind === 'infinite'}
+          onZoomIn={zoomIn}
+          onZoomOut={zoomOut}
+          onReset={resetView}
+        />
+      </div>
+      <div
+        ref={surface}
+        className={styles.surface}
+        data-testid="page-surface"
+        aria-label="Page: write or draw here"
+        role="application"
+      />
+    </div>
+  );
+}
+
+/** A sort key above every element on the page, so a new stroke lies on top. */
+function nextZ({ elements, topZ }: { elements: readonly Element[]; topZ: string | null }): string {
+  let top = topZ;
+  for (const element of elements) {
+    if (top === null || compareSortKeys(element.z, top) > 0) top = element.z;
+  }
+  return sortKeyBetween(top, null);
+}

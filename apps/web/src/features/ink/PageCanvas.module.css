@@ -1,0 +1,54 @@
+/* The page's drawing area: a toolbar, then the surface filling the rest of the space. */
+.area {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+/* The engine draws on canvases inside; the desk colour shows around a fixed-size page. */
+.surface {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--color-bg);
+  cursor: crosshair;
+}
+
+.zoomLevel {
+  min-width: 4.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.statusProblem {
+  color: var(--color-danger);
+  font-weight: 600;
+}

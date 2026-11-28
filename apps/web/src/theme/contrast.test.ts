@@ -67,6 +67,12 @@ const PAIRS: [string, string, number][] = [
     const name = paletteCssName(colour);
     return [`on-palette-${name}`, `palette-${name}`, 4.5];
   }),
+  // Pen ink on the paper (graphics: 3:1).
+  ...PALETTE_COLOURS.map((colour): [string, string, number] => [
+    `ink-${paletteCssName(colour)}`,
+    'paper',
+    3,
+  ]),
 ];
 
 describe.each([

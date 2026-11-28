@@ -35,7 +35,11 @@ export function listenToInput(element: HTMLElement, handlers: DomInputHandlers):
 
   const onDown = (event: PointerEvent) => {
     // Keep receiving this pointer's events even when it leaves the drawing area.
-    element.setPointerCapture(event.pointerId);
+    try {
+      element.setPointerCapture(event.pointerId);
+    } catch {
+      // Not possible for some pointers (e.g. simulated ones in tests); drawing still works.
+    }
     event.preventDefault();
     handlers.down(toSample(event));
   };

@@ -267,6 +267,9 @@ importers:
       '@dnd-kit/utilities':
         specifier: ^3.2.2
         version: 3.2.2(react@19.3.1)
+      '@lemmaboard/ink-engine':
+        specifier: workspace:*
+        version: link:../../packages/ink-engine
       '@lemmaboard/schema':
         specifier: workspace:*
         version: link:../../packages/schema

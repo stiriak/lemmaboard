@@ -27,7 +27,14 @@ Last updated: 2026-11-28.
     (geometry + templates), `stroke/` (points, outline), `input/input-router.ts`. Browser parts (tested from step 3
     on): `input/dom-input.ts`, `render/renderer.ts` (3 canvas layers), `engine.ts` (`InkEngine`). The Dockerfile
     copies its package.json for the install step; the server image does not need it.
-  - Next: step 3, web (`apps/web/src/features/ink/`: InkSurface, appearance from tokens, zoom/pan, dark mode).
+  - Step 3 done: `apps/web/src/features/ink/`: `PageCanvas.tsx` (hosts the engine; replaces the old placeholder
+    sheet in PageView), `page-saver.ts` (tested: batching, retries, ordering after tree changes) and `pageInk.ts`
+    (the app's saver, shown = saved content + unsaved changes), `appearance.ts` (colours from tokens),
+    `SaveStatus`, `ZoomControls`, `useWarnUnsaved` (in AppLayout). Tokens `--color-paper*`, `--color-ink-*` (3:1
+    on paper, tested). Query client now in `src/api/queryClient.ts`. Browser tests: `tests/e2e/ink.spec.ts`
+    (simulated pen/finger via dispatched PointerEvents).
+  - Next: step 4: PenToolbar (colours, widths, Draw with finger), undo/redo (Ctrl+Z, Ctrl+Shift+Z), Settings → Pen,
+    Scribble tip, `docs/phase-3a-testing.md`, `docs/ink-engine.md`, README.
 - **Phase 2 is finished** (owner tested it, 2026-11-28). Plan and decisions: `docs/phase-2-plan.md`.
   Earlier: `docs/phase-1-plan.md` and `docs/phase-0-plan.md` (section 1, "Decisions").
 - **No release yet:** the owner does not want `v0.1.0` (or any release) until Lemmaboard works as a note-taking app.

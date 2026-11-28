@@ -50,6 +50,27 @@
   --color-palette-black: #1b2430;
   --color-on-palette-black: #ffffff;
 
+  /*
+   * Pages (feature 6 and 15): the paper, its pattern, and pen ink. Ink names match the palette
+   * names in packages/schema/src/palette.ts. Every ink colour has at least 3:1 contrast on the
+   * paper (WCAG's rule for graphics), so on white paper the light Okabe–Ito colours are a
+   * little darker (sky blue, yellow, orange, purple). Stored colours never change; only these.
+   */
+  --color-paper: #ffffff;
+  --color-paper-border: #cbd3dc;
+  --color-paper-line: #b9c6d3;
+  --color-paper-line-fine: #dde5ec;
+  --color-paper-line-strong: #8fa1b3;
+  --color-paper-margin: #e8a3a3;
+  --color-ink-black: #1b2430;
+  --color-ink-blue: #0072b2;
+  --color-ink-sky-blue: #4897c4;
+  --color-ink-bluish-green: #009e73;
+  --color-ink-yellow: #9a922a;
+  --color-ink-orange: #bf8400;
+  --color-ink-vermillion: #d55e00;
+  --color-ink-reddish-purple: #c675a2;
+
   --shadow-card: 0 1px 3px rgb(27 36 48 / 12%);
   --color-overlay: rgb(27 36 48 / 40%); /* behind dialogs */
   color-scheme: light;
@@ -87,6 +108,22 @@
   --color-on-palette-reddish-purple: #0b1218;
   --color-palette-black: #eef2f6;
   --color-on-palette-black: #0b1218;
+
+  /* Dark paper with dimmed lines; black ink shows light, the other colours as in Okabe–Ito. */
+  --color-paper: #151b22;
+  --color-paper-border: #2e3a48;
+  --color-paper-line: #3a4757;
+  --color-paper-line-fine: #252f3b;
+  --color-paper-line-strong: #55667b;
+  --color-paper-margin: #7d4343;
+  --color-ink-black: #eef2f6;
+  --color-ink-blue: #0083cd;
+  --color-ink-sky-blue: #56b4e9;
+  --color-ink-bluish-green: #009e73;
+  --color-ink-yellow: #f0e442;
+  --color-ink-orange: #e69f00;
+  --color-ink-vermillion: #d55e00;
+  --color-ink-reddish-purple: #cc79a7;
 
   --shadow-card: 0 1px 3px rgb(0 0 0 / 50%);
   --color-overlay: rgb(0 0 0 / 60%);

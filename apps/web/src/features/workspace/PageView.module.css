@@ -4,7 +4,7 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden; /* the drawing area scrolls and zooms by itself */
 }
 
 .header {
@@ -43,35 +43,6 @@
 .title::placeholder {
   color: var(--color-text-muted);
   font-style: italic;
-}
-
-.desk {
-  display: flex;
-  flex: 1;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 1.5rem;
-}
-
-.sheet {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
-}
-
-.infinite {
-  width: 100%;
-  min-height: 24rem;
-  border-style: dashed;
-}
-
-.note {
-  padding: 1rem;
-  color: var(--color-text-muted);
-  text-align: center;
 }
 
 /* The tags take their own line under the title. */

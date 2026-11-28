@@ -177,8 +177,7 @@ export class InkEngine {
 
   /** Fixed pages: fit the width, scrolled to the top. Infinite pages: back to the start at 100 %. */
   resetView(): void {
-    this.camera = this.page ? fitWidth(this.page.width, this.viewport) : startOfInfinitePage();
-    this.moveCamera(this.camera);
+    this.moveCamera(this.page ? fitWidth(this.page.width, this.viewport) : startOfInfinitePage());
   }
 
   // ── Input ────────────────────────────────────────────────────────────────
