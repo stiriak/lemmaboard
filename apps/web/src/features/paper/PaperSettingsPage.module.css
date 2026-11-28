@@ -3,46 +3,46 @@
   color: var(--color-text-muted);
 }
 
-.fieldset {
-  display: grid;
-  gap: 0.5rem;
-  max-width: 40rem;
+/* Pattern / size / colour, each "from the notebook" or "mine". */
+.sources {
   margin: 0 0 1.5rem;
-  padding: 0;
-  border: 0;
+  border-collapse: collapse;
 }
 
-.legend {
-  margin-bottom: 0.25rem;
-  padding: 0;
+.sources th,
+.sources td {
+  padding: 0.25rem 0.75rem;
+  text-align: center;
+}
+
+.sources thead th {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
-.choice {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  min-height: 2.75rem;
-  padding: 0.5rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
+.sources thead th:first-child,
+.sources tbody th {
+  padding-left: 0;
+  text-align: left;
+}
+
+.sources tbody tr {
+  border-top: 1px solid var(--color-border);
+}
+
+/* Big enough to tap with a finger (44 px row). */
+.radio {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.75rem 0;
+  accent-color: var(--color-accent);
   cursor: pointer;
 }
 
-.choice input {
-  width: 1.25rem;
-  height: 1.25rem;
-  margin-top: 0.125rem;
-  accent-color: var(--color-accent);
-}
-
-.choice > span {
-  display: grid;
-  gap: 0.125rem;
-}
-
-.note {
-  color: var(--color-text-muted);
+.heading {
+  margin: 0 0 0.75rem;
+  font-size: 1.125rem;
 }
 
 .paper {

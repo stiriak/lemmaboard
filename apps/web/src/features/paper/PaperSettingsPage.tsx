@@ -1,17 +1,21 @@
 /**
- * Settings → Paper: where new pages get their paper (pattern, size, colour) from.
- *   - "Each notebook's paper": every notebook has its own default ("Paper for new pages…" in
- *     the notebook's menu).
- *   - "My paper": the same paper for new pages everywhere, chosen here.
- * Either way, every page can have its own paper (the paper button above a page). Saved with
- * the user, so it is the same on all devices; changes are saved at once.
+ * Settings → Paper: where new pages get their paper from, part by part (pattern, size, colour):
+ *   - "Notebook's": every notebook has its own default ("Paper for new pages…" in the
+ *     notebook's menu).
+ *   - "Mine": the same everywhere, chosen here.
+ * For example pattern and size from the notebook, but always my colour. Either way, every page
+ * can have its own paper (the paper button above a page). Saved with the user, so it is the same
+ * on all devices; changes are saved at once.
  */
 import {
   DEFAULT_PAPER_COLOUR,
   DEFAULT_PAPER_SIZE,
   DEFAULT_PAPER_TEMPLATE,
+  PAPER_PARTS,
   type NewPagePaper,
   type Paper,
+  type PaperPart,
+  type PaperSource,
   type UserSettings,
 } from '@lemmaboard/schema';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -29,60 +33,110 @@ const STANDARD_PAPER: Paper = {
   colour: DEFAULT_PAPER_COLOUR,
 };
 
-export function PaperSettingsPage() {
-  const current: NewPagePaper = useUserSettings().data?.newPagePaper ?? {
-    from: 'notebook',
-    paper: STANDARD_PAPER,
-  };
-  const save = useSaveNewPagePaper();
-  const name = useId();
-  const change = (changes: Partial<NewPagePaper>) => save.mutate({ ...current, ...changes });
+const ALL_FROM_NOTEBOOK: NewPagePaper['from'] = {
+  template: 'notebook',
+  size: 'notebook',
+  colour: 'notebook',
+};
 
+const PART_LABELS: Readonly<Record<PaperPart, string>> = {
+  template: 'Pattern',
+  size: 'Size',
+  colour: 'Colour',
+};
+
+export function PaperSettingsPage() {
   return (
     <div className={screen.screen}>
       <h1>Paper</h1>
+      <PaperSettings />
+    </div>
+  );
+}
+
+/** The settings themselves, without a heading. */
+export function PaperSettings() {
+  const current: NewPagePaper = useUserSettings().data?.newPagePaper ?? {
+    from: ALL_FROM_NOTEBOOK,
+    paper: STANDARD_PAPER,
+  };
+  const save = useSaveNewPagePaper();
+  const change = (changes: Partial<NewPagePaper>) => save.mutate({ ...current, ...changes });
+  const anyMine = PAPER_PARTS.some((part) => current.from[part] === 'mine');
+  const mineParts = {
+    template: current.from.template === 'mine',
+    size: current.from.size === 'mine',
+    colour: current.from.colour === 'mine',
+  };
+
+  return (
+    <>
       <p className={styles.intro}>
-        Where new pages get their paper from. Every page can still have its own paper: use the paper
-        button above a page.
+        Where new pages get their paper from: each notebook’s own paper (“Paper for new pages…” in
+        the notebook’s menu) or yours, the same in every notebook. Every page can still have its own
+        paper: use the paper button above a page.
       </p>
       {save.error && <Message kind="error">Not saved: {save.error.message}</Message>}
 
-      <fieldset className={styles.fieldset}>
-        <legend className={styles.legend}>New pages use</legend>
-        <label className={styles.choice}>
-          <input
-            type="radio"
-            name={name}
-            checked={current.from === 'notebook'}
-            onChange={() => change({ from: 'notebook' })}
-          />
-          <span>
-            <strong>Each notebook’s paper</strong>
-            <span className={styles.note}>
-              Set it per notebook with “Paper for new pages…” in the notebook’s menu.
-            </span>
-          </span>
-        </label>
-        <label className={styles.choice}>
-          <input
-            type="radio"
-            name={name}
-            checked={current.from === 'mine'}
-            onChange={() => change({ from: 'mine' })}
-          />
-          <span>
-            <strong>My paper, in every notebook</strong>
-            <span className={styles.note}>The paper chosen below.</span>
-          </span>
-        </label>
-      </fieldset>
+      <table className={styles.sources}>
+        <caption className="visually-hidden">New pages take each part from</caption>
+        <thead>
+          <tr>
+            <th scope="col">New pages take</th>
+            <th scope="col">From the notebook</th>
+            <th scope="col">Mine</th>
+          </tr>
+        </thead>
+        <tbody>
+          {PAPER_PARTS.map((part) => (
+            <SourceRow
+              key={part}
+              part={part}
+              value={current.from[part]}
+              onChange={(source) => change({ from: { ...current.from, [part]: source } })}
+            />
+          ))}
+        </tbody>
+      </table>
 
-      {current.from === 'mine' && (
+      {anyMine && (
         <section className={styles.paper} aria-label="My paper">
-          <PaperPicker paper={current.paper} onChange={(paper) => change({ paper })} />
+          <h2 className={styles.heading}>My paper</h2>
+          <PaperPicker
+            paper={current.paper}
+            parts={mineParts}
+            onChange={(paper) => change({ paper })}
+          />
         </section>
       )}
-    </div>
+    </>
+  );
+}
+
+/** One part (pattern, size or colour): from the notebook or mine. */
+function SourceRow(props: {
+  part: PaperPart;
+  value: PaperSource;
+  onChange(source: PaperSource): void;
+}) {
+  const name = useId();
+  const label = PART_LABELS[props.part];
+  return (
+    <tr>
+      <th scope="row">{label}</th>
+      {(['notebook', 'mine'] as const).map((source) => (
+        <td key={source}>
+          <input
+            type="radio"
+            name={name}
+            className={styles.radio}
+            checked={props.value === source}
+            aria-label={`${label}: ${source === 'notebook' ? 'from the notebook' : 'mine'}`}
+            onChange={() => props.onChange(source)}
+          />
+        </td>
+      ))}
+    </tr>
   );
 }
 

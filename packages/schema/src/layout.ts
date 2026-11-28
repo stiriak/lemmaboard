@@ -5,7 +5,7 @@
  * newer than its own last change.
  */
 import { z } from 'zod';
-import { newPagePaperSchema } from './paper.ts';
+import { newPagePaperSchema, upgradeNewPagePaper } from './paper.ts';
 import { penSettingsSchema } from './pen.ts';
 
 export const layoutSettingsSchema = z.object({
@@ -40,12 +40,20 @@ export const userSettingsSchema = z
     sharedLayout: sharedLayoutSchema.optional(),
     /** The default pen (Settings → Pen); every page opens with it. */
     pen: penSettingsSchema.optional(),
-    /** Where new pages get their paper (Settings → Paper). Missing: from the notebook. */
+    /** Where new pages get their paper (Settings → Paper). Missing: all from the notebook. */
     newPagePaper: newPagePaperSchema.optional(),
   })
   .loose();
 
 export type UserSettings = z.infer<typeof userSettingsSchema>;
+
+/** Brings stored settings up to date before they are checked with `userSettingsSchema`. */
+export function upgradeUserSettings(stored: unknown): unknown {
+  if (typeof stored !== 'object' || stored === null) return stored;
+  const settings = stored as { newPagePaper?: unknown };
+  if (settings.newPagePaper === undefined) return stored;
+  return { ...settings, newPagePaper: upgradeNewPagePaper(settings.newPagePaper) };
+}
 
 /** The writing hand decides the default side: the panels go where the hand does not rest. */
 export function defaultSide(handedness: LayoutSettings['handedness']): LayoutSettings['side'] {

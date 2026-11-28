@@ -335,7 +335,7 @@ test('a page fitted to the width stays fitted when the window changes size', asy
   expect(fitted).not.toBe(before);
 });
 
-test('paper colour: dark paper in light mode shows light ink; Settings → Paper gives new pages my paper', async ({
+test('paper colour: dark paper in light mode shows light ink; Settings → Paper gives new pages my pattern', async ({
   page,
 }) => {
   const pageId = await newNotebook(page, 'Paper colour');
@@ -379,29 +379,35 @@ test('paper colour: dark paper in light mode shows light ink; Settings → Paper
   await page.getByRole('button', { name: 'New page' }).first().click();
   await expect(page.getByRole('button', { name: /A4 portrait · Lined/ })).toBeVisible();
 
-  // ...until Settings → Paper says "my paper" (blank A4, as the standard paper, so that tests
+  // ...until Settings → Paper says "my pattern" (blank, as the standard paper, so that tests
   // running at the same time are not affected).
   const standard = {
     template: 'blank',
     size: { kind: 'fixed', preset: 'a4', width: 210, height: 297 },
     colour: 'auto',
   };
+  const all = (from: string) => ({ template: from, size: from, colour: from });
   await page.request.put('/api/v1/settings/new-page-paper', {
-    data: { from: 'notebook', paper: standard },
+    data: { from: all('notebook'), paper: standard },
   });
   const notebookUrl = page.url();
   await page.goto('/settings/paper');
-  await page.getByText('My paper, in every notebook').click();
+  await page.getByRole('radio', { name: 'Pattern: mine' }).click();
   await expect(page.getByRole('region', { name: 'My paper' })).toBeVisible();
   await expect
     .poll(async () => (await (await page.request.get('/api/v1/settings')).json()).newPagePaper)
-    .toEqual({ from: 'mine', paper: standard });
+    .toEqual({ from: { ...all('notebook'), template: 'mine' }, paper: standard });
+  // Only my part is shown: the pattern, not size or colour.
+  const mine = page.getByRole('region', { name: 'My paper' });
+  await expect(mine.getByLabel('Paper', { exact: true })).toBeVisible();
+  await expect(mine.getByLabel('Size')).toHaveCount(0);
   await page.goto(notebookUrl);
   await page.getByRole('button', { name: 'New page' }).first().click();
+  // Blank pattern (mine), size from the notebook (A4 portrait).
   await expect(page.getByRole('button', { name: /^A4 portrait · Blank$/ })).toBeVisible();
 
   await page.request.put('/api/v1/settings/new-page-paper', {
-    data: { from: 'notebook', paper: standard },
+    data: { from: all('notebook'), paper: standard },
   });
   await page.getByRole('radio', { name: 'System' }).click();
 });

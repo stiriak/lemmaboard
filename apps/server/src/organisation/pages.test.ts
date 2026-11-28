@@ -4,10 +4,11 @@ import {
   presetSize,
   type Page,
   type PageSummary,
+  type UserSettings,
 } from '@lemmaboard/schema';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { pages } from '../db/schema/index.ts';
+import { pages, users } from '../db/schema/index.ts';
 import { apiAs, createNotebookWithPage, type Api } from '../testing/organisation-helpers.ts';
 import { createTestApp } from '../testing/test-app.ts';
 
@@ -84,24 +85,52 @@ describe('pages', () => {
     expect(changed.paperColour).toBe('green');
   });
 
-  it('use the user’s own paper when Settings → Paper says so', async () => {
+  it('use the user’s own paper when Settings → Paper says so, part by part', async () => {
     const notebook = await api.createNotebook({ defaultTemplate: 'lined' });
     const section = await api.createSection(notebook.id);
     const paper = { template: 'grid', size: presetSize('a5', 'portrait'), colour: 'blue' };
-    await api.expectStatus(200, 'PUT', '/api/v1/settings/new-page-paper', { from: 'mine', paper });
+    const all = (from: string) => ({ template: from, size: from, colour: from });
+    await api.expectStatus(200, 'PUT', '/api/v1/settings/new-page-paper', {
+      from: all('mine'),
+      paper,
+    });
     expect(await api.createPage(section.id)).toMatchObject({
       template: 'grid',
       size: paper.size,
       paperColour: 'blue',
     });
+    // Pattern and size from the notebook, colour mine.
     await api.expectStatus(200, 'PUT', '/api/v1/settings/new-page-paper', {
-      from: 'notebook',
+      from: { ...all('notebook'), colour: 'mine' },
+      paper,
+    });
+    expect(await api.createPage(section.id)).toMatchObject({
+      template: 'lined',
+      size: presetSize('a4', 'portrait'),
+      paperColour: 'blue',
+    });
+    await api.expectStatus(200, 'PUT', '/api/v1/settings/new-page-paper', {
+      from: all('notebook'),
       paper,
     });
     expect(await api.createPage(section.id)).toMatchObject({
       template: 'lined',
       paperColour: 'auto',
     });
+  });
+
+  it('understand the old Settings → Paper choice (one for all parts)', async () => {
+    const notebook = await api.createNotebook({ defaultTemplate: 'lined' });
+    const section = await api.createSection(notebook.id);
+    const paper = { template: 'dotted', size: { kind: 'infinite' }, colour: 'pink' };
+    // As stored before 2026-11-28 (only one test user, so no WHERE needed).
+    await t.db.update(users).set({ settings: { newPagePaper: { from: 'mine', paper } } });
+    expect(await api.createPage(section.id)).toMatchObject({
+      template: 'dotted',
+      paperColour: 'pink',
+    });
+    const settings = await api.expectStatus<UserSettings>(200, 'GET', '/api/v1/settings');
+    expect(settings.newPagePaper?.from).toEqual({ template: 'mine', size: 'mine', colour: 'mine' });
   });
 
   it('may have an empty title', async () => {

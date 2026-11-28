@@ -138,15 +138,40 @@ export const paperSchema = z.object({
 });
 export type Paper = z.infer<typeof paperSchema>;
 
+/** The three parts of a paper, each of which new pages can take from the notebook or the user. */
+export const PAPER_PARTS = ['template', 'size', 'colour'] as const;
+export type PaperPart = (typeof PAPER_PARTS)[number];
+// `(typeof X)[number]` = the type of any element of the list: 'template' | 'size' | 'colour'.
+
+export const paperSourceSchema = z.enum(['notebook', 'mine']);
+export type PaperSource = z.infer<typeof paperSourceSchema>;
+
 /**
- * Where new pages get their paper (Settings → Paper): from the notebook they are in (each
- * notebook has its own default), or always the user's own paper.
+ * Where new pages get their paper (Settings → Paper), part by part: from the notebook they are
+ * in (each notebook has its own default) or from the user's own paper. For example: pattern and
+ * size from the notebook, colour always mine (owner's wish, 2026-11-28).
  */
 export const newPagePaperSchema = z.object({
-  from: z.enum(['notebook', 'mine']),
+  from: z.object({
+    template: paperSourceSchema,
+    size: paperSourceSchema,
+    colour: paperSourceSchema,
+  }),
   paper: paperSchema,
 });
 export type NewPagePaper = z.infer<typeof newPagePaperSchema>;
+
+/**
+ * Brings a stored "new page paper" setting up to date. Until 2026-11-28 `from` was one choice
+ * for all parts ('notebook' or 'mine'); it is now one per part. Anything else is returned as it
+ * is (the schema then decides).
+ */
+export function upgradeNewPagePaper(stored: unknown): unknown {
+  if (typeof stored !== 'object' || stored === null) return stored;
+  const { from } = stored as { from?: unknown };
+  if (from !== 'notebook' && from !== 'mine') return stored;
+  return { ...stored, from: { template: from, size: from, colour: from } };
+}
 
 /** The paper a new page gets when nothing else is chosen (used by browser and server alike). */
 export function paperForNewPage(
@@ -157,10 +182,10 @@ export function paperForNewPage(
   },
   newPagePaper: NewPagePaper | undefined,
 ): Paper {
-  if (newPagePaper?.from === 'mine') return newPagePaper.paper;
+  const mine = (part: PaperPart) => newPagePaper?.from[part] === 'mine';
   return {
-    template: notebook.defaultTemplate,
-    size: notebook.defaultSize,
-    colour: notebook.defaultPaperColour,
+    template: mine('template') ? newPagePaper!.paper.template : notebook.defaultTemplate,
+    size: mine('size') ? newPagePaper!.paper.size : notebook.defaultSize,
+    colour: mine('colour') ? newPagePaper!.paper.colour : notebook.defaultPaperColour,
   };
 }

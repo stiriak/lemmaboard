@@ -239,3 +239,7 @@ Nothing else new. (Recorded in `docs/licences.md`.)
 - **The owner's stylus sends no real pressure** (every point 0.12), so all lines were drawn at about half the chosen
   width. A pen stroke whose pressure never changes is now drawn with an even width, like a mouse stroke (also for
   strokes already saved).
+- **Paper for new pages, part by part** (owner's wish: "a mix between the two"): Settings → Paper now has a row
+  each for pattern, size and colour, each "from the notebook" or "mine". The setting's `from` is now one choice per
+  part; the old form (`from: 'mine'` or `'notebook'`) is upgraded when it is read (`upgradeUserSettings()` in
+  `packages/schema`, used by the server), so nothing stored is lost.

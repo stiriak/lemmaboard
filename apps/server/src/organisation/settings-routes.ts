@@ -3,7 +3,7 @@
  *   GET /api/v1/settings                 all of them
  *   PUT /api/v1/settings/shared-layout   "Use on all my devices": saves this device's layout
  *   PUT /api/v1/settings/pen             the default pen (Settings → Pen)
- *   PUT /api/v1/settings/new-page-paper  where new pages get their paper (Settings → Paper)
+ *   PUT /api/v1/settings/new-page-paper  where new pages get their paper, part by part
  *
  * Settings that only concern one device (the layout, the theme) are kept in the browser;
  * see packages/schema/src/layout.ts for how the shared layout reaches other devices.
@@ -13,6 +13,7 @@ import {
   newPagePaperSchema,
   penSettingsSchema,
   sharedLayoutSchema,
+  upgradeUserSettings,
   userSettingsSchema,
 } from '@lemmaboard/schema';
 import { eq } from 'drizzle-orm';
@@ -28,8 +29,9 @@ export async function readSettings(db: Db, userId: string) {
     .select({ settings: users.settings })
     .from(users)
     .where(eq(users.id, userId));
-  // Anything stored that no longer fits the schema is dropped rather than breaking the app.
-  const parsed = userSettingsSchema.safeParse(row?.settings ?? {});
+  // Older stored forms are brought up to date first. Anything that still does not fit the
+  // schema is dropped rather than breaking the app.
+  const parsed = userSettingsSchema.safeParse(upgradeUserSettings(row?.settings ?? {}));
   return parsed.success ? parsed.data : {};
 }
 

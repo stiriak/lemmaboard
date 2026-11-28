@@ -14,6 +14,7 @@ import {
   type Orientation,
   type Paper,
   type PaperColour,
+  type PaperPart,
   type PaperPreset,
   type PaperSize,
   type PaperTemplate,
@@ -27,7 +28,15 @@ import styles from './PaperPicker.module.css';
 interface PaperPickerProps {
   paper: Paper;
   onChange(paper: Paper): void;
+  /** Which parts to show (Settings → Paper shows only the parts that are "mine"). Default: all. */
+  parts?: Readonly<Record<PaperPart, boolean>>;
 }
+
+const ALL_PARTS: Readonly<Record<PaperPart, boolean>> = {
+  template: true,
+  size: true,
+  colour: true,
+};
 
 const PRESETS = Object.entries(PAPER_PRESETS) as [
   PaperPreset,
@@ -43,10 +52,9 @@ function orientationOf(size: PaperSize): Orientation {
   return size.kind === 'fixed' && size.width > size.height ? 'landscape' : 'portrait';
 }
 
-export function PaperPicker({ paper, onChange: changePaper }: PaperPickerProps) {
+export function PaperPicker({ paper, onChange: changePaper, parts = ALL_PARTS }: PaperPickerProps) {
   const { template, size } = paper;
   const orientation = orientationOf(size);
-  const orientationName = useId();
   const onChange = (changes: Partial<Paper>) => changePaper({ ...paper, ...changes });
 
   function chooseSize(choice: string) {
@@ -70,22 +78,65 @@ export function PaperPicker({ paper, onChange: changePaper }: PaperPickerProps) 
 
   return (
     <div className={styles.picker}>
-      <SelectField
-        label="Paper"
-        value={template}
-        onChange={(event) => onChange({ template: event.target.value as PaperTemplate })}
-      >
-        {PAPER_TEMPLATES.map((name) => (
-          <option key={name} value={name}>
-            {PAPER_TEMPLATE_LABELS[name]}
-          </option>
-        ))}
-      </SelectField>
+      {parts.template && (
+        <SelectField
+          label="Paper"
+          value={template}
+          onChange={(event) => onChange({ template: event.target.value as PaperTemplate })}
+        >
+          {PAPER_TEMPLATES.map((name) => (
+            <option key={name} value={name}>
+              {PAPER_TEMPLATE_LABELS[name]}
+            </option>
+          ))}
+        </SelectField>
+      )}
 
+      {parts.size && (
+        <SizeChoice
+          size={size}
+          orientation={orientation}
+          onSize={chooseSize}
+          onOrientation={chooseOrientation}
+        />
+      )}
+
+      {parts.colour && (
+        <PaperColourChoice value={paper.colour} onChange={(colour) => onChange({ colour })} />
+      )}
+
+      {parts.size && size.kind === 'fixed' && size.preset === 'custom' && (
+        <CustomSize
+          width={size.width}
+          height={size.height}
+          onChange={(width, height) =>
+            onChange({ template, size: { kind: 'fixed', preset: 'custom', width, height } })
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+/** The size list, and portrait or landscape for sizes with edges. */
+function SizeChoice({
+  size,
+  orientation,
+  onSize,
+  onOrientation,
+}: {
+  size: PaperSize;
+  orientation: Orientation;
+  onSize(choice: string): void;
+  onOrientation(orientation: Orientation): void;
+}) {
+  const orientationName = useId();
+  return (
+    <>
       <SelectField
         label="Size"
         value={sizeChoice(size)}
-        onChange={(event) => chooseSize(event.target.value)}
+        onChange={(event) => onSize(event.target.value)}
       >
         <optgroup label="Paper">
           {PRESETS.filter(([, preset]) => preset.group === 'paper').map(([name, preset]) => (
@@ -116,26 +167,14 @@ export function PaperPicker({ paper, onChange: changePaper }: PaperPickerProps) 
                 type="radio"
                 name={orientationName}
                 checked={orientation === value}
-                onChange={() => chooseOrientation(value)}
+                onChange={() => onOrientation(value)}
               />
               {value === 'portrait' ? 'Portrait' : 'Landscape'}
             </label>
           ))}
         </fieldset>
       )}
-
-      <PaperColourChoice value={paper.colour} onChange={(colour) => onChange({ colour })} />
-
-      {size.kind === 'fixed' && size.preset === 'custom' && (
-        <CustomSize
-          width={size.width}
-          height={size.height}
-          onChange={(width, height) =>
-            onChange({ template, size: { kind: 'fixed', preset: 'custom', width, height } })
-          }
-        />
-      )}
-    </div>
+    </>
   );
 }
 
