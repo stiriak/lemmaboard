@@ -1,6 +1,7 @@
 /**
- * Settings → Pen: the default pen colour and width. Every page opens with this pen. Saved with
- * the user, so it is the same on all devices. Changes are saved at once.
+ * Settings → Pen: the default pen colour and width, saved with the user (the same on all
+ * devices). Choosing it here also makes it the pen in use on this device; on another device it
+ * is the pen until something else is chosen in the toolbar. Changes are saved at once.
  */
 import {
   DEFAULT_PEN,
@@ -19,6 +20,7 @@ import { Message } from '../../shared/Message.tsx';
 import screen from '../../shared/Screen.module.css';
 import { TextField } from '../../shared/TextField.tsx';
 import { SETTINGS_KEY, useUserSettings } from '../layout/useSharedLayout.ts';
+import { useInkDeviceStore } from './inkDeviceStore.ts';
 import styles from './PenSettingsPage.module.css';
 
 export function PenSettingsPage() {
@@ -42,8 +44,8 @@ export function PenSettingsPage() {
     <div className={screen.screen}>
       <h1>Pen</h1>
       <p className={styles.intro}>
-        Every page opens with this pen, on all your devices. The toolbar above a page changes the
-        pen until you leave the page.
+        Your usual pen, on all your devices. Choosing it here also takes it into use on this device.
+        A colour or width chosen in the toolbar above a page stays until you change it again.
       </p>
       {save.error && <Message kind="error">Not saved: {save.error.message}</Message>}
 
@@ -102,6 +104,7 @@ function useSavePen() {
     // Show the new choice at once; the server's answer confirms it.
     onMutate: (pen) => {
       queryClient.setQueryData<UserSettings>(SETTINGS_KEY, (old) => ({ ...old, pen }));
+      useInkDeviceStore.getState().change({ pen });
     },
     onError: () => void queryClient.invalidateQueries({ queryKey: SETTINGS_KEY }),
   });

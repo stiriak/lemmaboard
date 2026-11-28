@@ -26,7 +26,8 @@ rejection, erasers, selecting ink and offline saving come in Phase 3b. The full 
   scrolls, two fingers zoom; on a touch screen, "Draw with finger" lets a finger write instead. With the mouse,
   the wheel scrolls, Ctrl+wheel zooms, and the right button or Space+drag moves the page. **Ctrl+Z** /
   **Ctrl+Shift+Z** undo and redo strokes drawn since the page was opened; **Ctrl+=**, **Ctrl+−**, **Ctrl+0** zoom.
-  The toolbar above the page chooses colour and width; **Menu → Pen** sets the pen every page starts with.
+  The toolbar above the page chooses colour and width (it stays when you switch pages); **Menu → Pen** sets your
+  usual pen for all devices.
   Ink is saved a moment after you lift the pen ("Saved" above the page).
 - **Tags**: the "Tags" button above a page; **Menu → Tags** lists every tag and its pages.
 - **Layout**: **Menu → Layout** chooses rail or dropdown, tree or tabs, left or right and your writing hand, for

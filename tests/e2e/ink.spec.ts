@@ -233,6 +233,22 @@ test('the toolbar changes colour and width of the next stroke', async ({ page })
   });
 });
 
+test('the pen chosen in the toolbar stays when switching pages', async ({ page }) => {
+  await newNotebook(page, 'Pen stays');
+  await page.getByRole('button', { name: /Fine/ }).click();
+  await page
+    .getByRole('group', { name: 'Pen colour' })
+    .getByRole('button', { name: 'Green' })
+    .click();
+  const firstPage = page.url();
+  await page.getByRole('button', { name: 'New page' }).first().click();
+  await expect(page).not.toHaveURL(firstPage);
+  await expect(page.getByRole('button', { name: /Fine/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page.getByRole('group', { name: 'Pen colour' }).getByRole('button', { name: 'Green' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('Settings → Pen sets the pen every page opens with', async ({ page }) => {
   await page.goto('/settings/pen');
   await page.getByText('Blue', { exact: true }).click();

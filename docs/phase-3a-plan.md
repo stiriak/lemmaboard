@@ -204,3 +204,6 @@ Nothing else new. (Recorded in `docs/licences.md`.)
   (`stroke/outline.ts`, with a test that a short, quick curve is covered exactly). The pen also no longer uses
   "streamline" (it made the line lag behind the pen and jump to it at the end); mouse and finger use a little.
 - **With Scribble on, the next stroke had to wait:** that is Scribble; the tip tells you to switch it off.
+- **The pen chosen in the toolbar now stays when you switch pages** (owner's request; before, each page started
+  with the default pen). It is remembered per device; Settings → Pen is the usual pen on all devices and also takes
+  it into use on this one.
