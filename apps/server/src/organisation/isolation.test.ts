@@ -70,6 +70,14 @@ describe('another organisation', () => {
       'change the tags of our page',
       () => ['PUT', `/api/v1/pages/${mine.page.id}/tags`, { tagIds: [] }],
     ],
+    [
+      'change what is drawn on our page',
+      () => [
+        'POST',
+        `/api/v1/pages/${mine.page.id}/changes`,
+        { changes: [{ op: 'remove', id: newId() }] },
+      ],
+    ],
     ['delete our page', () => ['DELETE', `/api/v1/pages/${mine.page.id}`]],
     ['rename our tag', () => ['PATCH', `/api/v1/tags/${mine.tagId}`, { name: 'X' }]],
     ['delete our tag', () => ['DELETE', `/api/v1/tags/${mine.tagId}`]],

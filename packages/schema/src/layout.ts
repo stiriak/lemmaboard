@@ -5,6 +5,7 @@
  * newer than its own last change.
  */
 import { z } from 'zod';
+import { penSettingsSchema } from './pen.ts';
 
 export const layoutSettingsSchema = z.object({
   /** How notebooks are switched: a strip of tiles at the edge, or a dropdown button. */
@@ -36,6 +37,8 @@ export type SharedLayout = z.infer<typeof sharedLayoutSchema>;
 export const userSettingsSchema = z
   .object({
     sharedLayout: sharedLayoutSchema.optional(),
+    /** The default pen (Settings → Pen); every page opens with it. */
+    pen: penSettingsSchema.optional(),
   })
   .loose();
 

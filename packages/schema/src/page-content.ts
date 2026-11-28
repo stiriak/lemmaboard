@@ -1,22 +1,26 @@
 /**
  * What is drawn on a page: one JSON document per page, with a `schemaVersion`.
  *
- * When the format changes, the version goes up by one and a migration function turns a
- * document of the old version into the new one. `migratePageContent()` runs all needed
- * migrations, so old pages (from the database, a backup or an offline device) always load.
+ * When old documents would have to change (a field renamed, a unit changed, ...), the version
+ * goes up by one and a migration function turns a document of the old version into the new
+ * one. `migratePageContent()` runs all needed migrations, so old pages (from the database, a
+ * backup or an offline device) always load.
  *
- * Phase 2 only creates empty pages. Element types (strokes, shapes, equations, ...) are added
- * from Phase 3 on.
+ * Allowing something *new* (a new element type, a new optional field) changes no saved page,
+ * so it does not raise the version (owner's decision 2026-11-28, docs/phase-3a-plan.md).
  */
 import { z } from 'zod';
+import { elementSchema } from './elements.ts';
 
 /** The version this code writes. */
 export const PAGE_CONTENT_VERSION = 1;
 
+/** A generous limit (a full page of handwriting is a few thousand strokes). */
+export const MAX_ELEMENTS_PER_PAGE = 50_000;
+
 export const pageContentSchema = z.object({
   schemaVersion: z.literal(PAGE_CONTENT_VERSION),
-  // No element types exist yet, so the list must be empty. Phase 3 replaces `z.never()`.
-  elements: z.array(z.never()),
+  elements: z.array(elementSchema).max(MAX_ELEMENTS_PER_PAGE),
 });
 
 export type PageContent = z.infer<typeof pageContentSchema>;

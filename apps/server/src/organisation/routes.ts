@@ -10,6 +10,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { loggedIn, type RequireLogin } from '../auth/require-login.ts';
 import type { Db } from '../db/database.ts';
 import { notebookRoutes } from './notebook-routes.ts';
+import { pageContentRoutes } from './page-content-routes.ts';
 import { pageRoutes } from './page-routes.ts';
 import { sectionRoutes } from './section-routes.ts';
 import { settingsRoutes } from './settings-routes.ts';
@@ -37,6 +38,7 @@ export const organisationRoutes: FastifyPluginAsyncZod<OrganisationRoutesOptions
   await app.register(notebookRoutes, options);
   await app.register(sectionRoutes, options);
   await app.register(pageRoutes, options);
+  await app.register(pageContentRoutes, options);
   await app.register(tagRoutes, options);
   await app.register(trashRoutes, options);
   await app.register(settingsRoutes, options);

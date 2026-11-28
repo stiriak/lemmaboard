@@ -1,24 +1,26 @@
 # Phase 3a plan: ink basics
 
-Status: **draft 2026-11-28, waiting for the owner's OK and the answers to the questions at the end.**
+Status: **approved 2026-11-28** (answers at the end).
 
 Goal: write and draw on a page with the Apple Pencil, a Wacom pen or the mouse; the ink is smooth and follows
 pressure; zoom and pan; the page shows its paper (lined, grid, ...); everything drawn is saved to the server and is
 still there after a reload or on another device. Pen colours come from the Okabe–Ito palette and adapt to dark mode.
 
 **Not in 3a** (they are Phase 3b): palm rejection, erasers, highlighter, lasso, full undo/redo, offline saving and
-sync. So in 3a, rest your hand off the screen, and a mistake stays (unless question 2 says otherwise).
+sync. So in 3a, rest your hand off the screen; "undo last stroke" (answer 2) takes mistakes back.
 
 ## What you will be able to test
 
 1. Open a page: the sheet shows its paper template (blank, lined, grid, dotted, graph, isometric, Cornell) in its
    real proportions, for every page size including infinite.
 2. **Pen** (Apple Pencil, Wacom, S Pen) draws ink that gets thicker when you press harder. **Mouse** draws with an
-   even width. A **finger** scrolls and pinch-zooms (question 3).
+   even width. A **finger** scrolls and pinch-zooms; "Draw with finger" lets it draw instead.
 3. **Zoom and pan:** pinch with two fingers; Ctrl+wheel or Ctrl+= / Ctrl+− with the mouse; the wheel or a
    right-drag or Space+drag scrolls. Ink stays sharp at every zoom level. "Fit width" button and Ctrl+0.
 4. A **pen toolbar** above the page: 8 colours (Okabe–Ito plus black, each with its name as a tooltip and for screen
-   readers) and 3 widths. The choice is remembered on this device.
+   readers), 3 widths and **Undo** (Ctrl+Z) / **Redo** (Ctrl+Shift+Z) for strokes drawn since the page was opened.
+   **Settings → Pen** sets the default colour and width (any width from 0.1 to 3 mm), the same on all your devices.
+   Each page opens with the default pen; a choice in the toolbar lasts until you leave the page.
 5. **Dark mode:** the paper turns dark with dimmed lines; black ink shows light, the other colours switch to their
    dark-mode shade. The saved colours do not change (switch back and everything looks as before).
 6. **Saving:** a few moments after you lift the pen, the stroke is saved. A small status shows "Saving…", "Saved" or
@@ -33,16 +35,16 @@ Plain TypeScript that gets a `<div>` from the web app and does everything inside
 this content", "use this pen" and listens for "a stroke was finished". This is what the spec asks for, so the same
 engine can later run in a Capacitor/Tauri app.
 
-| File | Job |
-| --- | --- |
-| `engine.ts` | `InkEngine` class: `mount(element)`, `setContent()`, `setPen()`, `setColourResolver()`, `onStrokeFinished`, `destroy()` |
+| File                     | Job                                                                                                                                                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `engine.ts`              | `InkEngine` class: `mount(element)`, `setContent()`, `setPen()`, `setColourResolver()`, `onStrokeFinished`, `destroy()`                                                                                                   |
 | `input/pointer-input.ts` | Pointer Events → clean samples `[x, y, pressure]` in mm. Branches on `pointerType` (pen / mouse / touch); uses coalesced events where the browser has them (more points per frame, smoother curves); mouse pressure fixed |
-| `input/gestures.ts` | Two-finger pinch/pan, wheel, Space/right-drag (simple rules; the strict palm-rejection rules come in 3b) |
-| `camera.ts` | Zoom and pan: converts between screen pixels and page millimetres, keeps zoom between 25 % and 800 %, zooms around the fingers or the mouse pointer |
-| `stroke/outline.ts` | Wraps perfect-freehand: raw points → the outline shape that is filled. Settings per input type (pen: pressure; mouse/finger: even width) |
-| `stroke/points.ts` | Rounds stored points (0.01 mm, pressure to 3 decimals) and drops points closer than 0.1 mm, so pages stay small |
-| `paper/templates.ts` | Each template as a list of lines/dots in mm for a given visible area (pure maths, tested; Phase 8's PDF export can reuse it) |
-| `render/` | Draws on three stacked `<canvas>` layers: paper, finished ink, and the stroke being drawn right now |
+| `input/gestures.ts`      | Two-finger pinch/pan, wheel, Space/right-drag (simple rules; the strict palm-rejection rules come in 3b)                                                                                                                  |
+| `camera.ts`              | Zoom and pan: converts between screen pixels and page millimetres, keeps zoom between 25 % and 800 %, zooms around the fingers or the mouse pointer                                                                       |
+| `stroke/outline.ts`      | Wraps perfect-freehand: raw points → the outline shape that is filled. Settings per input type (pen: pressure; mouse/finger: even width)                                                                                  |
+| `stroke/points.ts`       | Rounds stored points (0.01 mm, pressure to 3 decimals) and drops points closer than 0.1 mm, so pages stay small                                                                                                           |
+| `paper/templates.ts`     | Each template as a list of lines/dots in mm for a given visible area (pure maths, tested; Phase 8's PDF export can reuse it)                                                                                              |
+| `render/`                | Draws on three stacked `<canvas>` layers: paper, finished ink, and the stroke being drawn right now                                                                                                                       |
 
 **Three canvas layers** keep the pen fast: while you write, only the top layer (one stroke) is redrawn on every
 frame; finished strokes are drawn once onto the middle layer; the paper only changes when you zoom or scroll. While
@@ -67,12 +69,13 @@ for little gain at this size).
 
 - Raw points are stored, so the smoothing can be improved later without changing saved notes (as decided in Phase 0).
 - Limits checked by the schema: at most 10 000 points per stroke, widths 0.1–10 mm, coordinates within ±100 000 mm.
-- **Version question** (question 1): extend version 1 or create version 2.
+- **Stays version 1** (answer 1): allowing a new element type changes no saved page.
 - Layers (from the Phase 0 sketch) are left out until something needs them; `z` already gives the order.
 
 ### Saving (server)
 
-New endpoint `POST /api/v1/pages/:id/changes` with a list of changes, e.g. `[{ "op": "add", "element": {…} }]`.
+New endpoint `POST /api/v1/pages/:id/changes` with a list of changes, e.g. `[{ "op": "add", "element": {…} }]` or
+`[{ "op": "remove", "id": "…" }]` (for undo).
 The server checks every element with the schema, applies the changes to the stored page in one transaction, raises
 `revision` by one and answers with the new revision.
 
@@ -80,7 +83,7 @@ The server checks every element with the schema, applies the changes to the stor
   or devices writing on the same page never overwrite each other: adding a stroke cannot conflict. This is the
   groundwork for 3b's offline sync and the per-element merging decided in Phase 0. Rejected: `PUT` of the whole
   document (bigger, and the last save would wipe out strokes from another device).
-- Adding an element whose ID is already there does nothing, so a change that is sent twice (after a network error)
+- Adding an element whose ID is already there, or removing one that is gone, does nothing, so a change that is sent twice (after a network error)
   is harmless.
 - The browser collects strokes and sends them 0.5 s after the pen is lifted (or at once when you leave the page),
   through the same ordered queue as the other changes (`scope` in `useTreeMutation.ts`). Failed saves are retried.
@@ -90,22 +93,25 @@ The server checks every element with the schema, applies the changes to the stor
 
 ### Web app (`apps/web/src/features/ink/`)
 
-| File | Job |
-| --- | --- |
-| `InkSurface.tsx` | Mounts the engine in the page view (replaces the "Writing arrives in Phase 3" placeholder) |
-| `PenToolbar.tsx` | Colours and widths; buttons with labels/tooltips, never colour alone |
-| `penStore.ts` | Chosen colour and width, saved per device (Zustand, like the layout) |
-| `inkColours.ts` | Turns a palette name into a colour for the current light/dark mode, from `tokens.css` |
-| `usePageChanges.ts` | Collects finished strokes, sends them, keeps the save status |
-| `SaveStatus.tsx` | "Saving…" / "Saved" / "Not saved – retrying" |
+| File                | Job                                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `InkSurface.tsx`    | Mounts the engine in the page view (replaces the "Writing arrives in Phase 3" placeholder)                        |
+| `PenToolbar.tsx`    | Colours and widths; buttons with labels/tooltips, never colour alone                                              |
+| `penStore.ts`       | The pen in use on the open page (Zustand); starts from the default pen                                            |
+| `PenSettings.tsx`   | Settings → Pen: default colour and width (saved in the user's settings on the server, `PUT /api/v1/settings/pen`) |
+| `useUndo.ts`        | Undo/redo of this visit's strokes: undo sends a "remove" change, redo adds the stroke again                       |
+| `inkColours.ts`     | Turns a palette name into a colour for the current light/dark mode, from `tokens.css`                             |
+| `usePageChanges.ts` | Collects finished strokes, sends them, keeps the save status                                                      |
+| `SaveStatus.tsx`    | "Saving…" / "Saved" / "Not saved – retrying"                                                                      |
 
 - **Pen colours:** the 8 palette colours already in `tokens.css`, black first. New tokens for ink on dark paper
   (`--color-ink-…`) where the existing dark shade is too dim; a test checks every ink colour has at least 3:1
   contrast against its paper in both modes (WCAG's rule for graphics).
-- **Widths:** fine 0.35 mm, medium 0.6 mm, thick 1.0 mm (question 4).
+- **Widths:** fine 0.35 mm, medium 0.6 mm, thick 1.0 mm. If the default width from Settings is none of these, the
+  toolbar shows it as a fourth button.
 - **Paper look:** lines in a soft blue-grey (token, with a dimmed dark-mode version). Spacing: lined 8 mm with a red
   margin line, grid 5 mm, dotted 5 mm, graph 1 mm with stronger 5 mm and 10 mm lines, isometric 5 mm, Cornell =
-  lined with a 60 mm cue column and a 50 mm summary area at the bottom (question 5). On infinite pages the patterns
+  lined with a 60 mm cue column and a 50 mm summary area at the bottom. On infinite pages the patterns
   continue in all directions; Cornell becomes lined there (it needs page edges).
 - **Browser behaviour off on the canvas:** `touch-action: none`, no text selection, no iOS callout/magnifier, no
   double-tap zoom, no context menu. (The full palm-rejection rules are 3b.)
@@ -114,9 +120,9 @@ The server checks every element with the schema, applies the changes to the stor
 
 ## Libraries
 
-| Library | Version | Licence | Why |
-| --- | --- | --- | --- |
-| perfect-freehand | 1.2.3 (Feb 2026, no dependencies) | MIT | On the Phase 0 list: smooth pressure outlines from raw points. Rejected: writing our own smoothing (a lot of fiddly maths for the same result) |
+| Library          | Version                           | Licence | Why                                                                                                                                            |
+| ---------------- | --------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| perfect-freehand | 1.2.3 (Feb 2026, no dependencies) | MIT     | On the Phase 0 list: smooth pressure outlines from raw points. Rejected: writing our own smoothing (a lot of fiddly maths for the same result) |
 
 Nothing else new. (Recorded in `docs/licences.md`.)
 
@@ -136,10 +142,10 @@ Nothing else new. (Recorded in `docs/licences.md`.)
 
 ## Steps (one commit each)
 
-1. Schema (stroke element, pen widths) and the `/changes` endpoint with tests.
+1. Schema (stroke element, pen widths, pen settings), the `/changes` endpoint and `PUT /settings/pen`, with tests.
 2. `packages/ink-engine`: input, camera, outlines, point rounding, templates, with tests.
 3. Web: the surface on the page, drawing, zoom/pan, paper templates, dark mode.
-4. Web: pen toolbar, saving with status, Scribble tip; browser tests; `docs/phase-3a-testing.md` and
+4. Web: pen toolbar, undo/redo, Settings → Pen, saving with status, Scribble tip; browser tests; `docs/phase-3a-testing.md` and
    `docs/ink-engine.md` (how the engine works, for someone at your level).
 
 ## Questions
@@ -158,3 +164,15 @@ Nothing else new. (Recorded in `docs/licences.md`.)
 4. **Pen widths** 0.35 / 0.6 / 1.0 mm. OK, or do you want different ones (or a slider)?
 5. **Lined paper:** 8 mm lines with a margin, or a German school ruling (Lineatur) you use with your classes? If
    the latter, tell me which one; I'll check its exact measurements. Grid stays 5 mm as in the spec.
+
+## Answers (2026-11-28)
+
+1. **Schema version:** stays 1. Rule from now on: the version goes up only when old documents would have to change
+   (a migration is needed), not when something new is allowed. Written into `page-content.ts`.
+2. **Undo in 3a:** yes, "undo last stroke" and redo for strokes drawn since the page was opened (Ctrl+Z,
+   Ctrl+Shift+Z, buttons). Two-finger tap and undo of erasing/lasso come in 3b.
+3. **Fingers:** scroll and zoom; a "Draw with finger" button for devices without a pen.
+4. **Pen widths:** 0.35 / 0.6 / 1.0 mm, **plus a default pen width in settings** (owner's request). Done as
+   Settings → Pen with default colour and width, stored with the user (same on all devices, like the spec's
+   "default pen" in feature 13). Each page opens with the default; toolbar choices last until you leave the page.
+5. **Lined paper:** 8 mm.

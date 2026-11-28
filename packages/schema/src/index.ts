@@ -15,6 +15,37 @@ export {
   type UserRole,
 } from './auth.ts';
 export {
+  MAX_COORDINATE_MM,
+  MAX_STROKE_POINTS,
+  MAX_STROKE_WIDTH_MM,
+  MIN_STROKE_WIDTH_MM,
+  elementSchema,
+  strokePointSchema,
+  strokeSchema,
+  strokeToolSchema,
+  type Element,
+  type Stroke,
+  type StrokePoint,
+} from './elements.ts';
+export {
+  MAX_CHANGES_PER_REQUEST,
+  applyPageChanges,
+  pageChangeSchema,
+  pageChangesRequestSchema,
+  pageChangesResponseSchema,
+  type PageChange,
+} from './page-changes.ts';
+export {
+  DEFAULT_PEN,
+  MAX_PEN_WIDTH_MM,
+  MIN_PEN_WIDTH_MM,
+  PEN_COLOURS,
+  PEN_WIDTHS,
+  penSettingsSchema,
+  type PenSettings,
+} from './pen.ts';
+export {
+  MAX_ELEMENTS_PER_PAGE,
   PAGE_CONTENT_VERSION,
   PageContentError,
   emptyPageContent,

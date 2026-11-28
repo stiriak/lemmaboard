@@ -2,11 +2,17 @@
  * The user's settings stored on the server:
  *   GET /api/v1/settings                 all of them
  *   PUT /api/v1/settings/shared-layout   "Use on all my devices": saves this device's layout
+ *   PUT /api/v1/settings/pen             the default pen (Settings → Pen)
  *
  * Settings that only concern one device (the layout, the theme) are kept in the browser;
  * see packages/schema/src/layout.ts for how the shared layout reaches other devices.
  */
-import { layoutSettingsSchema, sharedLayoutSchema, userSettingsSchema } from '@lemmaboard/schema';
+import {
+  layoutSettingsSchema,
+  penSettingsSchema,
+  sharedLayoutSchema,
+  userSettingsSchema,
+} from '@lemmaboard/schema';
 import { eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -50,6 +56,18 @@ export const settingsRoutes: FastifyPluginAsyncZod<OrganisationRoutesOptions> = 
       const settings = { ...(await readSettings(db, user.id)), sharedLayout };
       await db.update(users).set({ settings }).where(eq(users.id, user.id));
       return sharedLayout;
+    },
+  );
+
+  app.put(
+    '/api/v1/settings/pen',
+    { schema: { body: penSettingsSchema, response: { 200: penSettingsSchema } } },
+    async (request) => {
+      const { user } = loggedIn(request);
+      const pen = request.body;
+      const settings = { ...(await readSettings(db, user.id)), pen };
+      await db.update(users).set({ settings }).where(eq(users.id, user.id));
+      return pen;
     },
   );
 };

@@ -18,8 +18,12 @@
 
 Last updated: 2026-11-28.
 
-- **Phase:** 3a (ink basics), **planning**. `docs/phase-3a-plan.md` is written and waits for the owner's OK and
-  answers to its 5 questions. No code before that.
+- **Phase:** 3a (ink basics), **approved 2026-11-28** (`docs/phase-3a-plan.md`, answers at its end). Building.
+  - Step 1 done: `packages/schema` has `elements.ts` (stroke element), `pen.ts` (widths, colours, default pen),
+    `page-changes.ts` (add/remove changes, `applyPageChanges`); page content stays version 1. Server:
+    `POST /api/v1/pages/:id/changes` (`organisation/page-content-routes.ts`, row lock, 5 MB body limit) and
+    `PUT /api/v1/settings/pen`.
+  - Next: step 2, `packages/ink-engine`.
 - **Phase 2 is finished** (owner tested it, 2026-11-28). Plan and decisions: `docs/phase-2-plan.md`.
   Earlier: `docs/phase-1-plan.md` and `docs/phase-0-plan.md` (section 1, "Decisions").
 - **No release yet:** the owner does not want `v0.1.0` (or any release) until Lemmaboard works as a note-taking app.
@@ -74,8 +78,7 @@ When the owner says "let's continue" (or similar), do this, in order:
 
 1. Read `docs/SPEC.md`, this file and `docs/phase-3a-plan.md`, then `git log --oneline -15` and `git status`.
    If commits are not pushed yet ("ahead of origin"), remind the owner to run `git push` in their own terminal.
-2. If the plan is not approved yet: ask for the OK and the answers to its questions; record them in the plan
-   (an "Answers" section) and adjust it. Then build it step by step (4 commits, listed in the plan).
+2. Continue with the next step of `docs/phase-3a-plan.md` (4 commits, listed under "Steps").
 3. New libraries: only perfect-freehand 1.2.3 (MIT, checked 2026-11-28). `packages/ink-engine` is a new
    workspace package with no React; add it to `docs/licences.md` via `pnpm licences:update`.
 

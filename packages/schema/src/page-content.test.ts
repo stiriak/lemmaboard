@@ -8,6 +8,20 @@ import {
   type PageContentMigration,
 } from './page-content.ts';
 
+const stroke = {
+  id: '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b',
+  type: 'stroke',
+  z: 'a0',
+  tool: 'pen',
+  colour: 'okabe:blue',
+  width: 0.6,
+  pressure: true,
+  points: [
+    [10, 20, 0.5],
+    [11.25, 20.5, 0.62],
+  ],
+};
+
 describe('page content', () => {
   it('makes a valid empty page', () => {
     expect(pageContentSchema.safeParse(emptyPageContent()).success).toBe(true);
@@ -25,9 +39,15 @@ describe('page content', () => {
     ['version 0', { schemaVersion: 0, elements: [] }],
     ['a version that is not a whole number', { schemaVersion: 1.5, elements: [] }],
     ['missing elements', { schemaVersion: 1 }],
-    ['an element (none exist yet)', { schemaVersion: 1, elements: [{ id: 'x', type: 'stroke' }] }],
+    ['a broken element', { schemaVersion: 1, elements: [{ id: 'x', type: 'stroke' }] }],
+    ['an unknown element type', { schemaVersion: 1, elements: [{ ...stroke, type: 'hologram' }] }],
   ])('refuses %s', (_name, stored) => {
     expect(() => migratePageContent(stored)).toThrow(PageContentError);
+  });
+
+  it('loads a page with a stroke', () => {
+    const page = migratePageContent({ schemaVersion: 1, elements: [stroke] });
+    expect(page.elements).toEqual([stroke]);
   });
 
   it('refuses content from a newer Lemmaboard with a clear message', () => {

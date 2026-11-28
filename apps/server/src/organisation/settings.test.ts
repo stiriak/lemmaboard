@@ -40,4 +40,27 @@ describe('settings', () => {
     });
     expect(response.statusCode).toBe(400);
   });
+
+  it('keep the default pen next to the shared layout', async () => {
+    const layout = defaultLayout(true);
+    const { savedAt } = await api.expectStatus<{ savedAt: string }>(
+      200,
+      'PUT',
+      '/api/v1/settings/shared-layout',
+      { layout },
+    );
+    const pen = { colour: 'okabe:blue', width: 0.45 };
+    expect(await api.expectStatus(200, 'PUT', '/api/v1/settings/pen', pen)).toEqual(pen);
+    expect(await api.expectStatus(200, 'GET', '/api/v1/settings')).toEqual({
+      sharedLayout: { layout, savedAt },
+      pen,
+    });
+  });
+
+  it.each([
+    ['a width above 3 mm', { colour: 'okabe:blue', width: 5 }],
+    ['an unknown colour', { colour: 'gold', width: 0.6 }],
+  ])('refuse a default pen with %s', async (_name, pen) => {
+    expect((await api.send('PUT', '/api/v1/settings/pen', pen)).statusCode).toBe(400);
+  });
 });
