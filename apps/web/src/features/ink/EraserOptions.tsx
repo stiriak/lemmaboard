@@ -1,6 +1,6 @@
 /**
  * The eraser's options in the toolbar (shown instead of colours and widths while the eraser is
- * chosen): whole strokes or only where it rubs, and the size.
+ * chosen): whole strokes or only where it rubs, the size, and "Highlighter only".
  */
 import {
   ERASER_SIZES_PX,
@@ -61,6 +61,14 @@ export function EraserOptions(props: { eraser: Eraser; onChange(eraser: Eraser):
           </button>
         ))}
       </div>
+      <label className={styles.check} title="Erase highlighting and leave the ink alone">
+        <input
+          type="checkbox"
+          checked={eraser.highlighterOnly}
+          onChange={(event) => onChange({ ...eraser, highlighterOnly: event.target.checked })}
+        />
+        Highlighter only
+      </label>
     </>
   );
 }

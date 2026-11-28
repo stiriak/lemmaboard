@@ -37,11 +37,18 @@ export {
 } from './page-changes.ts';
 export {
   DEFAULT_PEN,
+  DEFAULT_TOOL_PENS,
+  DRAWING_TOOLS,
+  HIGHLIGHTER_WIDTHS,
   MAX_PEN_WIDTH_MM,
   MIN_PEN_WIDTH_MM,
   PEN_COLOURS,
   PEN_WIDTHS,
+  TOOL_COLOURS,
+  TOOL_WIDTHS,
   penSettingsSchema,
+  toolPenSchema,
+  type DrawingTool,
   type PenSettings,
 } from './pen.ts';
 export {

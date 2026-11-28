@@ -3,7 +3,8 @@
  *
  *   paper  – the sheet and its pattern; redrawn when zooming or scrolling
  *   ink    – all finished strokes; redrawn when zooming, scrolling or when strokes change
- *   live   – only the stroke being drawn right now; redrawn on every pen movement
+ *   live   – only the stroke being drawn right now (or the eraser, or the laser trail);
+ *            redrawn on every pen movement
  *
  * While writing, only the small live layer changes, which keeps the pen fast even on a page
  * full of ink. Everything is drawn from vectors at the current zoom, so ink stays sharp.
@@ -19,10 +20,19 @@ import { toPage, type Camera, type Viewport } from '../camera.ts';
 import type { Box } from '../paper/geometry.ts';
 import { paperPattern, type LineKind } from '../paper/templates.ts';
 import { outlineToPath, strokeOutline, type OutlineInput } from '../stroke/outline.ts';
+import { pressureVaries } from '../stroke/smooth.ts';
+import { LaserTrail, type LaserPoint } from '../tools/laser.ts';
+import { pencilGrain } from './pencil.ts';
 
 /** Colours, as CSS colour strings. The web app takes them from its light or dark tokens. */
 export interface Appearance {
+  /** Whether the paper is light or dark (the highlighter blends differently). */
+  tone: 'light' | 'dark';
   inkColour(colour: PaletteColour): string;
+  highlighterColour(colour: PaletteColour): string;
+  /** How strongly highlighting covers the paper (0–1). */
+  highlighterOpacity: number;
+  laser: string;
   paper: string;
   pageBorder: string;
   lines: Record<LineKind, string>;
@@ -149,16 +159,62 @@ export class Renderer {
   /** The stroke being drawn, or nothing. */
   drawLive(scene: Scene, stroke: (OutlineInput & { colour: PaletteColour }) | null): void {
     const ctx = this.begin(this.live, scene.camera);
+    // A highlighter being drawn lies on top of the ink (its own layer). Blending it with what is
+    // below ("multiply" on light paper, "screen" on dark) keeps the ink visible through it until
+    // it moves behind the ink when it is finished.
+    const marker = stroke?.tool === 'highlighter';
+    this.live.style.mixBlendMode = marker
+      ? scene.appearance.tone === 'dark'
+        ? 'screen'
+        : 'multiply'
+      : '';
     if (!stroke || stroke.points.length === 0) return;
     this.onPage(ctx, scene, () => {
-      ctx.fillStyle = scene.appearance.inkColour(stroke.colour);
-      ctx.fill(new Path2D(outlineToPath(strokeOutline(stroke, false))));
+      this.paintStroke(ctx, scene, stroke, new Path2D(outlineToPath(strokeOutline(stroke, false))));
     });
+  }
+
+  /**
+   * The laser trail: each piece fades with its age. A soft glow makes it visible on every
+   * paper and on a projector.
+   */
+  drawLaser(scene: Scene, points: readonly LaserPoint[], now: number): void {
+    const ctx = this.begin(this.live, scene.camera);
+    this.live.style.mixBlendMode = '';
+    // Flat ends: where two runs of different strength meet, round ends would overlap as a dot.
+    ctx.lineCap = 'butt';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 4 / scene.camera.scale; // 4 CSS px at every zoom
+    ctx.strokeStyle = scene.appearance.laser;
+    ctx.shadowColor = scene.appearance.laser;
+    ctx.shadowBlur = 8 * this.pixelRatio;
+    // Pieces of about the same strength are drawn as one line: drawn one by one, their round
+    // ends would overlap at every joint and the trail would look beaded.
+    const level = (time: number) => Math.ceil(LaserTrail.strength(time, now) * 10) / 10;
+    let i = 0;
+    while (i < points.length) {
+      const alpha = level(points[i]!.time);
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      const first = points[i]!;
+      const before = first.start || i === 0 ? first : points[i - 1]!;
+      ctx.moveTo(before.x, before.y);
+      ctx.lineTo(first.x, first.y);
+      i++;
+      while (i < points.length && !points[i]!.start && level(points[i]!.time) === alpha) {
+        ctx.lineTo(points[i]!.x, points[i]!.y);
+        i++;
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
   }
 
   /** The eraser's outline where it is (or nothing), so you can see what it will touch. */
   drawEraser(scene: Scene, centre: { x: number; y: number } | null, radius: number): void {
     const ctx = this.begin(this.live, scene.camera);
+    this.live.style.mixBlendMode = '';
     if (!centre) return;
     ctx.beginPath();
     ctx.arc(centre.x, centre.y, radius, 0, 2 * Math.PI);
@@ -177,9 +233,34 @@ export class Renderer {
         box.bottom < visible.top ||
         box.top > visible.bottom;
       if (offScreen) continue;
-      ctx.fillStyle = scene.appearance.inkColour(element.colour);
-      ctx.fill(path);
+      this.paintStroke(ctx, scene, element, path);
     }
+  }
+
+  /** Fills one stroke's outline in the way of its tool. */
+  private paintStroke(
+    ctx: CanvasRenderingContext2D,
+    scene: Scene,
+    stroke: OutlineInput & { colour: PaletteColour },
+    path: Path2D,
+  ): void {
+    const { appearance, camera } = scene;
+    if (stroke.tool === 'highlighter') {
+      ctx.globalAlpha = appearance.highlighterOpacity;
+      ctx.fillStyle = appearance.highlighterColour(stroke.colour);
+    } else if (stroke.tool === 'pencil') {
+      // Lighter than a pen; with real pressure, darker the harder it was pressed.
+      ctx.globalAlpha = pressureVaries(stroke.points) ? 0.55 + 0.4 * averagePressure(stroke) : 0.85;
+      ctx.fillStyle = pencilGrain(
+        ctx,
+        appearance.inkColour(stroke.colour),
+        camera.scale * this.pixelRatio,
+      );
+    } else {
+      ctx.fillStyle = appearance.inkColour(stroke.colour);
+    }
+    ctx.fill(path);
+    ctx.globalAlpha = 1;
   }
 
   private outline(stroke: Stroke): CachedStroke {
@@ -255,11 +336,22 @@ export function visibleBox(scene: Pick<Scene, 'camera' | 'viewport'>): Box {
   return { left: topLeft.x, top: topLeft.y, right: bottomRight.x, bottom: bottomRight.y };
 }
 
-/** Lower sort keys first; equal keys (two devices drawing at once) by ID, so all devices agree. */
+/**
+ * Highlighters first (they lie behind all ink), then lower sort keys first; equal keys (two
+ * devices drawing at once) by ID, so all devices agree.
+ */
 export function sortForDrawing(elements: readonly Element[]): Element[] {
+  const layer = (e: Element) => (e.tool === 'highlighter' ? 0 : 1);
   return [...elements].sort(
-    (a, b) => compareSortKeys(a.z, b.z) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    (a, b) =>
+      layer(a) - layer(b) || compareSortKeys(a.z, b.z) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
   );
+}
+
+function averagePressure(stroke: OutlineInput): number {
+  let total = 0;
+  for (const point of stroke.points) total += point[2];
+  return total / Math.max(1, stroke.points.length);
 }
 
 function strokeBox(stroke: Stroke): Box {

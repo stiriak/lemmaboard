@@ -129,3 +129,34 @@
   border: 2px solid var(--color-text);
   border-radius: 50%;
 }
+
+/* A highlighter width: a short, wide bar, like the tip of a marker. */
+.bar {
+  width: 1.25rem;
+  height: var(--dot);
+  border-radius: 2px;
+  background: var(--swatch);
+}
+
+/* A short note in the toolbar (the laser pointer's). */
+.hint {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+/* "Highlighter only" next to the eraser's options. */
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--color-accent);
+}

@@ -4,7 +4,7 @@
  * perfect-freehand draws a smooth outline around the points; with pressure, the line is wider
  * where the pen was pressed harder. Mouse and finger strokes get an even width.
  */
-import type { StrokePoint } from '@lemmaboard/schema';
+import type { Stroke, StrokePoint } from '@lemmaboard/schema';
 import { getStroke, type StrokeOptions } from 'perfect-freehand';
 import { pressureVaries, smoothPoints } from './smooth.ts';
 
@@ -13,6 +13,8 @@ export interface OutlineInput {
   /** Base width in mm. With pressure, a medium press (0.5) gives exactly this width. */
   width: number;
   pressure: boolean;
+  /** Highlighters get an even width and flat ends, like a marker. Default: pen. */
+  tool?: Stroke['tool'];
 }
 
 /**
@@ -26,7 +28,8 @@ const UNITS_PER_MM = 50;
 
 function options(stroke: OutlineInput, finished: boolean): StrokeOptions {
   // A pen that sends the same pressure everywhere has no real pressure: even width.
-  const pressure = stroke.pressure && pressureVaries(stroke.points);
+  const marker = stroke.tool === 'highlighter';
+  const pressure = !marker && stroke.pressure && pressureVaries(stroke.points);
   return {
     size: stroke.width * UNITS_PER_MM,
     // How much pressure changes the width: 0 = not at all.
@@ -37,8 +40,9 @@ function options(stroke: OutlineInput, finished: boolean): StrokeOptions {
     // is lifted). A pen is precise, so only a little for mouse and finger.
     streamline: stroke.pressure ? 0 : 0.15,
     simulatePressure: false,
-    start: { cap: true, taper: 0 },
-    end: { cap: true, taper: 0 },
+    // Round ends for pen and pencil; flat ends for the highlighter.
+    start: { cap: !marker, taper: 0 },
+    end: { cap: !marker, taper: 0 },
     last: finished,
   };
 }

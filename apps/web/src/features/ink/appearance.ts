@@ -11,7 +11,9 @@ export function readAppearance(paper: PaperColour, tone: 'light' | 'dark'): Appe
   const token = (name: string) => styles.getPropertyValue(`--color-${name}`).trim();
   const fill = paper === 'auto' ? (tone === 'dark' ? 'dark' : 'white') : paper;
   const ink = new Map<PaletteColour, string>();
+  const highlighter = new Map<PaletteColour, string>();
   return {
+    tone,
     inkColour: (colour) => {
       let value = ink.get(colour);
       if (value === undefined) {
@@ -20,6 +22,17 @@ export function readAppearance(paper: PaperColour, tone: 'light' | 'dark'): Appe
       }
       return value;
     },
+    highlighterColour: (colour) => {
+      let value = highlighter.get(colour);
+      if (value === undefined) {
+        value = token(`highlighter-${paletteCssName(colour)}`);
+        highlighter.set(colour, value);
+      }
+      return value;
+    },
+    // Dark paper needs a little more colour for the highlighting to show.
+    highlighterOpacity: tone === 'dark' ? 0.45 : 0.35,
+    laser: token('laser'),
     paper: token(`paper-${fill}`),
     pageBorder: token(`paper-${tone}-border`),
     lines: {

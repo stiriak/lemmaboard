@@ -89,6 +89,20 @@
   --color-ink-on-dark-orange: #e69f00;
   --color-ink-on-dark-vermillion: #d55e00;
   --color-ink-on-dark-reddish-purple: #cc79a7;
+  /*
+   * Highlighter: the bright Okabe–Ito colours (the bright yellow is back, as promised in 3a),
+   * drawn see-through and behind the ink, on every paper. Black highlights as grey.
+   */
+  --color-highlighter-black: #8a929c;
+  --color-highlighter-blue: #0072b2;
+  --color-highlighter-sky-blue: #56b4e9;
+  --color-highlighter-bluish-green: #009e73;
+  --color-highlighter-yellow: #f0e442;
+  --color-highlighter-orange: #e69f00;
+  --color-highlighter-vermillion: #d55e00;
+  --color-highlighter-reddish-purple: #cc79a7;
+  /* The laser pointer: a bright red that stands out on every paper and on a projector. */
+  --color-laser: #ff2a2a;
   /* Pen colour swatches outside a page (Settings → Pen) follow the app's mode. */
   --color-ink-black: var(--color-ink-on-light-black);
   --color-ink-blue: var(--color-ink-on-light-blue);

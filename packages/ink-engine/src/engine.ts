@@ -44,10 +44,11 @@ import {
   roundPoint,
 } from './stroke/points.ts';
 import { EraserGesture, type EraserSettings } from './tools/eraser.ts';
+import { LaserTrail } from './tools/laser.ts';
 
 /** A finished stroke before the app has given it an ID and a place in the drawing order. */
 export interface StrokeDraft {
-  tool: 'pen';
+  tool: Stroke['tool'];
   colour: PaletteColour;
   width: number;
   pressure: boolean;
@@ -62,7 +63,7 @@ export interface Pen {
 }
 
 /** The tool for the pen tip, the mouse and a drawing finger. (A pen's eraser end always erases.) */
-export type Tool = 'pen' | 'eraser';
+export type Tool = 'pen' | 'pencil' | 'highlighter' | 'eraser' | 'laser';
 
 /** Eraser sizes: a circle of this diameter on screen (CSS px), whatever the zoom. */
 export const ERASER_SIZES_PX = { small: 10, medium: 24, large: 48 } as const;
@@ -103,7 +104,11 @@ export class InkEngine {
   private eraser: Eraser = { mode: 'stroke', size: 'medium', highlighterOnly: false };
   private readonly history = new History();
   private appearance: Appearance = {
+    tone: 'light',
     inkColour: () => '#000',
+    highlighterColour: () => '#ff0',
+    highlighterOpacity: 0.35,
+    laser: '#f00',
     paper: '#fff',
     pageBorder: '#ccc',
     lines: { fine: '#ddd', normal: '#bbb', strong: '#999', margin: '#d55' },
@@ -113,6 +118,11 @@ export class InkEngine {
   private current: (StrokeDraft & { lastSeen: StrokePoint | null }) | null = null;
   /** The eraser gesture going on (instead of `current`). */
   private erasing: EraserGesture | null = null;
+  /** The laser pointer's trail (fades by itself; never saved). */
+  private readonly laser = new LaserTrail();
+  private laserDown = false;
+  /** The live layer showed a laser trail in the last frame. */
+  private laserShown = false;
   private dirty: Record<Layer, boolean> = { paper: false, ink: false, live: false };
   private frame = 0;
 
@@ -169,7 +179,9 @@ export class InkEngine {
     if (elements.length === before.length && elements.every((e, i) => e === before[i])) return;
     // Only new strokes added at the end: draw just those on top instead of everything.
     const appended = elements.length > before.length && before.every((e, i) => e === elements[i]);
-    if (appended && !this.dirty.ink) {
+    // A new highlighter belongs behind the ink: everything is drawn again in the right order.
+    const behind = elements.slice(before.length).some((e) => e.tool === 'highlighter');
+    if (appended && !behind && !this.dirty.ink) {
       this.renderer.drawInkOnTop(this.scene(), elements.slice(before.length));
     } else {
       this.invalidate('ink');
@@ -232,11 +244,14 @@ export class InkEngine {
       switch (action.kind) {
         case 'stroke-start':
           if (action.eraser || this.tool === 'eraser') this.startErasing(action.sample);
+          else if (this.tool === 'laser') this.startLaser(action.sample);
           else this.startStroke(action.sample);
           break;
         case 'stroke-move':
           if (this.erasing) {
             for (const sample of action.samples) this.erase(sample);
+          } else if (this.laserDown) {
+            for (const sample of action.samples) this.laser.add(toPage(this.camera, sample), now());
           } else {
             for (const sample of action.samples) this.addSample(sample);
           }
@@ -244,10 +259,13 @@ export class InkEngine {
           break;
         case 'stroke-end':
           if (this.erasing) this.finishErasing();
+          else if (this.laserDown)
+            this.laserDown = false; // the trail fades by itself
           else this.finishStroke();
           break;
         case 'stroke-cancel':
           this.current = null;
+          this.laserDown = false;
           if (this.erasing) {
             this.erasing = null; // nothing was sent yet: the page is as before
             this.invalidate('ink');
@@ -267,12 +285,14 @@ export class InkEngine {
   }
 
   private startStroke(sample: PointerSample): void {
+    const tool = this.tool === 'pencil' || this.tool === 'highlighter' ? this.tool : 'pen';
     this.current = {
-      tool: 'pen',
+      tool,
       colour: this.pen.colour,
       width: this.pen.width,
-      // Only pens report real pressure; a mouse always says 0.5, a finger 0 or 0.5.
-      pressure: sample.kind === 'pen',
+      // Only pens report real pressure; a mouse always says 0.5, a finger 0 or 0.5. A highlighter
+      // has an even width, like a real marker.
+      pressure: sample.kind === 'pen' && tool !== 'highlighter',
       points: [],
       lastSeen: null,
     };
@@ -307,6 +327,15 @@ export class InkEngine {
       changes: [{ op: 'add', element: finished }],
       undo: [{ op: 'remove', id: finished.id }],
     });
+  }
+
+  // ── Laser pointer ────────────────────────────────────────────────────────
+
+  private startLaser(sample: PointerSample): void {
+    this.laserDown = true;
+    this.laser.begin();
+    this.laser.add(toPage(this.camera, sample), now());
+    this.invalidate('live');
   }
 
   // ── Erasing ──────────────────────────────────────────────────────────────
@@ -413,16 +442,25 @@ export class InkEngine {
     // While erasing, the page shows what is erased so far.
     if (this.dirty.ink) this.renderer.drawInk(scene, this.erasing?.elements() ?? this.elements);
     if (this.dirty.live) {
+      const trail = this.laser.visible(now());
+      this.laserShown = trail.length > 0;
       if (this.erasing) {
         const radius = ERASER_SIZES_PX[this.eraser.size] / 2 / this.camera.scale;
         this.renderer.drawEraser(scene, this.erasing.position, radius);
+      } else if (trail.length > 0) {
+        this.renderer.drawLaser(scene, trail, now());
       } else {
         this.renderer.drawLive(scene, this.current);
       }
     }
     this.dirty = { paper: false, ink: false, live: false };
+    // A laser trail is fading: draw it again in the next frame. One more frame after it was
+    // last seen clears the layer.
+    if (this.laserShown) this.invalidate('live');
   }
 }
+
+const now = () => performance.now();
 
 /** Switches off the browser's own touch behaviour in the drawing area (spec, feature 1). */
 function prepareContainer(container: HTMLElement): void {

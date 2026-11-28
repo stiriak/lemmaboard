@@ -12,7 +12,15 @@ import { chooseTheme, openSettings } from './helpers.ts';
 interface SavedPage {
   revision: number;
   content: {
-    elements: { id: string; type: string; pressure: boolean; colour: string; points: number[][] }[];
+    elements: {
+      id: string;
+      type: string;
+      tool: string;
+      width: number;
+      pressure: boolean;
+      colour: string;
+      points: number[][];
+    }[];
   };
 }
 
@@ -325,6 +333,101 @@ test('the eraser end of a pen erases while the pen tool is chosen', async ({ pag
   }));
   await simulatedStroke(page, 'pen', across, 7, true);
   await expect.poll(() => ids(page, pageId)).toEqual([]);
+});
+
+/** Brightness (0–255) of the ink layer at a point of the window. */
+function inkBrightnessAt(page: Page, point: { x: number; y: number }) {
+  return page.evaluate(`(() => {
+    const canvas = document.querySelectorAll('[data-testid="page-surface"] canvas')[1];
+    const rect = canvas.getBoundingClientRect();
+    const scale = canvas.width / rect.width;
+    const x = Math.round((${point.x} - rect.left) * scale);
+    const y = Math.round((${point.y} - rect.top) * scale);
+    const [r, g, b, a] = canvas.getContext('2d').getImageData(x, y, 1, 1).data;
+    return a === 0 ? 255 : (r + g + b) / 3;
+  })()`) as Promise<number>;
+}
+
+const tools = (page: Page) => page.getByRole('group', { name: 'Tool' });
+
+test('pencil and highlighter keep their own colour and width; highlighting lies behind the ink', async ({
+  page,
+}) => {
+  const pageId = await newNotebook(page, 'Highlighter');
+  await chooseTheme(page, 'Light');
+  await mouseStroke(page, 0.3, 0.3);
+  await expect.poll(() => ids(page, pageId)).toHaveLength(1);
+
+  await tools(page).getByRole('button', { name: 'Highlighter' }).click();
+  const yellow = page.getByRole('group', { name: 'Highlighter colour' }).getByRole('button', {
+    name: 'Yellow',
+  });
+  await expect(yellow).toHaveAttribute('aria-pressed', 'true');
+  await mouseStroke(page, 0.3, 0.3); // right over the ink
+  await expect.poll(async () => (await savedPage(page, pageId)).content.elements).toHaveLength(2);
+  expect((await savedPage(page, pageId)).content.elements[1]).toMatchObject({
+    tool: 'highlighter',
+    colour: 'okabe:yellow',
+    width: 5,
+    pressure: false,
+  });
+  // The middle of the (black) ink line is still dark: the yellow is behind it, not over it.
+  const start = await at(page, 0.3, 0.3);
+  await expect
+    .poll(() => inkBrightnessAt(page, { x: start.x + 50, y: start.y + 5 }))
+    .toBeLessThan(60);
+
+  await tools(page).getByRole('button', { name: 'Pencil' }).click();
+  await page
+    .getByRole('group', { name: 'Pencil colour' })
+    .getByRole('button', { name: 'Blue', exact: true })
+    .click();
+  await mouseStroke(page, 0.3, 0.6);
+  await expect.poll(async () => (await savedPage(page, pageId)).content.elements).toHaveLength(3);
+  expect((await savedPage(page, pageId)).content.elements[2]).toMatchObject({
+    tool: 'pencil',
+    colour: 'okabe:blue',
+  });
+
+  // Each tool still has its own colour.
+  await tools(page).getByRole('button', { name: 'Highlighter' }).click();
+  await expect(yellow).toHaveAttribute('aria-pressed', 'true');
+  await tools(page).getByRole('button', { name: 'Pen', exact: true }).click();
+  await expect(
+    page
+      .getByRole('group', { name: 'Pen colour' })
+      .getByRole('button', { name: 'Blue', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'false');
+  await chooseTheme(page, 'System');
+});
+
+test('the laser pointer shows a trail that fades away, and saves nothing', async ({ page }) => {
+  const pageId = await newNotebook(page, 'Laser');
+  await tools(page)
+    .getByRole('button', { name: /Laser pointer/ })
+    .click();
+  await mouseStroke(page, 0.3, 0.3);
+  // On the top layer at first...
+  expect(await paintedPixels(page, 2)).toBeGreaterThan(0);
+  // ...gone after about a second.
+  await expect.poll(() => paintedPixels(page, 2), { timeout: 4000 }).toBe(0);
+  expect(await paintedPixels(page, 1)).toBe(0);
+  expect(await ids(page, pageId)).toEqual([]);
+  await expect(page.getByRole('button', { name: /^Undo/ })).toBeDisabled();
+});
+
+test('“Highlighter only” erases the highlighting and keeps the ink', async ({ page }) => {
+  const pageId = await newNotebook(page, 'Highlighter only');
+  await mouseStroke(page, 0.3, 0.3);
+  await tools(page).getByRole('button', { name: 'Highlighter' }).click();
+  await mouseStroke(page, 0.3, 0.3);
+  await expect.poll(() => ids(page, pageId)).toHaveLength(2);
+  const [ink] = await ids(page, pageId);
+
+  await tools(page).getByRole('button', { name: 'Eraser' }).click();
+  await page.getByRole('checkbox', { name: 'Highlighter only' }).check();
+  await dragAcross(page, 0.3, 0.3);
+  await expect.poll(() => ids(page, pageId)).toEqual([ink]);
 });
 
 test('undo and redo strokes, with the buttons and the keyboard', async ({ page }) => {

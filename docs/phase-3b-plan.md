@@ -193,3 +193,9 @@ The owner accepted every recommendation:
   in the engine (`history.ts`) for drawing and erasing; `useStrokeHistory.ts` is gone. Page change `replace` added
   (for the lasso). "Highlighter only" is built into the eraser and gets its switch with the highlighter (step 2).
   The tool and eraser are remembered per device until step 5 moves them to the user.
+- **Step 2, pencil, highlighter, laser (2026-11-29):** done. Toolbar tools: Pen, Pencil, Highlighter, Eraser,
+  Laser pointer. Each drawing tool keeps its own colour and width (per device until step 5). Pencil: lighter, a fine
+  grain (a fixed speckle tile, one speckle per screen pixel), darker with more pressure. Highlighter: the bright
+  Okabe–Ito colours (`--color-highlighter-*`), see-through (35 %, 45 % on dark paper), flat ends, even width,
+  widths 3/5/8 mm, always drawn behind the ink (also while drawing, by blending its layer). Laser: red
+  (`--color-laser`) with a glow, fades in 1 s, never saved or undone. The eraser got its "Highlighter only" switch.

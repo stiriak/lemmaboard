@@ -5,7 +5,14 @@
  * The pen chosen in the toolbar stays for every page on this device (owner's request after
  * testing 3a); until one is chosen, the default pen from Settings → Pen is used.
  */
-import { DEFAULT_PEN, paperTone, type Page, type PageSummary } from '@lemmaboard/schema';
+import {
+  DEFAULT_PEN,
+  DEFAULT_TOOL_PENS,
+  paperTone,
+  type DrawingTool,
+  type Page,
+  type PageSummary,
+} from '@lemmaboard/schema';
 import type { InkEngine } from '@lemmaboard/ink-engine';
 import { useCallback, useState, type ReactNode } from 'react';
 import { SHORTCUTS, useShortcut } from '../../shared/shortcuts.ts';
@@ -26,11 +33,16 @@ interface PageWritingProps {
 
 export function PageWriting({ summary, page, toolsBefore, toolsAfter }: PageWritingProps) {
   const defaultPen = useUserSettings().data?.pen ?? DEFAULT_PEN;
-  const chosen = useInkDeviceStore((state) => state.pen);
+  const chosenPen = useInkDeviceStore((state) => state.pen);
+  const pencil = useInkDeviceStore((state) => state.pencil) ?? DEFAULT_TOOL_PENS.pencil;
+  const highlighter =
+    useInkDeviceStore((state) => state.highlighter) ?? DEFAULT_TOOL_PENS.highlighter;
   const changeDevice = useInkDeviceStore((state) => state.change);
-  const pen = chosen ?? defaultPen;
   const fingerDraws = useInkDeviceStore((state) => state.fingerDraws);
   const tool = useInkDeviceStore((state) => state.tool);
+  // Each drawing tool has its own colour and width; other tools keep the pen's.
+  const drawing: DrawingTool = tool === 'pencil' || tool === 'highlighter' ? tool : 'pen';
+  const pen = { pen: chosenPen ?? defaultPen, pencil, highlighter }[drawing];
   const eraser = useInkDeviceStore((state) => state.eraser);
   const [engine, setEngine] = useState<InkEngine | null>(null);
   const [history, setHistory] = useState({ canUndo: false, canRedo: false });
@@ -64,7 +76,7 @@ export function PageWriting({ summary, page, toolsBefore, toolsAfter }: PageWrit
               onEraserChange={(changed) => changeDevice({ eraser: changed })}
               pen={pen}
               defaultWidth={defaultPen.width}
-              onPenChange={(changed) => changeDevice({ pen: changed })}
+              onPenChange={(changed) => changeDevice({ [drawing]: changed })}
               tone={tone}
               undo={{
                 onUndo: undo,
