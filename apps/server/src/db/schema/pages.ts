@@ -1,4 +1,4 @@
-import type { PageContent, PaperSize, PaperTemplate } from '@lemmaboard/schema';
+import type { PageContent, PaperColour, PaperSize, PaperTemplate } from '@lemmaboard/schema';
 import { index, integer, jsonb, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import { softDelete, sortKey, timestamps } from './columns.ts';
 import { organisations } from './organisations.ts';
@@ -18,6 +18,7 @@ export const pages = pgTable(
     title: text('title').notNull(),
     template: text('template').$type<PaperTemplate>().notNull(),
     size: jsonb('size').$type<PaperSize>().notNull(),
+    paperColour: text('paper_colour').$type<PaperColour>().notNull().default('auto'),
     sortKey: sortKey('sort_key').notNull(),
     // Stored as it was saved; read it with migratePageContent(), which upgrades old versions.
     content: jsonb('content').$type<PageContent>().notNull(),

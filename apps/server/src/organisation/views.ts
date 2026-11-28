@@ -47,6 +47,7 @@ function toNotebook(row: NotebookRow): Notebook {
     colour: notebook.colour,
     defaultTemplate: notebook.defaultTemplate,
     defaultSize: notebook.defaultSize,
+    defaultPaperColour: notebook.defaultPaperColour,
     sortKey: notebook.sortKey,
     archivedAt: iso(notebook.archivedAt),
     // No prefs row yet means the defaults (the left join gives null).
@@ -103,6 +104,7 @@ function toPageSummary(row: PageRow, tagIds: string[]): PageSummary {
     title: page.title,
     template: page.template,
     size: page.size,
+    paperColour: page.paperColour,
     sortKey: page.sortKey,
     tagIds,
     favourite: row.favourite ?? false,

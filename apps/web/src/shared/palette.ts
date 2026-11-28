@@ -15,10 +15,14 @@ export function paletteStyle(colour: PaletteColour): CSSProperties {
   } as CSSProperties;
 }
 
-/** Like `paletteStyle`, but with the pen ink shade of the colour (see --color-ink-* in tokens.css). */
-export function inkStyle(colour: PaletteColour): CSSProperties {
+/**
+ * Like `paletteStyle`, but with the pen ink shade of the colour: for light or dark paper, or
+ * (without `tone`) for the app's mode. See --color-ink-* in tokens.css.
+ */
+export function inkStyle(colour: PaletteColour, tone?: 'light' | 'dark'): CSSProperties {
+  const name = paletteCssName(colour);
   return {
-    '--swatch': `var(--color-ink-${paletteCssName(colour)})`,
-    '--on-swatch': 'var(--color-paper)',
+    '--swatch': tone ? `var(--color-ink-on-${tone}-${name})` : `var(--color-ink-${name})`,
+    '--on-swatch': 'var(--color-surface)',
   } as CSSProperties;
 }

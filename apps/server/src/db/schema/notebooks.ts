@@ -1,4 +1,4 @@
-import type { PaletteColour, PaperSize, PaperTemplate } from '@lemmaboard/schema';
+import type { PaletteColour, PaperColour, PaperSize, PaperTemplate } from '@lemmaboard/schema';
 import { index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { softDelete, sortKey, timestamps } from './columns.ts';
 import { organisations } from './organisations.ts';
@@ -20,6 +20,7 @@ export const notebooks = pgTable(
     // Paper for new pages in this notebook. Each page keeps its own copy.
     defaultTemplate: text('default_template').$type<PaperTemplate>().notNull(),
     defaultSize: jsonb('default_size').$type<PaperSize>().notNull(),
+    defaultPaperColour: text('default_paper_colour').$type<PaperColour>().notNull().default('auto'),
     // Order on the rail and the bookshelf.
     sortKey: sortKey('sort_key').notNull(),
     ...timestamps(),

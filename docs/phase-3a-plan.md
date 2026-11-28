@@ -207,3 +207,12 @@ Nothing else new. (Recorded in `docs/licences.md`.)
 - **The pen chosen in the toolbar now stays when you switch pages** (owner's request; before, each page started
   with the default pen). It is remembered per device; Settings → Pen is the usual pen on all devices and also takes
   it into use on this one.
+- **Paper colours** (owner's request): every page has its own paper colour, chosen in the paper dialog: "Light
+  or dark mode" (the default, as before), white, cream, light blue, light green, light pink or dark. Ink and lines
+  follow the paper, not the app's mode: on dark paper black ink shows light, also in light mode. New columns
+  `pages.paper_colour` and `notebooks.default_paper_colour` (migration `0003_paper-colour`, default "auto").
+  One set of ink shades for all light papers, each with at least 3:1 contrast on every one of them (tested).
+- **Settings → Paper** (owner's request): new pages take their paper (pattern, size, colour) either from their
+  notebook ("Paper for new pages…", as before) or from the user's own paper, the same in every notebook. Stored
+  in the user's settings (`newPagePaper`); the server applies it too (`paperForNewPage()` in
+  `packages/schema/src/paper.ts`, used by browser and server).

@@ -51,25 +51,53 @@
   --color-on-palette-black: #ffffff;
 
   /*
-   * Pages (feature 6 and 15): the paper, its pattern, and pen ink. Ink names match the palette
-   * names in packages/schema/src/palette.ts. Every ink colour has at least 3:1 contrast on the
-   * paper (WCAG's rule for graphics), so on white paper the light Okabe–Ito colours are a
-   * little darker (sky blue, yellow, orange, purple). Stored colours never change; only these.
+   * Pages (features 6 and 15). Paper colours stay the same in light and dark mode ("auto" paper
+   * uses white or dark). Lines and ink come in two sets, for light and for dark paper.
+   * Every ink colour has at least 3:1 contrast on every paper of its set (WCAG's rule for
+   * graphics, tested), so on light paper the light Okabe–Ito colours are a little darker.
+   * Ink colour names match packages/schema/src/palette.ts. Stored colours never change.
    */
-  --color-paper: #ffffff;
-  --color-paper-border: #cbd3dc;
-  --color-paper-line: #b9c6d3;
-  --color-paper-line-fine: #dde5ec;
-  --color-paper-line-strong: #8fa1b3;
-  --color-paper-margin: #e8a3a3;
-  --color-ink-black: #1b2430;
-  --color-ink-blue: #0072b2;
-  --color-ink-sky-blue: #4897c4;
-  --color-ink-bluish-green: #009e73;
-  --color-ink-yellow: #9a922a;
-  --color-ink-orange: #bf8400;
-  --color-ink-vermillion: #d55e00;
-  --color-ink-reddish-purple: #c675a2;
+  --color-paper-white: #ffffff;
+  --color-paper-cream: #fbf5e1;
+  --color-paper-blue: #e6f0fa;
+  --color-paper-green: #e6f4e8;
+  --color-paper-pink: #fbe9ee;
+  --color-paper-dark: #151b22;
+  --color-paper-light-border: #cbd3dc;
+  --color-paper-light-line: #b9c6d3;
+  --color-paper-light-line-fine: #d6dfe8;
+  --color-paper-light-line-strong: #8fa1b3;
+  --color-paper-light-margin: #e8a3a3;
+  --color-paper-dark-border: #2e3a48;
+  --color-paper-dark-line: #3a4757;
+  --color-paper-dark-line-fine: #252f3b;
+  --color-paper-dark-line-strong: #55667b;
+  --color-paper-dark-margin: #7d4343;
+  --color-ink-on-light-black: #1b2430;
+  --color-ink-on-light-blue: #0072b2;
+  --color-ink-on-light-sky-blue: #438cb6;
+  --color-ink-on-light-bluish-green: #00966d;
+  --color-ink-on-light-yellow: #8e8727;
+  --color-ink-on-light-orange: #b17a00;
+  --color-ink-on-light-vermillion: #d55e00;
+  --color-ink-on-light-reddish-purple: #b86d96;
+  --color-ink-on-dark-black: #eef2f6;
+  --color-ink-on-dark-blue: #0083cd;
+  --color-ink-on-dark-sky-blue: #56b4e9;
+  --color-ink-on-dark-bluish-green: #009e73;
+  --color-ink-on-dark-yellow: #f0e442;
+  --color-ink-on-dark-orange: #e69f00;
+  --color-ink-on-dark-vermillion: #d55e00;
+  --color-ink-on-dark-reddish-purple: #cc79a7;
+  /* Pen colour swatches outside a page (Settings → Pen) follow the app's mode. */
+  --color-ink-black: var(--color-ink-on-light-black);
+  --color-ink-blue: var(--color-ink-on-light-blue);
+  --color-ink-sky-blue: var(--color-ink-on-light-sky-blue);
+  --color-ink-bluish-green: var(--color-ink-on-light-bluish-green);
+  --color-ink-yellow: var(--color-ink-on-light-yellow);
+  --color-ink-orange: var(--color-ink-on-light-orange);
+  --color-ink-vermillion: var(--color-ink-on-light-vermillion);
+  --color-ink-reddish-purple: var(--color-ink-on-light-reddish-purple);
 
   --shadow-card: 0 1px 3px rgb(27 36 48 / 12%);
   --color-overlay: rgb(27 36 48 / 40%); /* behind dialogs */
@@ -109,21 +137,14 @@
   --color-palette-black: #eef2f6;
   --color-on-palette-black: #0b1218;
 
-  /* Dark paper with dimmed lines; black ink shows light, the other colours as in Okabe–Ito. */
-  --color-paper: #151b22;
-  --color-paper-border: #2e3a48;
-  --color-paper-line: #3a4757;
-  --color-paper-line-fine: #252f3b;
-  --color-paper-line-strong: #55667b;
-  --color-paper-margin: #7d4343;
-  --color-ink-black: #eef2f6;
-  --color-ink-blue: #0083cd;
-  --color-ink-sky-blue: #56b4e9;
-  --color-ink-bluish-green: #009e73;
-  --color-ink-yellow: #f0e442;
-  --color-ink-orange: #e69f00;
-  --color-ink-vermillion: #d55e00;
-  --color-ink-reddish-purple: #cc79a7;
+  --color-ink-black: var(--color-ink-on-dark-black);
+  --color-ink-blue: var(--color-ink-on-dark-blue);
+  --color-ink-sky-blue: var(--color-ink-on-dark-sky-blue);
+  --color-ink-bluish-green: var(--color-ink-on-dark-bluish-green);
+  --color-ink-yellow: var(--color-ink-on-dark-yellow);
+  --color-ink-orange: var(--color-ink-on-dark-orange);
+  --color-ink-vermillion: var(--color-ink-on-dark-vermillion);
+  --color-ink-reddish-purple: var(--color-ink-on-dark-reddish-purple);
 
   --shadow-card: 0 1px 3px rgb(0 0 0 / 50%);
   --color-overlay: rgb(0 0 0 / 60%);

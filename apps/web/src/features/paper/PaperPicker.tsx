@@ -1,28 +1,32 @@
 /**
- * Chooses the paper of a page (or a notebook's default for new pages): the pattern, and the
- * size (a preset in portrait or landscape, a custom size in millimetres, or infinite).
+ * Chooses the paper of a page (or a default for new pages): the pattern, the size (a preset in
+ * portrait or landscape, a custom size in millimetres, or infinite) and the colour.
  */
 import {
   MAX_PAPER_MM,
   MIN_PAPER_MM,
+  PAPER_COLOURS,
+  PAPER_COLOUR_LABELS,
   PAPER_PRESETS,
   PAPER_TEMPLATES,
   PAPER_TEMPLATE_LABELS,
   presetSize,
   type Orientation,
+  type Paper,
+  type PaperColour,
   type PaperPreset,
   type PaperSize,
   type PaperTemplate,
 } from '@lemmaboard/schema';
-import { useId, useState } from 'react';
+import { Check } from 'lucide-react';
+import { useId, useState, type CSSProperties } from 'react';
 import { SelectField } from '../../shared/SelectField.tsx';
 import { TextField } from '../../shared/TextField.tsx';
 import styles from './PaperPicker.module.css';
 
 interface PaperPickerProps {
-  template: PaperTemplate;
-  size: PaperSize;
-  onChange(paper: { template: PaperTemplate; size: PaperSize }): void;
+  paper: Paper;
+  onChange(paper: Paper): void;
 }
 
 const PRESETS = Object.entries(PAPER_PRESETS) as [
@@ -39,9 +43,11 @@ function orientationOf(size: PaperSize): Orientation {
   return size.kind === 'fixed' && size.width > size.height ? 'landscape' : 'portrait';
 }
 
-export function PaperPicker({ template, size, onChange }: PaperPickerProps) {
+export function PaperPicker({ paper, onChange: changePaper }: PaperPickerProps) {
+  const { template, size } = paper;
   const orientation = orientationOf(size);
   const orientationName = useId();
+  const onChange = (changes: Partial<Paper>) => changePaper({ ...paper, ...changes });
 
   function chooseSize(choice: string) {
     if (choice === 'infinite') return onChange({ template, size: { kind: 'infinite' } });
@@ -67,7 +73,7 @@ export function PaperPicker({ template, size, onChange }: PaperPickerProps) {
       <SelectField
         label="Paper"
         value={template}
-        onChange={(event) => onChange({ template: event.target.value as PaperTemplate, size })}
+        onChange={(event) => onChange({ template: event.target.value as PaperTemplate })}
       >
         {PAPER_TEMPLATES.map((name) => (
           <option key={name} value={name}>
@@ -118,6 +124,8 @@ export function PaperPicker({ template, size, onChange }: PaperPickerProps) {
         </fieldset>
       )}
 
+      <PaperColourChoice value={paper.colour} onChange={(colour) => onChange({ colour })} />
+
       {size.kind === 'fixed' && size.preset === 'custom' && (
         <CustomSize
           width={size.width}
@@ -128,6 +136,39 @@ export function PaperPicker({ template, size, onChange }: PaperPickerProps) {
         />
       )}
     </div>
+  );
+}
+
+/** The paper colour, each with its name (never colour alone). */
+function PaperColourChoice(props: { value: PaperColour; onChange(colour: PaperColour): void }) {
+  const name = useId();
+  return (
+    <fieldset className={styles.colours}>
+      <legend className={styles.legend}>Paper colour</legend>
+      {PAPER_COLOURS.map((colour) => (
+        <label key={colour} className={styles.colourChoice}>
+          <input
+            type="radio"
+            name={name}
+            className="visually-hidden"
+            checked={props.value === colour}
+            onChange={() => props.onChange(colour)}
+          />
+          <span
+            className={`${styles.paperSwatch} ${colour === 'auto' ? styles.autoSwatch : ''}`}
+            style={
+              {
+                '--paper': `var(--color-paper-${colour})`,
+                '--paper-ink': `var(--color-ink-on-${colour === 'dark' ? 'dark' : 'light'}-black)`,
+              } as CSSProperties
+            }
+          >
+            {props.value === colour && <Check size={14} aria-hidden />}
+          </span>
+          {PAPER_COLOUR_LABELS[colour]}
+        </label>
+      ))}
+    </fieldset>
   );
 }
 

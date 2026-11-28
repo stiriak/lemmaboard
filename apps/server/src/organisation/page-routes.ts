@@ -15,6 +15,7 @@ import {
   migratePageContent,
   pageSchema,
   pageSummarySchema,
+  paperForNewPage,
   setPageTagsSchema,
   updatePageSchema,
 } from '@lemmaboard/schema';
@@ -25,6 +26,7 @@ import { loggedIn } from '../auth/require-login.ts';
 import { notebookUserPrefs, pageTags, pageUserPrefs, pages, tags } from '../db/schema/index.ts';
 import { HttpError } from '../http-error.ts';
 import { alreadyExists, findPage, findSection } from './access.ts';
+import { readSettings } from './settings-routes.ts';
 import type { OrganisationRoutesOptions } from './routes.ts';
 import { pageSummaryView } from './views.ts';
 
@@ -61,6 +63,8 @@ export const pageRoutes: FastifyPluginAsyncZod<OrganisationRoutesOptions> = asyn
       const { user, organisationId } = loggedIn(request);
       const body = request.body;
       const { notebook } = await findSection(db, organisationId, body.sectionId);
+      // Paper not given: from the notebook, or the user's own (Settings → Paper).
+      const paper = paperForNewPage(notebook, (await readSettings(db, user.id)).newPagePaper);
       const inserted = await db
         .insert(pages)
         .values({
@@ -69,8 +73,9 @@ export const pageRoutes: FastifyPluginAsyncZod<OrganisationRoutesOptions> = asyn
           sectionId: body.sectionId,
           title: body.title,
           sortKey: body.sortKey,
-          template: body.template ?? notebook.defaultTemplate,
-          size: body.size ?? notebook.defaultSize,
+          template: body.template ?? paper.template,
+          size: body.size ?? paper.size,
+          paperColour: body.paperColour ?? paper.colour,
           content: emptyPageContent(),
         })
         .onConflictDoNothing()

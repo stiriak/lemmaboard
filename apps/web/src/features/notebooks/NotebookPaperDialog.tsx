@@ -1,5 +1,5 @@
 /** The paper that new pages in a notebook start with. Existing pages keep their own. */
-import type { Notebook, PaperSize, PaperTemplate } from '@lemmaboard/schema';
+import type { Notebook, Paper } from '@lemmaboard/schema';
 import { useEffect, useState } from 'react';
 import { Button } from '../../shared/Button.tsx';
 import { Dialog, DialogButtons } from '../../shared/Dialog.tsx';
@@ -14,15 +14,17 @@ interface Props {
 
 export function NotebookPaperDialog({ open, onOpenChange, notebook }: Props) {
   const update = useUpdateNotebook();
-  const [paper, setPaper] = useState<{ template: PaperTemplate; size: PaperSize }>({
+  const fromNotebook = (): Paper => ({
     template: notebook.defaultTemplate,
     size: notebook.defaultSize,
+    colour: notebook.defaultPaperColour,
   });
+  const [paper, setPaper] = useState<Paper>(fromNotebook);
 
   // Start from the notebook's paper each time the dialog opens, and only then: a reload of the
   // same data while it is open must not undo what was chosen.
   useEffect(() => {
-    if (open) setPaper({ template: notebook.defaultTemplate, size: notebook.defaultSize });
+    if (open) setPaper(fromNotebook());
   }, [open]);
 
   return (
@@ -32,7 +34,7 @@ export function NotebookPaperDialog({ open, onOpenChange, notebook }: Props) {
       title="Paper for new pages"
       description={`New pages in “${notebook.name}” start with this paper. Existing pages keep theirs.`}
     >
-      <PaperPicker template={paper.template} size={paper.size} onChange={setPaper} />
+      <PaperPicker paper={paper} onChange={setPaper} />
       <DialogButtons>
         <Button onClick={() => onOpenChange(false)}>Cancel</Button>
         <Button
@@ -40,7 +42,11 @@ export function NotebookPaperDialog({ open, onOpenChange, notebook }: Props) {
           onClick={() => {
             update.mutate({
               id: notebook.id,
-              changes: { defaultTemplate: paper.template, defaultSize: paper.size },
+              changes: {
+                defaultTemplate: paper.template,
+                defaultSize: paper.size,
+                defaultPaperColour: paper.colour,
+              },
             });
             onOpenChange(false);
           }}

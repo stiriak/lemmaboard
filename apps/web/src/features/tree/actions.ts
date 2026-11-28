@@ -3,9 +3,11 @@
  * Each one sends the request and shows the change at once (see useTreeMutation.ts).
  */
 import {
+  DEFAULT_PAPER_COLOUR,
   DEFAULT_PAPER_SIZE,
   DEFAULT_PAPER_TEMPLATE,
   emptyPageContent,
+  paperForNewPage,
   type CreateNotebook,
   type CreatePage,
   type CreateSection,
@@ -18,8 +20,11 @@ import {
   type UpdatePage,
   type UpdateSection,
   type Tree,
+  type UserSettings,
 } from '@lemmaboard/schema';
 import { api } from '../../api/client.ts';
+import { queryClient } from '../../api/queryClient.ts';
+import { SETTINGS_KEY } from '../layout/useSharedLayout.ts';
 import { TREE_KEY } from './useTree.ts';
 import { replaceById, useTreeMutation } from './useTreeMutation.ts';
 
@@ -42,6 +47,7 @@ export function useCreateNotebook() {
           sortKey: input.sortKey,
           defaultTemplate: input.defaultTemplate ?? DEFAULT_PAPER_TEMPLATE,
           defaultSize: input.defaultSize ?? DEFAULT_PAPER_SIZE,
+          defaultPaperColour: input.defaultPaperColour ?? DEFAULT_PAPER_COLOUR,
           archivedAt: null,
           railLabel: null,
           showOnRail: input.showOnRail ?? true,
@@ -141,16 +147,26 @@ export function useCreatePage() {
     request: (input: CreatePage) =>
       api<PageSummary>('/api/v1/pages', { method: 'POST', body: input }),
     apply: (tree, input) => {
-      // Paper defaults come from the notebook, as on the server.
+      // Paper not given: from the notebook or the user's own paper (Settings → Paper), as on
+      // the server.
       const section = tree.sections.find((s) => s.id === input.sectionId);
       const notebook = tree.notebooks.find((n) => n.id === section?.notebookId);
+      const paper = paperForNewPage(
+        notebook ?? {
+          defaultTemplate: DEFAULT_PAPER_TEMPLATE,
+          defaultSize: DEFAULT_PAPER_SIZE,
+          defaultPaperColour: DEFAULT_PAPER_COLOUR,
+        },
+        queryClient.getQueryData<UserSettings>(SETTINGS_KEY)?.newPagePaper,
+      );
       const page: PageSummary = {
         id: input.id,
         sectionId: input.sectionId,
         title: input.title.trim(),
         sortKey: input.sortKey,
-        template: input.template ?? notebook?.defaultTemplate ?? DEFAULT_PAPER_TEMPLATE,
-        size: input.size ?? notebook?.defaultSize ?? DEFAULT_PAPER_SIZE,
+        template: input.template ?? paper.template,
+        size: input.size ?? paper.size,
+        paperColour: input.paperColour ?? paper.colour,
         tagIds: [],
         favourite: false,
         lastOpenedAt: null,

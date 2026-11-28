@@ -5,6 +5,7 @@
  * newer than its own last change.
  */
 import { z } from 'zod';
+import { newPagePaperSchema } from './paper.ts';
 import { penSettingsSchema } from './pen.ts';
 
 export const layoutSettingsSchema = z.object({
@@ -39,6 +40,8 @@ export const userSettingsSchema = z
     sharedLayout: sharedLayoutSchema.optional(),
     /** The default pen (Settings → Pen); every page opens with it. */
     pen: penSettingsSchema.optional(),
+    /** Where new pages get their paper (Settings → Paper). Missing: from the notebook. */
+    newPagePaper: newPagePaperSchema.optional(),
   })
   .loose();
 

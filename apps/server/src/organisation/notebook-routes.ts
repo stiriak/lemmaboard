@@ -6,6 +6,7 @@
  *   DELETE /api/v1/notebooks/:id        move to the trash
  */
 import {
+  DEFAULT_PAPER_COLOUR,
   DEFAULT_PAPER_SIZE,
   DEFAULT_PAPER_TEMPLATE,
   createNotebookSchema,
@@ -46,6 +47,7 @@ export const notebookRoutes: FastifyPluginAsyncZod<OrganisationRoutesOptions> = 
           sortKey: body.sortKey,
           defaultTemplate: body.defaultTemplate ?? DEFAULT_PAPER_TEMPLATE,
           defaultSize: body.defaultSize ?? DEFAULT_PAPER_SIZE,
+          defaultPaperColour: body.defaultPaperColour ?? DEFAULT_PAPER_COLOUR,
         })
         .onConflictDoNothing()
         .returning({ id: notebooks.id });

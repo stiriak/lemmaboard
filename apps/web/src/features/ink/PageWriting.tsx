@@ -4,8 +4,9 @@
  * The pen chosen in the toolbar stays for every page on this device (owner's request after
  * testing 3a); until one is chosen, the default pen from Settings → Pen is used.
  */
-import { DEFAULT_PEN, type Page, type PageSummary } from '@lemmaboard/schema';
+import { DEFAULT_PEN, paperTone, type Page, type PageSummary } from '@lemmaboard/schema';
 import { SHORTCUTS, useShortcut } from '../../shared/shortcuts.ts';
+import { useAppliedTheme } from '../../theme/theme.ts';
 import { useUserSettings } from '../layout/useSharedLayout.ts';
 import { useInkDeviceStore } from './inkDeviceStore.ts';
 import { PageCanvas } from './PageCanvas.tsx';
@@ -20,6 +21,7 @@ export function PageWriting({ summary, page }: { summary: PageSummary; page: Pag
   const pen = chosen ?? defaultPen;
   const fingerDraws = useInkDeviceStore((state) => state.fingerDraws);
   const history = useStrokeHistory(summary.id);
+  const tone = paperTone(summary.paperColour, useAppliedTheme());
 
   useShortcut(SHORTCUTS.undo, history.undo);
   useShortcut(SHORTCUTS.redo, history.redo);
@@ -39,6 +41,7 @@ export function PageWriting({ summary, page }: { summary: PageSummary; page: Pag
             pen={pen}
             defaultWidth={defaultPen.width}
             onPenChange={(changed) => changeDevice({ pen: changed })}
+            tone={tone}
             undo={{
               onUndo: history.undo,
               onRedo: history.redo,

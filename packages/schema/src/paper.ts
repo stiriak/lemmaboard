@@ -102,3 +102,65 @@ export function presetSize(preset: PaperPreset, orientation: Orientation): Paper
 /** The default for new notebooks and pages: A4 portrait. */
 export const DEFAULT_PAPER_SIZE: PaperSize = presetSize('a4', 'portrait');
 export const DEFAULT_PAPER_TEMPLATE: PaperTemplate = 'blank';
+
+/**
+ * Paper colours. "auto" follows the app's light or dark mode; the others stay the same in both
+ * modes. Ink is shown in shades that suit the paper (light or dark), never by changing the data.
+ */
+export const PAPER_COLOURS = ['auto', 'white', 'cream', 'blue', 'green', 'pink', 'dark'] as const;
+
+export const paperColourSchema = z.enum(PAPER_COLOURS);
+export type PaperColour = z.infer<typeof paperColourSchema>;
+
+export const PAPER_COLOUR_LABELS: Readonly<Record<PaperColour, string>> = {
+  auto: 'Light or dark mode',
+  white: 'White',
+  cream: 'Cream',
+  blue: 'Light blue',
+  green: 'Light green',
+  pink: 'Light pink',
+  dark: 'Dark',
+};
+
+export const DEFAULT_PAPER_COLOUR: PaperColour = 'auto';
+
+/** Whether the paper is light or dark, which decides the ink shades and line colours. */
+export function paperTone(colour: PaperColour, mode: 'light' | 'dark'): 'light' | 'dark' {
+  if (colour === 'auto') return mode;
+  return colour === 'dark' ? 'dark' : 'light';
+}
+
+/** The paper as one value: pattern, size and colour. */
+export const paperSchema = z.object({
+  template: paperTemplateSchema,
+  size: paperSizeSchema,
+  colour: paperColourSchema,
+});
+export type Paper = z.infer<typeof paperSchema>;
+
+/**
+ * Where new pages get their paper (Settings → Paper): from the notebook they are in (each
+ * notebook has its own default), or always the user's own paper.
+ */
+export const newPagePaperSchema = z.object({
+  from: z.enum(['notebook', 'mine']),
+  paper: paperSchema,
+});
+export type NewPagePaper = z.infer<typeof newPagePaperSchema>;
+
+/** The paper a new page gets when nothing else is chosen (used by browser and server alike). */
+export function paperForNewPage(
+  notebook: {
+    defaultTemplate: PaperTemplate;
+    defaultSize: PaperSize;
+    defaultPaperColour: PaperColour;
+  },
+  newPagePaper: NewPagePaper | undefined,
+): Paper {
+  if (newPagePaper?.from === 'mine') return newPagePaper.paper;
+  return {
+    template: notebook.defaultTemplate,
+    size: notebook.defaultSize,
+    colour: notebook.defaultPaperColour,
+  };
+}

@@ -2,6 +2,7 @@
  * One page: its title (edit in place), tags, paper, and the drawing area (features/ink).
  */
 import {
+  PAPER_COLOUR_LABELS,
   PAPER_PRESETS,
   PAPER_TEMPLATE_LABELS,
   type Page,
@@ -65,7 +66,10 @@ export function PageView({ page }: { page: PageSummary }) {
         <FavouriteButton page={page} />
         <Button variant="plain" onClick={() => setPaperOpen(true)}>
           <FileCog size={18} aria-hidden />
-          <span>{paperDescription(page.size, PAPER_TEMPLATE_LABELS[page.template])}</span>
+          <span>
+            {paperDescription(page.size, PAPER_TEMPLATE_LABELS[page.template])}
+            {page.paperColour !== 'auto' && ` · ${PAPER_COLOUR_LABELS[page.paperColour]}`}
+          </span>
         </Button>
         <div className={styles.tags}>
           <PageTags page={page} />

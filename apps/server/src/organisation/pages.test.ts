@@ -72,6 +72,38 @@ describe('pages', () => {
     expect(page).toMatchObject({ template: 'graph', size: { kind: 'infinite' } });
   });
 
+  it('take the paper colour of their notebook, and may have their own', async () => {
+    const notebook = await api.createNotebook({ defaultPaperColour: 'cream' });
+    const section = await api.createSection(notebook.id);
+    expect((await api.createPage(section.id)).paperColour).toBe('cream');
+    const own = await api.createPage(section.id, { paperColour: 'dark' });
+    expect(own.paperColour).toBe('dark');
+    const changed = await api.expectStatus<PageSummary>(200, 'PATCH', `/api/v1/pages/${own.id}`, {
+      paperColour: 'green',
+    });
+    expect(changed.paperColour).toBe('green');
+  });
+
+  it('use the user’s own paper when Settings → Paper says so', async () => {
+    const notebook = await api.createNotebook({ defaultTemplate: 'lined' });
+    const section = await api.createSection(notebook.id);
+    const paper = { template: 'grid', size: presetSize('a5', 'portrait'), colour: 'blue' };
+    await api.expectStatus(200, 'PUT', '/api/v1/settings/new-page-paper', { from: 'mine', paper });
+    expect(await api.createPage(section.id)).toMatchObject({
+      template: 'grid',
+      size: paper.size,
+      paperColour: 'blue',
+    });
+    await api.expectStatus(200, 'PUT', '/api/v1/settings/new-page-paper', {
+      from: 'notebook',
+      paper,
+    });
+    expect(await api.createPage(section.id)).toMatchObject({
+      template: 'lined',
+      paperColour: 'auto',
+    });
+  });
+
   it('may have an empty title', async () => {
     const { section } = await createNotebookWithPage(api);
     expect((await api.createPage(section.id, { title: '' })).title).toBe('');

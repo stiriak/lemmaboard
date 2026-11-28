@@ -22,6 +22,13 @@
       "when": 1795798474900,
       "tag": "0002_notebooks-sections-pages",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795866259628,
+      "tag": "0003_paper-colour",
+      "breakpoints": true
     }
   ]
 }

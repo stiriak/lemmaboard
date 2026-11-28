@@ -290,3 +290,67 @@ test('a page fitted to the width stays fitted when the window changes size', asy
   await expect(level).toHaveText(before!);
   expect(fitted).not.toBe(before);
 });
+
+test('paper colour: dark paper in light mode shows light ink; Settings → Paper gives new pages my paper', async ({
+  page,
+}) => {
+  const pageId = await newNotebook(page, 'Paper colour');
+  await page.getByRole('radio', { name: 'Light' }).click();
+  await page
+    .getByRole('group', { name: 'Pen colour' })
+    .getByRole('button', { name: 'Black' })
+    .click();
+  await mouseStroke(page, 0.3, 0.3);
+  await expectSaved(page);
+
+  await page.getByRole('button', { name: /A4 portrait/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Paper for this page' });
+  await dialog.getByText('Dark', { exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('button', { name: /A4 portrait · Blank · Dark/ })).toBeVisible();
+
+  const paperBrightness = () =>
+    page.evaluate(`(() => {
+      const canvas = document.querySelectorAll('[data-testid="page-surface"] canvas')[0];
+      const [r, g, b] = canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height * 0.7, 1, 1).data;
+      return (r + g + b) / 3;
+    })()`) as Promise<number>;
+  await expect.poll(paperBrightness).toBeLessThan(60);
+  const response = await page.request.get(`/api/v1/pages/${pageId}`);
+  expect((await response.json()).paperColour).toBe('dark');
+
+  // This notebook's new pages are lined...
+  await page.getByRole('button', { name: 'Actions for Paper colour', exact: true }).first().click();
+  await page.getByRole('menuitem', { name: 'Paper for new pages…' }).click();
+  const notebookPaper = page.getByRole('dialog', { name: 'Paper for new pages' });
+  await notebookPaper.getByLabel('Paper', { exact: true }).selectOption({ label: 'Lined' });
+  await notebookPaper.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'New page' }).first().click();
+  await expect(page.getByRole('button', { name: /A4 portrait · Lined/ })).toBeVisible();
+
+  // ...until Settings → Paper says "my paper" (blank A4, as the standard paper, so that tests
+  // running at the same time are not affected).
+  const standard = {
+    template: 'blank',
+    size: { kind: 'fixed', preset: 'a4', width: 210, height: 297 },
+    colour: 'auto',
+  };
+  await page.request.put('/api/v1/settings/new-page-paper', {
+    data: { from: 'notebook', paper: standard },
+  });
+  const notebookUrl = page.url();
+  await page.goto('/settings/paper');
+  await page.getByText('My paper, in every notebook').click();
+  await expect(page.getByRole('region', { name: 'My paper' })).toBeVisible();
+  await expect
+    .poll(async () => (await (await page.request.get('/api/v1/settings')).json()).newPagePaper)
+    .toEqual({ from: 'mine', paper: standard });
+  await page.goto(notebookUrl);
+  await page.getByRole('button', { name: 'New page' }).first().click();
+  await expect(page.getByRole('button', { name: /^A4 portrait · Blank$/ })).toBeVisible();
+
+  await page.request.put('/api/v1/settings/new-page-paper', {
+    data: { from: 'notebook', paper: standard },
+  });
+  await page.getByRole('radio', { name: 'System' }).click();
+});

@@ -19,10 +19,12 @@ interface PenToolbarProps {
   /** The default width from Settings → Pen, shown as an extra button if it is not a preset. */
   defaultWidth: number;
   onPenChange(pen: Pen): void;
+  /** Light or dark paper: the swatches show ink as it looks on this page. */
+  tone: 'light' | 'dark';
   undo: { onUndo(): void; onRedo(): void; canUndo: boolean; canRedo: boolean };
 }
 
-export function PenToolbar({ pen, defaultWidth, onPenChange, undo }: PenToolbarProps) {
+export function PenToolbar({ pen, defaultWidth, onPenChange, tone, undo }: PenToolbarProps) {
   const fingerDraws = useInkDeviceStore((state) => state.fingerDraws);
   const changeDevice = useInkDeviceStore((state) => state.change);
   // "Draw with finger" only matters on screens you can touch.
@@ -42,7 +44,7 @@ export function PenToolbar({ pen, defaultWidth, onPenChange, undo }: PenToolbarP
             key={colour}
             type="button"
             className={styles.colour}
-            style={inkStyle(colour)}
+            style={inkStyle(colour, tone)}
             aria-pressed={pen.colour === colour}
             aria-label={PALETTE_LABELS[colour]}
             title={PALETTE_LABELS[colour]}
@@ -66,7 +68,7 @@ export function PenToolbar({ pen, defaultWidth, onPenChange, undo }: PenToolbarP
               style={
                 {
                   '--dot': `${Math.round(3 + width * 9)}px`,
-                  ...inkStyle(pen.colour),
+                  ...inkStyle(pen.colour, tone),
                 } as CSSProperties
               }
             />

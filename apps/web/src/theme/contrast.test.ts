@@ -67,10 +67,17 @@ const PAIRS: [string, string, number][] = [
     const name = paletteCssName(colour);
     return [`on-palette-${name}`, `palette-${name}`, 4.5];
   }),
-  // Pen ink on the paper (graphics: 3:1).
+  // Pen ink on every paper colour of its set (graphics: 3:1).
+  ...['white', 'cream', 'blue', 'green', 'pink'].flatMap((paper) =>
+    PALETTE_COLOURS.map((colour): [string, string, number] => [
+      `ink-on-light-${paletteCssName(colour)}`,
+      `paper-${paper}`,
+      3,
+    ]),
+  ),
   ...PALETTE_COLOURS.map((colour): [string, string, number] => [
-    `ink-${paletteCssName(colour)}`,
-    'paper',
+    `ink-on-dark-${paletteCssName(colour)}`,
+    'paper-dark',
     3,
   ]),
 ];

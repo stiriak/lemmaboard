@@ -55,3 +55,13 @@ describe('paper sizes', () => {
     expect(paperSizeSchema.safeParse({ kind: 'round' }).success).toBe(false);
   });
 });
+
+describe('paper colour', () => {
+  it('"auto" follows the mode, the others keep their tone', async () => {
+    const { paperTone } = await import('./paper.ts');
+    expect(paperTone('auto', 'dark')).toBe('dark');
+    expect(paperTone('auto', 'light')).toBe('light');
+    expect(paperTone('cream', 'dark')).toBe('light');
+    expect(paperTone('dark', 'light')).toBe('dark');
+  });
+});

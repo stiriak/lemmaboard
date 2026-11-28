@@ -9,6 +9,7 @@ import { InkEngine, type Pen } from '@lemmaboard/ink-engine';
 import {
   compareSortKeys,
   newId,
+  paperTone,
   sortKeyBetween,
   type Element,
   type Page,
@@ -86,7 +87,12 @@ export function PageCanvas({
   useEffect(() => engine?.setElements(elements), [engine, elements]);
   useEffect(() => engine?.setPen(pen), [engine, pen]);
   useEffect(() => engine?.setFingerDraws(fingerDraws), [engine, fingerDraws]);
-  useEffect(() => engine?.setAppearance(readAppearance()), [engine, theme]);
+  // The paper's own colour, with ink and lines for light or dark paper.
+  const paperColour = summary.paperColour;
+  useEffect(
+    () => engine?.setAppearance(readAppearance(paperColour, paperTone(paperColour, theme))),
+    [engine, theme, paperColour],
+  );
 
   const zoomIn = useCallback(() => engine?.zoomBy(ZOOM_STEP), [engine]);
   const zoomOut = useCallback(() => engine?.zoomBy(1 / ZOOM_STEP), [engine]);

@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { idSchema } from './ids.ts';
 import { pageContentSchema } from './page-content.ts';
 import { paletteColourSchema } from './palette.ts';
-import { paperSizeSchema, paperTemplateSchema } from './paper.ts';
+import { paperColourSchema, paperSizeSchema, paperTemplateSchema } from './paper.ts';
 import { railLabelSchema } from './rail-label.ts';
 import { sortKeySchema } from './sort-keys.ts';
 
@@ -30,6 +30,7 @@ export const notebookSchema = z.object({
   colour: paletteColourSchema,
   defaultTemplate: paperTemplateSchema,
   defaultSize: paperSizeSchema,
+  defaultPaperColour: paperColourSchema,
   sortKey: sortKeySchema,
   archivedAt: isoDate.nullable(),
   // The user's own choices for this notebook (see notebook_user_prefs):
@@ -55,6 +56,7 @@ export const pageSummarySchema = z.object({
   title: z.string(),
   template: paperTemplateSchema,
   size: paperSizeSchema,
+  paperColour: paperColourSchema,
   sortKey: sortKeySchema,
   tagIds: z.array(idSchema),
   favourite: z.boolean(),
@@ -94,6 +96,7 @@ export const createNotebookSchema = z.object({
   sortKey: sortKeySchema,
   defaultTemplate: paperTemplateSchema.optional(),
   defaultSize: paperSizeSchema.optional(),
+  defaultPaperColour: paperColourSchema.optional(),
   /** Whether it appears on the rail (the device setting "new notebooks on the rail"). */
   showOnRail: z.boolean().optional(),
 });
@@ -105,6 +108,7 @@ export const updateNotebookSchema = z.object({
   sortKey: sortKeySchema.optional(),
   defaultTemplate: paperTemplateSchema.optional(),
   defaultSize: paperSizeSchema.optional(),
+  defaultPaperColour: paperColourSchema.optional(),
   archived: z.boolean().optional(),
 });
 
@@ -128,7 +132,7 @@ export const updateSectionSchema = z.object({
   sortKey: sortKeySchema.optional(),
 });
 
-/** Template and size default to the notebook's. */
+/** Template, size and paper colour default to the notebook's. */
 export const createPageSchema = z.object({
   id: idSchema,
   sectionId: idSchema,
@@ -136,6 +140,7 @@ export const createPageSchema = z.object({
   sortKey: sortKeySchema,
   template: paperTemplateSchema.optional(),
   size: paperSizeSchema.optional(),
+  paperColour: paperColourSchema.optional(),
 });
 
 /** A new `sectionId` moves the page (also into another notebook); send a new `sortKey` with it. */
@@ -145,6 +150,7 @@ export const updatePageSchema = z.object({
   sectionId: idSchema.optional(),
   template: paperTemplateSchema.optional(),
   size: paperSizeSchema.optional(),
+  paperColour: paperColourSchema.optional(),
   favourite: z.boolean().optional(),
 });
 

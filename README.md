@@ -29,6 +29,8 @@ rejection, erasers, selecting ink and offline saving come in Phase 3b. The full 
   The toolbar above the page chooses colour and width (it stays when you switch pages); **Menu → Pen** sets your
   usual pen for all devices.
   Ink is saved a moment after you lift the pen ("Saved" above the page).
+- **Paper**: the paper button above a page sets its pattern, size and colour (white, cream, pastels, dark, or
+  following light/dark mode). **Menu → Paper** chooses whether new pages take their notebook's paper or your own.
 - **Tags**: the "Tags" button above a page; **Menu → Tags** lists every tag and its pages.
 - **Layout**: **Menu → Layout** chooses rail or dropdown, tree or tabs, left or right and your writing hand, for
   this device. "Use on all my devices" sends it to your other devices.

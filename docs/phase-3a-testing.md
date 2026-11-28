@@ -52,3 +52,14 @@ Open <http://localhost:8100> (or your HTTPS address on the iPad) and log in. No 
 
 - [ ] Fill a whole A4 page with handwriting on the iPad: writing stays smooth at the end, and zooming/scrolling
       does not stutter. If it does, note how full the page was — there is a planned improvement for that
+
+## 4. After the first test (2026-11-28)
+
+- [ ] Quick strokes ("=", "+", "x", short ticks) look like what you drew: no straight tail, no straight piece
+      behind the pen while writing
+- [ ] Choose a width and colour in the toolbar, open another page: they are still chosen
+- [ ] Paper button: each paper colour (white, cream, light blue, light green, light pink, dark). On dark paper in
+      light mode, black ink shows light; on cream paper in dark mode, ink is dark
+- [ ] **Menu → Paper**: "My paper, in every notebook" with your choice → a new page in any notebook gets it;
+      back to "Each notebook's paper" → new pages follow the notebook's "Paper for new pages…" again
+- [ ] Drag the edge of the sections/pages panel to make it wider or narrower; the width is kept after a reload

@@ -137,7 +137,7 @@ session cookie.
 | `POST /tags`, `PATCH /tags/:id`, `DELETE /tags/:id` | Tags (names unique per organisation, ignoring case) |
 | `GET /trash`, `POST /trash/:kind/:id/restore`, `DELETE /trash/:kind/:id` | "Recently deleted": list, restore, delete for good |
 | `POST /pages/:id/changes` | Save what is drawn: add or remove elements (safe to repeat; never overwrites another device's strokes) |
-| `GET /settings`, `PUT /settings/shared-layout`, `PUT /settings/pen` | Settings on the server; "use this layout on all my devices"; the default pen |
+| `GET /settings`, `PUT /settings/shared-layout`, `PUT /settings/pen`, `PUT /settings/new-page-paper` | Settings on the server; "use this layout on all my devices"; the default pen; where new pages get their paper |
 
 The browser makes the IDs (UUIDv7) and sort keys of new things, so it can later create them offline; the server
 checks them and answers 409 if an ID is already taken.

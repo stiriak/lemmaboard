@@ -38,3 +38,53 @@
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
 }
+
+.colours {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.colourChoice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.colourChoice:hover {
+  background: var(--color-surface-hover);
+}
+
+.colourChoice:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+.colourChoice:has(input:checked) {
+  font-weight: 600;
+}
+
+.paperSwatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.25rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+}
+
+/* "Light or dark mode": half white, half dark. */
+.autoSwatch {
+  background: linear-gradient(135deg, var(--color-paper-white) 50%, var(--color-paper-dark) 50%);
+  color: var(--color-accent);
+}
