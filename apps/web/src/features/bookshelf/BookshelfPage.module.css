@@ -1,3 +1,45 @@
+/*
+ * Two columns: favourite and recent pages on the left, the notebooks on the right (owner's wish).
+ * The page column is left out when it is empty (no favourites, nothing opened yet).
+ */
+.home {
+  display: grid;
+  grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+  grid-template-areas: 'pages notebooks';
+  align-items: start;
+  gap: 2rem;
+  max-width: 90rem;
+}
+
+.home:has(.pages:empty) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'notebooks';
+}
+
+.pages {
+  grid-area: pages;
+}
+
+.pages:empty {
+  display: none;
+}
+
+.notebooks {
+  grid-area: notebooks;
+  min-width: 0;
+}
+
+/* Narrow screens (iPad in portrait with panels, phones): one column, the pages first. */
+@media (max-width: 760px) {
+  .home,
+  .home:has(.pages:empty) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'pages'
+      'notebooks';
+  }
+}
+
 .header {
   display: flex;
   flex-wrap: wrap;
