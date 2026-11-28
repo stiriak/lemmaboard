@@ -16,97 +16,91 @@
 
 ## Current status
 
-Last updated: 2026-11-28.
+Last updated: 2026-11-28 (end of the session).
 
-- **Phase:** 3a (ink basics), **approved 2026-11-28** (`docs/phase-3a-plan.md`, answers at its end). Built, waiting for the owner's test.
-  - Step 1 done: `packages/schema` has `elements.ts` (stroke element), `pen.ts` (widths, colours, default pen),
-    `page-changes.ts` (add/remove changes, `applyPageChanges`); page content stays version 1. Server:
-    `POST /api/v1/pages/:id/changes` (`organisation/page-content-routes.ts`, row lock, 5 MB body limit) and
-    `PUT /api/v1/settings/pen`.
-  - Step 2 done: `packages/ink-engine` (perfect-freehand 1.2.3). Pure, tested parts: `camera.ts`, `paper/`
-    (geometry + templates), `stroke/` (points, outline), `input/input-router.ts`. Browser parts (tested from step 3
-    on): `input/dom-input.ts`, `render/renderer.ts` (3 canvas layers), `engine.ts` (`InkEngine`). The Dockerfile
-    copies its package.json for the install step; the server image does not need it.
-  - Step 3 done: `apps/web/src/features/ink/`: `PageCanvas.tsx` (hosts the engine; replaces the old placeholder
-    sheet in PageView), `page-saver.ts` (tested: batching, retries, ordering after tree changes) and `pageInk.ts`
-    (the app's saver, shown = saved content + unsaved changes), `appearance.ts` (colours from tokens),
-    `SaveStatus`, `ZoomControls`, `useWarnUnsaved` (in AppLayout). Tokens `--color-paper*`, `--color-ink-*` (3:1
-    on paper, tested). Query client now in `src/api/queryClient.ts`. Browser tests: `tests/e2e/ink.spec.ts`
-    (simulated pen/finger via dispatched PointerEvents).
-  - Step 4 done: `PageWriting.tsx` (pen state: default from settings, toolbar choice per visit), `PenToolbar.tsx`,
-    `useStrokeHistory.ts` (undo/redo of this visit's strokes), `PenSettingsPage.tsx` (/settings/pen, Menu → Pen),
-    `ScribbleTip.tsx`, `inkDeviceStore.ts` (Draw with finger, tip seen; per device). Shortcuts gained `shift` and
-    `notWhileTyping`. Engine refits a fitted page on resize. Docs: `docs/ink-engine.md`, `docs/phase-3a-testing.md`.
-  - **Owner's first test (2026-11-28):** drawing, backgrounds, zoom, undo/redo, colours, dark mode work. Fixed after
-    it (one commit each): straight tails on quick strokes (perfect-freehand works in px; `stroke/outline.ts` now
-    uses 1/50 mm units, pen without streamline), toolbar pen stays across pages (`inkDeviceStore.pen`), paper
-    colours per page + notebook default + Settings → Paper (`newPagePaper`, `paperForNewPage()`, migration 0003,
-    tokens `--color-paper-*`, `--color-ink-on-light|dark-*`), resizable panel (`PanelResizer.tsx`,
-    `panelWidths.ts`). Section 4 of `docs/phase-3a-testing.md` lists what to retest.
-  - Known: `organise.spec.ts` "drag notebooks on the rail" failed once with 62 tests in parallel (passes alone and on
-    rerun; CI retries once).
-  - **Phase 3a is built; waiting for the owner's test** (`docs/phase-3a-testing.md`). The iPad-sized test config
-    (Chromium with iPad size/touch, all e2e) is easy to recreate: copy playwright.config.ts's projects with
-    `devices['iPad Pro 11 landscape']` and `browserName: 'chromium'`, set `webServer.cwd` to the repo.
-- **Phase 2 is finished** (owner tested it, 2026-11-28). Plan and decisions: `docs/phase-2-plan.md`.
-  Earlier: `docs/phase-1-plan.md` and `docs/phase-0-plan.md` (section 1, "Decisions").
+### Where we left off
+
+- **Phase 3a (ink basics) is built, plus the fixes from the owner's first iPad test. The owner has NOT retested yet**
+  (no time at the end of the session). Nothing is half-done; the working tree was clean.
+- Last code commit: `026d494` ("Resizable sections-and-pages panel"), already pushed; only this hand-over commit
+  was not pushed at the end of the session. Whether the owner has rebuilt Docker with these changes is unknown.
+- Waiting for: the owner's retest with **section 4 of `docs/phase-3a-testing.md`**, above all quick "=", "+", "x"
+  with the Apple Pencil (the straight-tail fix), then the OK on Phase 3a. After that comes the Phase 3b plan.
+- Open question the owner did not answer yet: Settings → Paper ("My paper, in every notebook") covers pattern,
+  size **and** colour; the owner asked for colour. Ask whether that is right or should be colour only.
+
+### Owner's first test of 3a (2026-11-28) and what was done
+
+- Worked: drawing on the tablet (pen and finger), backgrounds, zoom, undo/redo, colours, light/dark mode.
+- Reported and fixed (one commit each, all noted at the end of `docs/phase-3a-plan.md`):
+  1. Straight tail on quick strokes / straight line behind the pen: perfect-freehand works in px and draws the last
+     3 units straight; with mm that was 3 mm. `stroke/outline.ts` now uses 1/50 mm units; the pen has no
+     streamline. Regression test in `stroke/stroke.test.ts`. (Delay with Scribble on = Scribble; tip says turn off.)
+  2. Pen width reset when switching pages: the toolbar pen now stays, per device (`inkDeviceStore.pen`);
+     Settings → Pen is the usual pen for all devices and also takes it into use on this device.
+  3. Paper colour regardless of light/dark mode: per page (paper dialog): auto (follow mode, default), white,
+     cream, light blue, light green, light pink, dark. Ink/lines follow the paper's tone. Notebook default paper
+     colour. Settings → Paper: new pages from the notebook or "my paper" (`newPagePaper` in user settings,
+     `paperForNewPage()` in `packages/schema/src/paper.ts`, used by browser and server). Migration
+     `0003_paper-colour`. Tokens `--color-paper-<colour>`, `--color-paper-light|dark-*`, `--color-ink-on-light|dark-*`
+     (3:1 on every paper, tested); `--color-ink-*` are aliases that follow the app's mode.
+  4. Resizable sections-and-pages panel: `features/workspace/PanelResizer.tsx`, `panelWidths.ts` (per device).
+
+### Phase 3a in short (plan, answers and decisions: `docs/phase-3a-plan.md`; how it works: `docs/ink-engine.md`)
+
+- `packages/schema`: `elements.ts` (stroke: raw points `[x mm, y mm, pressure]`, palette colour, width, `z` sort
+  key), `pen.ts`, `page-changes.ts` (add/remove changes, `applyPageChanges`). Page content stays schemaVersion 1
+  (rule: the version only goes up when old documents must change).
+- Server: `POST /api/v1/pages/:id/changes` (`organisation/page-content-routes.ts`, row lock, 5 MB limit),
+  `PUT /api/v1/settings/pen`, `PUT /api/v1/settings/new-page-paper`.
+- `packages/ink-engine` (no React; perfect-freehand 1.2.3): `camera.ts`, `input/` (dom-input, tested
+  input-router), `stroke/`, `paper/` (tested template geometry), `render/renderer.ts` (3 canvas layers),
+  `engine.ts` (`InkEngine`). Lined paper 8 mm (owner's answer).
+- Web `features/ink/`: `PageWriting.tsx` → `PenToolbar.tsx` + `PageCanvas.tsx` (hosts the engine),
+  `page-saver.ts` (tested; batching, retries, waits for tree changes) + `pageInk.ts`, `useStrokeHistory.ts`
+  (undo/redo of this visit's strokes), `PenSettingsPage.tsx`, `ScribbleTip.tsx`, `inkDeviceStore.ts`,
+  `appearance.ts`, `useWarnUnsaved.ts`. Paper: `features/paper/PaperPicker.tsx`, `PaperSettingsPage.tsx`.
+- Browser tests: `tests/e2e/ink.spec.ts` (pen/finger simulated with dispatched PointerEvents), resizing in
+  `layout.spec.ts`. All 62 e2e pass at desktop and iPad size (Chromium). Known: `organise.spec.ts` "drag notebooks
+  on the rail" failed once with all tests in parallel (passes alone and on rerun; CI retries once).
+- iPad-sized local test run: a Playwright config with the projects of `playwright.config.ts`, the webkit-ipad
+  project using `devices['iPad Pro 11 landscape']` with `browserName: 'chromium'`, and `webServer.cwd` set to the
+  repo. (WebKit itself does not run in the sandbox; CI runs it.)
+
+### Earlier phases
+
+- **Phase 2 is finished** (owner tested it, 2026-11-28): notebooks/sections/pages, layouts, Ctrl+K, drag and drop,
+  tags, trash. Plan and decisions: `docs/phase-2-plan.md`. Earlier: `docs/phase-1-plan.md`, `docs/phase-0-plan.md`
+  (section 1 "Decisions", section 6 phase list).
+- **Phase 1 is finished.** CI green; the owner tested standalone and combined runs (2026-11-27).
 - **No release yet:** the owner does not want `v0.1.0` (or any release) until Lemmaboard works as a note-taking app.
   Do not ask about it again before then.
-- **Phase 1 is finished.** CI is green; the owner tested the standalone and combined runs (2026-11-27).
 - **Owner's setup:** Lemmaboard runs from `~/projects/lemmaboard`, Plancil from `~/docker/plancil` (real `.env`).
   `~/projects/plancil` is Plancil's source copy with another DB password. Both Plancil folders are the same Docker
   project "plancil": never tell the owner to run `docker compose` in `~/projects/plancil`. The combined stack lives
   in `~/projects/compose.yaml` and includes `../docker/plancil/docker-compose.yml` + `plancil-combined.yaml`.
-- **What Phase 2 built** (for orientation):
-  - Commit 1: `packages/schema` gained `sort-keys.ts` (fractional-indexing; compare by char code), `palette.ts`
-    (Okabe–Ito names), `paper.ts` (templates, sizes in mm, presets), `page-content.ts` (v1, `migratePageContent`),
-    `rail-label.ts`. Tables notebooks, sections, pages, tags, page_tags, notebook_user_prefs, page_user_prefs
-    (migration `0002_notebooks-sections-pages`, `sort_key` is `COLLATE "C"`). Palette tokens in `tokens.css`
-    with contrast tests.
-  - Supply chain (own commits): pnpm 7-day minimum release age + trust policy, lockfile rebuilt, Docker images and
-    GitHub Actions pinned (`docs/updating-dependencies.md`).
-  - Commit 2: API in `apps/server/src/organisation/` (tree, notebooks, sections, pages, tags, trash, settings), shapes
-    in `packages/schema/src/organisation.ts` and `layout.ts`. Tests use `apiAs()` / `otherOrganisationSession()` from
-    `src/testing/organisation-helpers.ts`; `isolation.test.ts` checks organisations are kept apart.
-  - Commit 3: web screens. `features/tree/` (useTree, optimistic `actions.ts`), `features/bookshelf/`,
-    `features/workspace/` (/page/:id with Sidebar, SectionTree, PageView), `features/notebooks/` (menu, new
-    notebook), `features/paper/PaperPicker`, `features/trash/`, `app/UserMenu.tsx`. Shared: Dialog, Menu (Radix),
-    ColourPicker, Toast, ConfirmDialog, NameColourDialog, `palette.ts` (`--swatch` variables). Screens use
-    `shared/Screen.module.css` for spacing. Browser tests: `tests/e2e/notebooks.spec.ts`.
-  - Rename in place (owner's request): `shared/InlineEdit.tsx`, "Colour" submenu in `shared/Menu.tsx`.
-  - Commit 4: layout. `features/layout/` (Zustand store, rules in `layout-logic.ts`, Settings → Layout page,
-    shared layout sync), `features/navigation/` (NotebookRail, AllNotebooksDialog, NotebookDropdown,
-    NotebookHeading), `features/workspace/WorkspaceFrame.tsx` (arranges panels; Ctrl+\ via `shared/shortcuts.ts`),
-    SectionTabs + PageListPanel (tabs layout), `useSectionMenu.tsx`. Browser tests: `tests/e2e/layout.spec.ts`;
-    all e2e tests reuse the login from `tests/e2e/login.setup.ts`.
-  - Commit 5: Ctrl+K (`features/switcher/`, own search in `search.ts`), drag and drop (dnd-kit; `shared/dnd.ts`,
-    `features/tree/moves.ts`, `features/workspace/useTreeDrag.ts` with `treeCollisions`), tags
-    (`features/tags/`, `features/tree/tag-actions.ts`), favourites/recent (`features/bookshelf/PageShortcuts.tsx`),
-    "Move to…" for pages. Browser tests: `tests/e2e/organise.spec.ts`. Owner checklist: `docs/phase-2-testing.md`.
-  - After the first CI run: each test browser has its own school (`E2E_SCHOOLS=1`, `tests/e2e/helpers.ts`);
-    tree changes are sent in order (`scope` in `useTreeMutation.ts`) and applied on screen synchronously.
-- CI is green for Phase 2 (`f5d567d`, 2026-11-27), including the iPad-sized WebKit tests. CI results can be read
-  without login: `curl https://api.github.com/repos/stiriak/lemmaboard/actions/runs` (allow `api.github.com`), then
-  the e2e job's check-run `/annotations`.
-  - After the owner's iPad test: dragged items float above everything (`shared/DragPreview.tsx`, dnd-kit
-    DragOverlay in a portal); dropping outside a list changes nothing; feedback where a page lands
-    (`shared/justMoved.ts`, `shared/Highlight.module.css`: drop target highlighted while dragging, moved item lights
-    up 1.6 s after a drop). Last commit of the session: `44b1bb4`.
-- **Owner's test of Phase 2 (2026-11-27):** CI green; the owner worked through the app on the computer and the iPad
-  (Apple Pencil): "everything's working so far". Two requests came out of it and are done (floating drag copy,
-  feedback where a page lands).
+- CI results can be read without login: `curl https://api.github.com/repos/stiriak/lemmaboard/actions/runs` (allow
+  `api.github.com`), then the e2e job's check-run `/annotations`.
 
 ## How to continue (next session)
 
-When the owner says "let's continue" (or similar), do this, in order:
+When the owner says "let's pick up where we left off", "let's continue" (or similar), it means: **continue Phase 3a
+from "Where we left off" above.** Do this, in order:
 
-1. Read `docs/SPEC.md`, this file and `docs/phase-3a-plan.md`, then `git log --oneline -15` and `git status`.
-   If commits are not pushed yet ("ahead of origin"), remind the owner to run `git push` in their own terminal.
-2. Ask how the Phase 3a test went (`docs/phase-3a-testing.md`, especially writing on the iPad, a full page, dark
-   mode). Fix what they report first (small commits, tests, note it in `docs/phase-3a-plan.md`).
-   With the owner's OK on 3a: mark it finished here and write `docs/phase-3b-plan.md` (palm rejection with all
+1. Read `docs/SPEC.md`, this file and `docs/phase-3a-plan.md` (especially its last section, "Found in the owner's
+   test on the iPad"), then `git log --oneline -15` and `git status`.
+   If commits are not pushed ("ahead of origin"), remind the owner to run `git push` in their own terminal, then
+   `docker compose up -d --build` (the database adds the paper colour columns by itself on start). Check CI.
+2. Ask the owner, briefly, in one message:
+   - Did the retest (section 4 of `docs/phase-3a-testing.md`) go well? Above all: do quick "=", "+", "x" with the
+     Pencil now look right (no straight tail)? Anything else from sections 1–3 (full page, dark mode, turning the
+     iPad)?
+   - Settings → Paper: should "my paper" cover pattern, size and colour (as built), or colour only?
+3. Fix what they report first (small commits, tests, note it at the end of `docs/phase-3a-plan.md`).
+4. With the owner's OK on 3a: mark it finished here and write `docs/phase-3b-plan.md` (palm rejection with all
    rules + debug overlay, erasers, highlighter, lasso, full undo/redo incl. two-/three-finger taps, offline-first
-   saving with Dexie and a service worker; see `docs/phase-0-plan.md` section 6). Wait for approval.
+   saving with Dexie and a service worker; see `docs/phase-0-plan.md` section 6 and the "Not in 3a" list in
+   `docs/phase-3a-plan.md`). Wait for approval before any code.
 
 Update this section after every commit, so the next session can continue from here.
 
