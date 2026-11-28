@@ -1,5 +1,5 @@
 /**
- * The things drawn on a page ("elements"). Phase 3a has one kind: the pen stroke.
+ * The things drawn on a page ("elements"). So far one kind: the stroke (pen, pencil, highlighter).
  * Later phases add shapes, equations, text, images, ... to the `elementSchema` union.
  *
  * All positions are in millimetres on the page (see paper.ts).
@@ -23,7 +23,8 @@ export const strokePointSchema = z.tuple([coordinate, coordinate, z.number().min
 
 export type StrokePoint = z.infer<typeof strokePointSchema>;
 
-export const strokeToolSchema = z.enum(['pen']); // 'pencil' and 'highlighter' follow in 3b
+/** What drew the stroke. Laser strokes (Phase 3b) are never saved, so they are not here. */
+export const strokeToolSchema = z.enum(['pen', 'pencil', 'highlighter']);
 
 export const strokeSchema = z.object({
   id: idSchema,

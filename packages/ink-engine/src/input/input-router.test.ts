@@ -16,15 +16,18 @@ function router(fingerDraws = false) {
 describe('input router', () => {
   it('draws with the pen, passing on every coalesced point', () => {
     const r = router();
-    expect(r.down(pen())).toEqual([{ kind: 'stroke-start', sample: pen() }]);
+    expect(r.down(pen())).toEqual([{ kind: 'stroke-start', sample: pen(), eraser: false }]);
     const points = [pen({ x: 1 }), pen({ x: 2 })];
     expect(r.move(points)).toEqual([{ kind: 'stroke-move', samples: points }]);
     expect(r.up(1)).toEqual([{ kind: 'stroke-end' }]);
     expect(r.isDrawing).toBe(false);
   });
 
-  it('ignores the eraser end of a pen (Phase 3b)', () => {
-    expect(router().down(pen({ buttons: 32 }))).toEqual([]);
+  it('erases with the eraser end of a pen', () => {
+    const r = router();
+    const eraserEnd = pen({ button: 5, buttons: 32 });
+    expect(r.down(eraserEnd)).toEqual([{ kind: 'stroke-start', sample: eraserEnd, eraser: true }]);
+    expect(r.move([pen({ buttons: 32, x: 3 })])[0]?.kind).toBe('stroke-move');
   });
 
   it('ignores touches while the pen is writing, until they are lifted', () => {
@@ -41,7 +44,7 @@ describe('input router', () => {
     r.down(finger(10, 0, 0));
     expect(r.down(pen())).toEqual([
       { kind: 'stroke-cancel' },
-      { kind: 'stroke-start', sample: pen() },
+      { kind: 'stroke-start', sample: pen(), eraser: false },
     ]);
   });
 

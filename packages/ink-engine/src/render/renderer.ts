@@ -156,6 +156,17 @@ export class Renderer {
     });
   }
 
+  /** The eraser's outline where it is (or nothing), so you can see what it will touch. */
+  drawEraser(scene: Scene, centre: { x: number; y: number } | null, radius: number): void {
+    const ctx = this.begin(this.live, scene.camera);
+    if (!centre) return;
+    ctx.beginPath();
+    ctx.arc(centre.x, centre.y, radius, 0, 2 * Math.PI);
+    ctx.lineWidth = 1.5 / scene.camera.scale;
+    ctx.strokeStyle = scene.appearance.pageBorder;
+    ctx.stroke();
+  }
+
   private paintStrokes(ctx: CanvasRenderingContext2D, scene: Scene, elements: readonly Element[]) {
     const visible = visibleBox(scene);
     for (const element of elements) {

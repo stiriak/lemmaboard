@@ -184,3 +184,12 @@ The owner accepted every recommendation:
    they would be too faint. The standard colours stay the default.
 4. **Pencil:** yes, as a simple pencil look (lighter, fine grain, darker when pressed).
 5. **Laser:** red, fades after about a second, as described.
+
+## Progress
+
+- **Step 1, erasers (2026-11-29):** done. Tool buttons Pen / Eraser; eraser options "Whole strokes" / "Partial" and
+  three sizes (10, 24, 48 px on screen, the same at every zoom, so zooming in erases more precisely). The eraser's
+  outline shows where it is while erasing. The pen's eraser end erases whatever tool is chosen. Undo/redo now lives
+  in the engine (`history.ts`) for drawing and erasing; `useStrokeHistory.ts` is gone. Page change `replace` added
+  (for the lasso). "Highlighter only" is built into the eraser and gets its switch with the highlighter (step 2).
+  The tool and eraser are remembered per device until step 5 moves them to the user.

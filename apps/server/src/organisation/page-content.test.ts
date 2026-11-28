@@ -57,6 +57,28 @@ describe('page changes', () => {
     expect((await openPage()).content.elements).toEqual([a]);
   });
 
+  it('replace a stroke (moved with the lasso), and an erase in one go', async () => {
+    const a = stroke();
+    const b = stroke();
+    await changes({
+      changes: [
+        { op: 'add', element: a },
+        { op: 'add', element: b },
+      ],
+    });
+    const moved = { ...a, points: [[30, 40, 0.5]] as Stroke['points'] };
+    // Erasing part of b: b goes, its piece arrives, in one request.
+    const piece = { ...b, id: newId(), points: [b.points[0]!] };
+    await changes({
+      changes: [
+        { op: 'replace', element: moved },
+        { op: 'remove', id: b.id },
+        { op: 'add', element: piece },
+      ],
+    });
+    expect((await openPage()).content.elements).toEqual([moved, piece]);
+  });
+
   it('are harmless when sent twice (a retry after a network error)', async () => {
     const body = { changes: [{ op: 'add', element: stroke() }] };
     await changes(body);

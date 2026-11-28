@@ -11,7 +11,9 @@ import { chooseTheme, openSettings } from './helpers.ts';
 
 interface SavedPage {
   revision: number;
-  content: { elements: { type: string; pressure: boolean; colour: string; points: number[][] }[] };
+  content: {
+    elements: { id: string; type: string; pressure: boolean; colour: string; points: number[][] }[];
+  };
 }
 
 /** A new notebook, opened on its first page; returns the page's ID. */
@@ -71,16 +73,20 @@ async function simulatedStroke(
   kind: 'pen' | 'touch',
   points: { x: number; y: number; pressure: number }[],
   pointerId = 7,
+  /** The pen's eraser end instead of its tip (Wacom, Surface pen, S Pen with button). */
+  eraserEnd = false,
 ) {
+  const down = eraserEnd ? 32 : 1;
   const send = (type: string, p: { x: number; y: number; pressure: number }, buttons: number) =>
     page.evaluate(`document.querySelector('[data-testid="page-surface"]').dispatchEvent(
       new PointerEvent('${type}', {
         bubbles: true, cancelable: true, isPrimary: true, pointerId: ${pointerId},
         pointerType: '${kind}', clientX: ${p.x}, clientY: ${p.y}, pressure: ${p.pressure},
-        button: ${type === 'pointermove' ? -1 : 0}, buttons: ${buttons}, width: 1, height: 1,
+        button: ${type === 'pointermove' ? -1 : eraserEnd ? 5 : 0}, buttons: ${buttons},
+        width: 1, height: 1,
       }))`);
-  await send('pointerdown', points[0]!, 1);
-  for (const point of points.slice(1)) await send('pointermove', point, 1);
+  await send('pointerdown', points[0]!, down);
+  for (const point of points.slice(1)) await send('pointermove', point, down);
   await send('pointerup', points.at(-1)!, 0);
 }
 
@@ -245,6 +251,81 @@ async function mouseStroke(page: Page, fx: number, fy: number) {
   await page.mouse.move(start.x + 100, start.y + 10, { steps: 8 });
   await page.mouse.up();
 }
+
+/** A vertical mouse drag through the middle of the stroke `mouseStroke` draws at (fx, fy). */
+async function dragAcross(page: Page, fx: number, fy: number) {
+  const start = await at(page, fx, fy);
+  await page.mouse.move(start.x + 50, start.y - 40);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 50, start.y + 50, { steps: 10 });
+  await page.mouse.up();
+}
+
+const ids = async (page: Page, pageId: string) =>
+  (await savedPage(page, pageId)).content.elements.map((e) => e.id);
+
+test('the eraser removes whole strokes; undo and redo bring them back and take them again', async ({
+  page,
+}) => {
+  const pageId = await newNotebook(page, 'Eraser');
+  await mouseStroke(page, 0.3, 0.3);
+  await mouseStroke(page, 0.3, 0.6);
+  await expect.poll(() => ids(page, pageId)).toHaveLength(2);
+  const [first, second] = await ids(page, pageId);
+
+  await page.getByRole('button', { name: 'Eraser', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Whole strokes' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await dragAcross(page, 0.3, 0.3);
+  await expect.poll(() => ids(page, pageId)).toEqual([second]);
+
+  await page.getByRole('button', { name: /^Undo/ }).click();
+  await expect.poll(() => ids(page, pageId)).toEqual(expect.arrayContaining([first, second]));
+  await page.keyboard.press('Control+Shift+Z');
+  await expect.poll(() => ids(page, pageId)).toEqual([second]);
+  // Back to the pen for the other tests (the tool is remembered on this device).
+  await page.getByRole('button', { name: 'Pen', exact: true }).click();
+});
+
+test('the partial eraser cuts a stroke in two', async ({ page }) => {
+  const pageId = await newNotebook(page, 'Partial eraser');
+  await mouseStroke(page, 0.3, 0.3);
+  await expect.poll(() => ids(page, pageId)).toHaveLength(1);
+  const [original] = await ids(page, pageId);
+
+  await page.getByRole('button', { name: 'Eraser', exact: true }).click();
+  await page.getByRole('button', { name: 'Partial', exact: true }).click();
+  await page.getByRole('button', { name: 'Small eraser' }).click();
+  await dragAcross(page, 0.3, 0.3);
+  await expect.poll(() => ids(page, pageId)).toHaveLength(2);
+  expect(await ids(page, pageId)).not.toContain(original);
+
+  // Undo puts the whole stroke back.
+  await page.keyboard.press('Control+Z');
+  await expect.poll(() => ids(page, pageId)).toEqual([original]);
+  await page.getByRole('button', { name: 'Whole strokes' }).click();
+  await page.getByRole('button', { name: 'Pen', exact: true }).click();
+});
+
+test('the eraser end of a pen erases while the pen tool is chosen', async ({ page }) => {
+  const pageId = await newNotebook(page, 'Eraser end');
+  await mouseStroke(page, 0.3, 0.3);
+  await expect.poll(() => ids(page, pageId)).toHaveLength(1);
+  await expect(page.getByRole('button', { name: 'Pen', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  const start = await at(page, 0.3, 0.3);
+  const across = Array.from({ length: 10 }, (_, i) => ({
+    x: start.x + 50,
+    y: start.y - 40 + i * 10,
+    pressure: 0.5,
+  }));
+  await simulatedStroke(page, 'pen', across, 7, true);
+  await expect.poll(() => ids(page, pageId)).toEqual([]);
+});
 
 test('undo and redo strokes, with the buttons and the keyboard', async ({ page }) => {
   const pageId = await newNotebook(page, 'Undo');

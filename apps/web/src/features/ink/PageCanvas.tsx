@@ -5,7 +5,7 @@
  * The engine is not React; this component creates it once per page and passes it every change
  * in a `useEffect` ("after drawing the screen, also tell the engine").
  */
-import { InkEngine, type Pen } from '@lemmaboard/ink-engine';
+import { InkEngine, type Eraser, type Pen, type Tool } from '@lemmaboard/ink-engine';
 import {
   compareSortKeys,
   newId,
@@ -32,9 +32,13 @@ interface PageCanvasProps {
   /** The page with its content, once loaded. */
   page: Page | undefined;
   pen: Pen;
+  tool: Tool;
+  eraser: Eraser;
   fingerDraws?: boolean;
-  /** Called with each stroke drawn on this visit (for undo). */
-  onStrokeDrawn?(stroke: Stroke): void;
+  /** The engine of this page once it exists (null when it is gone), e.g. for undo and redo. */
+  onEngine?(engine: InkEngine | null): void;
+  /** Whether undo and redo are possible now. */
+  onHistoryChange?(state: { canUndo: boolean; canRedo: boolean }): void;
   /** Extra tools shown before the zoom controls (the pen toolbar). */
   tools?: React.ReactNode;
 }
@@ -43,8 +47,11 @@ export function PageCanvas({
   summary,
   page,
   pen,
+  tool,
+  eraser,
   fingerDraws = false,
-  onStrokeDrawn,
+  onEngine,
+  onHistoryChange,
   tools,
 }: PageCanvasProps) {
   const surface = useRef<HTMLDivElement>(null);
@@ -56,24 +63,30 @@ export function PageCanvas({
 
   // The engine calls back into React when a stroke is finished. It must see the newest
   // values, without being created again on every change: keep them in a ref.
-  const latest = useRef({ elements, onStrokeDrawn, topZ: null as string | null });
+  const latest = useRef({ elements, onEngine, onHistoryChange, topZ: null as string | null });
   latest.current.elements = elements;
-  latest.current.onStrokeDrawn = onStrokeDrawn;
+  latest.current.onEngine = onEngine;
+  latest.current.onHistoryChange = onHistoryChange;
 
   const pageId = summary.id;
   useEffect(() => {
     const created = new InkEngine(surface.current!, {
-      onStrokeFinished: (draft) => {
+      newStroke: (draft) => {
         const stroke: Stroke = { ...draft, type: 'stroke', id: newId(), z: nextZ(latest.current) };
         latest.current.topZ = stroke.z;
-        pageSaver.add(pageId, { op: 'add', element: stroke });
-        latest.current.onStrokeDrawn?.(stroke);
         return stroke;
       },
+      onChanges: (changes) => {
+        for (const change of changes) pageSaver.add(pageId, change);
+      },
+      onHistoryChange: (state) => latest.current.onHistoryChange?.(state),
       onZoomChange: setZoom,
     });
     setEngine(created);
+    latest.current.onEngine?.(created);
     return () => {
+      latest.current.onEngine?.(null);
+      latest.current.onHistoryChange?.({ canUndo: false, canRedo: false });
       created.destroy();
       // Leaving the page: send its last strokes now instead of after the pause.
       pageSaver.flush(pageId);
@@ -86,6 +99,8 @@ export function PageCanvas({
   useEffect(() => engine?.setPage(size, summary.template), [engine, size, summary.template]);
   useEffect(() => engine?.setElements(elements), [engine, elements]);
   useEffect(() => engine?.setPen(pen), [engine, pen]);
+  useEffect(() => engine?.setTool(tool), [engine, tool]);
+  useEffect(() => engine?.setEraser(eraser), [engine, eraser]);
   useEffect(() => engine?.setFingerDraws(fingerDraws), [engine, fingerDraws]);
   // The paper's own colour, with ink and lines for light or dark paper.
   const paperColour = summary.paperColour;

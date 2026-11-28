@@ -57,3 +57,75 @@
   outline-offset: -2px;
   background: var(--color-surface-hover);
 }
+
+/* Tool buttons (pen, eraser): 44 px, the chosen one outlined and shaded. */
+.tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.tool:hover {
+  background: var(--color-surface-hover);
+}
+
+.tool[aria-pressed='true'] {
+  border-color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+/* Two or more choices side by side, like a switch (eraser: whole strokes / partial). */
+.segment {
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.segment:first-child {
+  border-radius: 0.5rem 0 0 0.5rem;
+}
+
+.segment:last-child {
+  border-radius: 0 0.5rem 0.5rem 0;
+}
+
+.group:has(> .segment) {
+  gap: 0;
+}
+
+.segment + .segment {
+  margin-left: -1px;
+}
+
+.segment[aria-pressed='true'] {
+  border-color: var(--color-text);
+  background: var(--color-surface-hover);
+  font-weight: 600;
+}
+
+.tool:focus-visible,
+.segment:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* The eraser size: an empty circle that grows with it. */
+.ring {
+  width: var(--ring);
+  height: var(--ring);
+  border: 2px solid var(--color-text);
+  border-radius: 50%;
+}

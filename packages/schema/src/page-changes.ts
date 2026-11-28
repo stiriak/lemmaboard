@@ -3,9 +3,13 @@
  *
  * The browser sends *changes* ("add this stroke", "remove that one") instead of the whole
  * page. Requests stay small, and two devices drawing on the same page never overwrite each
- * other. Both changes are safe to repeat: adding an element that is already there, or removing
- * one that is gone, does nothing. So a request that is sent again after a network error is
- * harmless.
+ * other. Every change is safe to repeat: adding an element that is already there, removing one
+ * that is gone, or replacing one that is gone does nothing. So a request that is sent again
+ * after a network error is harmless.
+ *
+ *   add      a new element (a stroke drawn, or put back by undo)
+ *   remove   an element (erased, deleted, or taken back by undo)
+ *   replace  an element by a changed version with the same ID (moved, resized, recoloured)
  */
 import { z } from 'zod';
 import { elementSchema, type Element } from './elements.ts';
@@ -15,6 +19,7 @@ import type { PageContent } from './page-content.ts';
 export const pageChangeSchema = z.discriminatedUnion('op', [
   z.object({ op: z.literal('add'), element: elementSchema }),
   z.object({ op: z.literal('remove'), id: idSchema }),
+  z.object({ op: z.literal('replace'), element: elementSchema }),
 ]);
 
 export type PageChange = z.infer<typeof pageChangeSchema>;
@@ -39,6 +44,9 @@ export function applyPageChanges(
   for (const change of changes) {
     if (change.op === 'add') {
       if (!elements.has(change.element.id)) elements.set(change.element.id, change.element);
+    } else if (change.op === 'replace') {
+      // Only an element that is still there; one erased meanwhile (another device) stays gone.
+      if (elements.has(change.element.id)) elements.set(change.element.id, change.element);
     } else {
       elements.delete(change.id);
     }

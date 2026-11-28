@@ -2,19 +2,23 @@
  * The ink engine: everything that happens inside the drawing area of a page.
  *
  * The web app creates one per open page, gives it a <div>, and then only says what to show
- * (`setPage`, `setElements`, `setAppearance`) and which pen to use (`setPen`). When a stroke is
- * finished, the engine calls `onStrokeFinished` with its points; the app gives it an ID and a
- * place in the drawing order, saves it, and hands it back (see `EngineOptions`).
+ * (`setPage`, `setElements`, `setAppearance`) and which tool to use (`setTool`, `setPen`,
+ * `setEraser`). Everything done on the page (a stroke drawn, an erase, undo, redo) comes back
+ * as page changes through `onChanges`, for the app to save (see `EngineOptions`). The engine
+ * keeps the undo history of the page while it is open.
  *
  * No React in here (spec), so the same engine can run in a native app later.
  */
-import type {
-  Element,
-  PaletteColour,
-  PaperSize,
-  PaperTemplate,
-  Stroke,
-  StrokePoint,
+import {
+  applyPageChanges,
+  emptyPageContent,
+  type Element,
+  type PageChange,
+  type PaletteColour,
+  type PaperSize,
+  type PaperTemplate,
+  type Stroke,
+  type StrokePoint,
 } from '@lemmaboard/schema';
 import {
   fitWidth,
@@ -28,6 +32,7 @@ import {
   type Point,
   type Viewport,
 } from './camera.ts';
+import { History, type EditStep } from './history.ts';
 import { listenToInput } from './input/dom-input.ts';
 import { InputRouter, type InputAction, type PointerSample } from './input/input-router.ts';
 import { Renderer, type Appearance, type Scene } from './render/renderer.ts';
@@ -38,6 +43,7 @@ import {
   minDistanceFor,
   roundPoint,
 } from './stroke/points.ts';
+import { EraserGesture, type EraserSettings } from './tools/eraser.ts';
 
 /** A finished stroke before the app has given it an ID and a place in the drawing order. */
 export interface StrokeDraft {
@@ -55,12 +61,27 @@ export interface Pen {
   width: number;
 }
 
+/** The tool for the pen tip, the mouse and a drawing finger. (A pen's eraser end always erases.) */
+export type Tool = 'pen' | 'eraser';
+
+/** Eraser sizes: a circle of this diameter on screen (CSS px), whatever the zoom. */
+export const ERASER_SIZES_PX = { small: 10, medium: 24, large: 48 } as const;
+export type EraserSize = keyof typeof ERASER_SIZES_PX;
+
+export interface Eraser extends EraserSettings {
+  size: EraserSize;
+}
+
 export interface EngineOptions {
   /**
-   * Called when a stroke is finished. Return the complete stroke (with `id` and `z`): the
-   * engine shows it at once, so there is no flicker before `setElements` brings it back.
+   * A stroke is finished: return it complete, with an ID and a place in the drawing order
+   * (`z`). The engine shows it at once and passes it on through `onChanges`.
    */
-  onStrokeFinished(draft: StrokeDraft): Stroke;
+  newStroke(draft: StrokeDraft): Stroke;
+  /** Something changed on the page (drawn, erased, undone, redone): save these changes. */
+  onChanges(changes: PageChange[]): void;
+  /** Whether undo and redo are possible now (for the buttons). */
+  onHistoryChange?(state: { canUndo: boolean; canRedo: boolean }): void;
   /** Called when the zoom level changes (1 = 100 %). */
   onZoomChange?(zoom: number): void;
 }
@@ -78,6 +99,9 @@ export class InkEngine {
   private sizeKey = '';
   private elements: readonly Element[] = [];
   private pen: Pen = { colour: 'okabe:black', width: 0.6 };
+  private tool: Tool = 'pen';
+  private eraser: Eraser = { mode: 'stroke', size: 'medium', highlighterOnly: false };
+  private readonly history = new History();
   private appearance: Appearance = {
     inkColour: () => '#000',
     paper: '#fff',
@@ -87,6 +111,8 @@ export class InkEngine {
 
   /** The stroke being drawn. */
   private current: (StrokeDraft & { lastSeen: StrokePoint | null }) | null = null;
+  /** The eraser gesture going on (instead of `current`). */
+  private erasing: EraserGesture | null = null;
   private dirty: Record<Layer, boolean> = { paper: false, ink: false, live: false };
   private frame = 0;
 
@@ -154,6 +180,25 @@ export class InkEngine {
     this.pen = pen;
   }
 
+  setTool(tool: Tool): void {
+    this.tool = tool;
+  }
+
+  setEraser(eraser: Eraser): void {
+    this.eraser = eraser;
+  }
+
+  /** Takes back the last thing done on this page (while it is open). */
+  undo(): void {
+    if (this.current || this.erasing) return; // not in the middle of a stroke
+    this.apply(this.history.undo());
+  }
+
+  redo(): void {
+    if (this.current || this.erasing) return;
+    this.apply(this.history.redo());
+  }
+
   setFingerDraws(fingerDraws: boolean): void {
     this.router.update({ fingerDraws });
   }
@@ -186,17 +231,27 @@ export class InkEngine {
     for (const action of actions) {
       switch (action.kind) {
         case 'stroke-start':
-          this.startStroke(action.sample);
+          if (action.eraser || this.tool === 'eraser') this.startErasing(action.sample);
+          else this.startStroke(action.sample);
           break;
         case 'stroke-move':
-          for (const sample of action.samples) this.addSample(sample);
+          if (this.erasing) {
+            for (const sample of action.samples) this.erase(sample);
+          } else {
+            for (const sample of action.samples) this.addSample(sample);
+          }
           this.invalidate('live');
           break;
         case 'stroke-end':
-          this.finishStroke();
+          if (this.erasing) this.finishErasing();
+          else this.finishStroke();
           break;
         case 'stroke-cancel':
           this.current = null;
+          if (this.erasing) {
+            this.erasing = null; // nothing was sent yet: the page is as before
+            this.invalidate('ink');
+          }
           this.invalidate('live');
           break;
         case 'pan':
@@ -239,7 +294,7 @@ export class InkEngine {
     this.current = null;
     if (!stroke) return;
     finishPoints(stroke.points, stroke.lastSeen);
-    const finished = this.options.onStrokeFinished({
+    const finished = this.options.newStroke({
       tool: stroke.tool,
       colour: stroke.colour,
       width: stroke.width,
@@ -248,6 +303,60 @@ export class InkEngine {
     });
     this.setElements([...this.elements, finished]);
     this.invalidate('live');
+    this.record({
+      changes: [{ op: 'add', element: finished }],
+      undo: [{ op: 'remove', id: finished.id }],
+    });
+  }
+
+  // ── Erasing ──────────────────────────────────────────────────────────────
+
+  private startErasing(sample: PointerSample): void {
+    this.erasing = new EraserGesture(this.elements, this.eraser);
+    this.erase(sample);
+    this.invalidate('live');
+  }
+
+  private erase(sample: PointerSample): void {
+    const radius = ERASER_SIZES_PX[this.eraser.size] / 2 / this.camera.scale;
+    if (this.erasing?.moveTo(toPage(this.camera, sample), radius)) this.invalidate('ink');
+  }
+
+  private finishErasing(): void {
+    const gesture = this.erasing;
+    this.erasing = null;
+    this.invalidate('live');
+    const step = gesture?.result();
+    if (!gesture || !step) return;
+    // Show the result at once; the app's copy follows when it has the changes.
+    this.setElements(gesture.elements());
+    this.record(step);
+  }
+
+  // ── Undo history ─────────────────────────────────────────────────────────
+
+  /** Something new was done: remember it for undo and hand it to the app for saving. */
+  private record(step: EditStep): void {
+    this.history.push(step);
+    this.options.onChanges(step.changes);
+    this.historyChanged();
+  }
+
+  /** Applies undo or redo changes here and hands them to the app. */
+  private apply(changes: PageChange[] | null): void {
+    if (!changes) return;
+    this.setElements(
+      applyPageChanges({ ...emptyPageContent(), elements: [...this.elements] }, changes).elements,
+    );
+    this.options.onChanges(changes);
+    this.historyChanged();
+  }
+
+  private historyChanged(): void {
+    this.options.onHistoryChange?.({
+      canUndo: this.history.canUndo,
+      canRedo: this.history.canRedo,
+    });
   }
 
   // ── Camera and drawing ───────────────────────────────────────────────────
@@ -301,8 +410,16 @@ export class InkEngine {
     this.frame = 0;
     const scene = this.scene();
     if (this.dirty.paper) this.renderer.drawPaper(scene);
-    if (this.dirty.ink) this.renderer.drawInk(scene, this.elements);
-    if (this.dirty.live) this.renderer.drawLive(scene, this.current);
+    // While erasing, the page shows what is erased so far.
+    if (this.dirty.ink) this.renderer.drawInk(scene, this.erasing?.elements() ?? this.elements);
+    if (this.dirty.live) {
+      if (this.erasing) {
+        const radius = ERASER_SIZES_PX[this.eraser.size] / 2 / this.camera.scale;
+        this.renderer.drawEraser(scene, this.erasing.position, radius);
+      } else {
+        this.renderer.drawLive(scene, this.current);
+      }
+    }
     this.dirty = { paper: false, ink: false, live: false };
   }
 }

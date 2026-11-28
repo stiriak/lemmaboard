@@ -4,6 +4,7 @@
  *
  * Rules for Phase 3a (the strict palm-rejection rules come in 3b):
  * - Pen: draws. While a pen is down, touches are ignored (a resting hand does not scroll).
+ *   The eraser end of a pen (Wacom, Surface, S Pen with button) erases.
  * - Mouse: left button draws; right or middle button, or left with Space held, pans.
  * - Finger: one finger pans, two fingers pan and pinch-zoom. With "Draw with finger" on, one
  *   finger draws instead; a second finger turns it into a pan/zoom and the stroke is dropped.
@@ -27,7 +28,8 @@ export interface PointerSample {
 }
 
 export type InputAction =
-  | { kind: 'stroke-start'; sample: PointerSample }
+  /** `eraser`: the pen's eraser end is down; it erases whatever tool is chosen. */
+  | { kind: 'stroke-start'; sample: PointerSample; eraser: boolean }
   | { kind: 'stroke-move'; samples: PointerSample[] }
   | { kind: 'stroke-end' }
   | { kind: 'stroke-cancel' }
@@ -100,14 +102,13 @@ export class InputRouter {
   }
 
   private penDown(sample: PointerSample): InputAction[] {
-    if (sample.buttons & ERASER_BUTTONS) return []; // the eraser arrives in Phase 3b
     const actions: InputAction[] = [];
     // The pen wins over a finger that was drawing or panning.
     if (this.drawing) actions.push({ kind: 'stroke-cancel' });
     this.touches.forEach((_, id) => this.ignored.add(id));
     this.touches.clear();
     this.drawing = { id: sample.id, kind: 'pen' };
-    actions.push({ kind: 'stroke-start', sample });
+    actions.push({ kind: 'stroke-start', sample, eraser: (sample.buttons & ERASER_BUTTONS) !== 0 });
     return actions;
   }
 
@@ -120,7 +121,7 @@ export class InputRouter {
     }
     if (sample.button !== 0) return [];
     this.drawing = { id: sample.id, kind: 'mouse' };
-    return [{ kind: 'stroke-start', sample }];
+    return [{ kind: 'stroke-start', sample, eraser: false }];
   }
 
   private touchDown(sample: PointerSample): InputAction[] {
@@ -131,7 +132,7 @@ export class InputRouter {
     this.touches.set(sample.id, { x: sample.x, y: sample.y });
     if (this.touches.size === 1 && this.settings.fingerDraws) {
       this.drawing = { id: sample.id, kind: 'touch' };
-      return [{ kind: 'stroke-start', sample }];
+      return [{ kind: 'stroke-start', sample, eraser: false }];
     }
     if (this.touches.size === 2 && this.drawing?.kind === 'touch') {
       // A second finger: the first one was not writing but starting a gesture.

@@ -48,6 +48,23 @@ describe('applyPageChanges', () => {
     expect(removed.elements).toHaveLength(1);
   });
 
+  it('replaces an element in its place, and only if it is still there', () => {
+    const page = applyPageChanges(emptyPageContent(), [
+      { op: 'add', element: stroke(A) },
+      { op: 'add', element: stroke(B) },
+    ]);
+    const moved = { ...stroke(A), points: [[5, 6, 0.5]] as Stroke['points'] };
+    const replaced = applyPageChanges(page, [{ op: 'replace', element: moved }]);
+    expect(replaced.elements).toEqual([moved, stroke(B)]);
+    // Repeating it changes nothing more.
+    expect(applyPageChanges(replaced, [{ op: 'replace', element: moved }])).toEqual(replaced);
+    // Erased meanwhile (e.g. on another device): it stays erased.
+    const erased = applyPageChanges(page, [{ op: 'remove', id: A }]);
+    expect(applyPageChanges(erased, [{ op: 'replace', element: moved }]).elements).toEqual([
+      stroke(B),
+    ]);
+  });
+
   it('does not change the content it was given', () => {
     const page = emptyPageContent();
     applyPageChanges(page, [{ op: 'add', element: stroke(A) }]);

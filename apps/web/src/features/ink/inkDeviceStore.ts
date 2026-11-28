@@ -1,36 +1,64 @@
 /**
- * Ink settings that belong to this device, not the user: the pen in use (colour and width chosen
- * in the toolbar; it stays when you switch pages), "Draw with finger" (a tablet without a pen
- * wants it, a computer does not) and whether the Scribble tip was seen. Saved in this browser,
- * like the layout.
+ * Ink settings that belong to this device, not the user: the tool in use, the pen (colour and
+ * width chosen in the toolbar; it stays when you switch pages), the eraser, "Draw with finger"
+ * (a tablet without a pen wants it, a computer does not) and whether the Scribble tip was seen.
+ * Saved in this browser, like the layout. (Phase 3b step 5 moves the pens' and the eraser's
+ * settings to the user, so they are the same on all devices.)
  */
+import { ERASER_SIZES_PX, type Eraser, type Tool } from '@lemmaboard/ink-engine';
 import { penSettingsSchema, type PenSettings } from '@lemmaboard/schema';
 import { create } from 'zustand';
 
 const STORAGE_KEY = 'lemmaboard.ink';
 
+export const DEFAULT_ERASER: Eraser = { mode: 'stroke', size: 'medium', highlighterOnly: false };
+
 interface InkDeviceSettings {
+  tool: Tool;
   /** The pen chosen in the toolbar; null until one is chosen (then the default pen is used). */
   pen: PenSettings | null;
+  eraser: Eraser;
   fingerDraws: boolean;
   scribbleTipSeen: boolean;
 }
 
+const DEFAULTS: InkDeviceSettings = {
+  tool: 'pen',
+  pen: null,
+  eraser: DEFAULT_ERASER,
+  fingerDraws: false,
+  scribbleTipSeen: false,
+};
+
+/** What was saved, checked field by field: anything broken or missing gets its default. */
 function load(): InkDeviceSettings {
-  const defaults = { pen: null, fingerDraws: false, scribbleTipSeen: false };
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
-    if (typeof saved !== 'object' || saved === null) return defaults;
-    const { pen, fingerDraws, scribbleTipSeen } = saved as Partial<InkDeviceSettings>;
+    if (typeof saved !== 'object' || saved === null) return DEFAULTS;
+    const { tool, pen, eraser, fingerDraws, scribbleTipSeen } = saved as Partial<
+      Record<keyof InkDeviceSettings, unknown>
+    >;
     const parsedPen = penSettingsSchema.safeParse(pen);
     return {
+      tool: tool === 'eraser' ? 'eraser' : 'pen',
       pen: parsedPen.success ? parsedPen.data : null,
+      eraser: readEraser(eraser),
       fingerDraws: fingerDraws === true,
       scribbleTipSeen: scribbleTipSeen === true,
     };
   } catch {
-    return defaults; // storage blocked or broken
+    return DEFAULTS; // storage blocked or broken
   }
+}
+
+function readEraser(value: unknown): Eraser {
+  if (typeof value !== 'object' || value === null) return DEFAULT_ERASER;
+  const { mode, size, highlighterOnly } = value as Partial<Record<keyof Eraser, unknown>>;
+  return {
+    mode: mode === 'partial' ? 'partial' : 'stroke',
+    size: typeof size === 'string' && size in ERASER_SIZES_PX ? (size as Eraser['size']) : 'medium',
+    highlighterOnly: highlighterOnly === true,
+  };
 }
 
 interface InkDeviceState extends InkDeviceSettings {
@@ -41,9 +69,12 @@ export const useInkDeviceStore = create<InkDeviceState>((set, get) => ({
   ...load(),
   change: (change) => {
     set(change);
-    const { pen, fingerDraws, scribbleTipSeen } = get();
+    const { tool, pen, eraser, fingerDraws, scribbleTipSeen } = get();
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ pen, fingerDraws, scribbleTipSeen }));
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ tool, pen, eraser, fingerDraws, scribbleTipSeen }),
+      );
     } catch {
       // Not saved; it still applies until the page is reloaded.
     }
