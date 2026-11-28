@@ -63,3 +63,20 @@ Open <http://localhost:8100> (or your HTTPS address on the iPad) and log in. No 
 - [ ] **Menu → Paper**: "My paper, in every notebook" with your choice → a new page in any notebook gets it;
       back to "Each notebook's paper" → new pages follow the notebook's "Paper for new pages…" again
 - [ ] Drag the edge of the sections/pages panel to make it wider or narrower; the width is kept after a reload
+
+## 5. After the second test (2026-11-28)
+
+Update first: `git push`, then `docker compose up -d --build` (no database change this time).
+
+- [ ] Zoom out and back in (Ctrl+wheel, pinch, buttons): all ink stays visible, also at the page's edges
+- [ ] Dark mode with a light paper colour (e.g. white): the pen-width dots in the toolbar are visible
+- [ ] Fast writing with your stylus: curves stay round, no straight pieces between points. Lines now have the
+      width you chose (before they were about half as thick, because the stylus sends no real pressure), so you
+      may want a thinner default (Menu → Pen, e.g. 0.35 mm). Strokes written earlier look smoother too
+- [ ] Menu → Paper: choose "From the notebook" or "Mine" for pattern, size and colour separately, e.g. colour
+      mine, the rest from the notebook. A new page gets exactly that mix
+- [ ] Menu → Pen, Menu → Paper and Menu → Layout open as windows over the page; "Done" or Escape closes them
+- [ ] The page title, star and tags are on the logo's line. With three or more tags: two chips and "Tags +1"
+- [ ] Menu → Colour theme: System, Light, Dark
+- [ ] The pen toolbar: panels button at the start, paper button ("Blank", "Grid (5 mm)", …) after the hand
+      button; the hand button looks pressed while finger drawing is on. While writing, the toolbar does not jump

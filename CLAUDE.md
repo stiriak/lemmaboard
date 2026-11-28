@@ -20,18 +20,21 @@ Last updated: 2026-11-28 (end of the session).
 
 ### Where we left off
 
-- **Owner's second test of 3a (2026-11-28):** smoother Pencil, paper colours and paper defaults work, all other
-  3a tests pass. Fixed and committed (notes at the end of `docs/phase-3a-plan.md`): ink disappearing at the edges
-  after zooming (canvas clip never removed; `af3b6fa`), pen-width dots invisible on the toolbar (`dfdc1a1`).
-- **Waiting for the owner's answers** (asked at the end of the session) before doing the rest of the report:
-  1. Rare straight line between two recent points on very fast strokes (goes away when zoomed in). Asked for the
-     page's JSON (`/api/v1/pages/<id>` in the browser) and whether the line is still there after a reload.
-  2. UI clean-up: theme switch into the menu, page title on the logo line, tags on the title line. Proposed:
-     paper button and panels button move to the pen toolbar; the save status must not make the toolbar wrap
-     (it resizes the drawing area).
-  3. Pen and Paper settings as floating dialogs instead of screens (Layout too?).
-  4. "Mix" of notebook paper and my paper: what exactly (e.g. pattern/size from notebook, colour mine)?
-  5. Eraser: stroke eraser now, or erasers (stroke + partial) as the first step of 3b? Erasers are 3b scope.
+- **Owner's second test of 3a (2026-11-28)** and what was done (all committed, notes at the end of
+  `docs/phase-3a-plan.md`, retest list in **section 5 of `docs/phase-3a-testing.md`**):
+  1. Ink disappearing at the edges after zooming: canvas clip never removed (`af3b6fa`).
+  2. Pen-width dots invisible on the toolbar (`dfdc1a1`).
+  3. Straight pieces on fast strokes: iPad Safari sends ~1 point per frame (points 2–5 mm apart); drawing now uses
+     a centripetal Catmull–Rom curve (`stroke/smooth.ts`). The owner's stylus is NOT an Apple Pencil and sends a
+     constant pressure (0.12): such strokes now get an even width (`pressureVaries`) (`eec6259`).
+  4. Paper for new pages per part (pattern/size/colour: notebook or mine); old stored setting upgraded on read
+     (`upgradeUserSettings`) (`26bec36`).
+  5. Pen, Paper, Layout settings as dialogs from the Menu; `/settings/*` routes removed (`e2066e2`).
+  6. Page title/star/tags in the top bar (`app/TopBarSlot.tsx`, portal), theme choice in the Menu, panels and
+     paper buttons in the pen toolbar, fixed-width save status (`a40518b`).
+- Owner's decisions: erasers come as the **first step of Phase 3b** (not in 3a).
+- **Waiting for:** the owner's retest (section 5), then the OK on 3a. Not pushed at the end of the session:
+  remind the owner to `git push` and `docker compose up -d --build`.
 
 ### Owner's first test of 3a (2026-11-28) and what was done
 
@@ -94,14 +97,13 @@ from "Where we left off" above.** Do this, in order:
 1. Read `docs/SPEC.md`, this file and `docs/phase-3a-plan.md` (especially its last section, "Found in the owner's
    test on the iPad"), then `git log --oneline -15` and `git status`.
    If commits are not pushed ("ahead of origin"), remind the owner to run `git push` in their own terminal, then
-   `docker compose up -d --build` (the database adds the paper colour columns by itself on start). Check CI.
+   `docker compose up -d --build` (no database change since the paper colour columns). Check CI.
 2. Ask the owner, briefly, in one message:
-   - Did the retest (section 4 of `docs/phase-3a-testing.md`) go well? Above all: do quick "=", "+", "x" with the
-     Pencil now look right (no straight tail)? Anything else from sections 1–3 (full page, dark mode, turning the
-     iPad)?
-   - Settings → Paper: should "my paper" cover pattern, size and colour (as built), or colour only?
+   - Did the retest (section 5 of `docs/phase-3a-testing.md`) go well? Above all: fast strokes with the stylus
+     (round curves, line width as chosen), and the new screen layout on the iPad.
 3. Fix what they report first (small commits, tests, note it at the end of `docs/phase-3a-plan.md`).
-4. With the owner's OK on 3a: mark it finished here and write `docs/phase-3b-plan.md` (palm rejection with all
+4. With the owner's OK on 3a: mark it finished here and write `docs/phase-3b-plan.md` (**erasers first**, owner's
+   choice: stroke eraser, partial eraser, pen eraser end; then palm rejection with all
    rules + debug overlay, erasers, highlighter, lasso, full undo/redo incl. two-/three-finger taps, offline-first
    saving with Dexie and a service worker; see `docs/phase-0-plan.md` section 6 and the "Not in 3a" list in
    `docs/phase-3a-plan.md`). Wait for approval before any code.
