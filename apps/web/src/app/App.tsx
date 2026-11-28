@@ -5,6 +5,7 @@ import { ChangePasswordPage } from '../features/auth/ChangePasswordPage.tsx';
 import { LoginPage } from '../features/auth/LoginPage.tsx';
 import { RequireLogin } from '../features/auth/RequireLogin.tsx';
 import { BookshelfPage } from '../features/bookshelf/BookshelfPage.tsx';
+import { PenSettingsPage } from '../features/ink/PenSettingsPage.tsx';
 import { LayoutSettingsPage } from '../features/layout/LayoutSettingsPage.tsx';
 import { TagsPage } from '../features/tags/TagsPage.tsx';
 import { TrashPage } from '../features/trash/TrashPage.tsx';
@@ -38,6 +39,7 @@ export function App() {
               <Route path="tags" element={<TagsPage />} />
               <Route path="tags/:tagId" element={<TagsPage />} />
               <Route path="settings/layout" element={<LayoutSettingsPage />} />
+              <Route path="settings/pen" element={<PenSettingsPage />} />
               <Route path="settings/trash" element={<TrashPage />} />
               <Route path="settings/password" element={<ChangePasswordPage />} />
               <Route path="*" element={<NotFoundPage />} />

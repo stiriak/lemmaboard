@@ -6,9 +6,10 @@ Lemmaboard is a self-hosted, browser-based handwriting notebook for maths teache
 tools, notebooks linked like a wiki, sharing by link and backups to a folder you control. It runs in Docker, on its
 own or next to the teacher planner Plancil.
 
-**Status: early development (Phase 2, organisation).** You can create notebooks, sections and pages, arrange
+**Status: early development (Phase 3a, ink basics).** You can create notebooks, sections and pages, arrange
 them by drag and drop, tag pages, find anything with Ctrl+K and choose how the navigation looks (rail or dropdown,
-tree or tabs, left or right). Writing on pages arrives in Phase 3. The full plan is in [docs/SPEC.md](docs/SPEC.md).
+tree or tabs, left or right). You can write on pages with a pen or the mouse, on any paper template. Palm
+rejection, erasers, selecting ink and offline saving come in Phase 3b. The full plan is in [docs/SPEC.md](docs/SPEC.md).
 
 ## Using Lemmaboard
 
@@ -21,6 +22,12 @@ tree or tabs, left or right). Writing on pages arrives in Phase 3. The full plan
   A page's menu also has "Move to…" for any notebook.
 - **Keyboard**: **Ctrl+K** (⌘K on a Mac) finds notebooks, sections and pages by title (`#tag` finds tagged pages);
   **Ctrl+\\** hides the panels for full-width writing.
+- **Writing**: a pen (Apple Pencil, Wacom, S Pen) writes with pressure, the mouse with an even width. One finger
+  scrolls, two fingers zoom; on a touch screen, "Draw with finger" lets a finger write instead. With the mouse,
+  the wheel scrolls, Ctrl+wheel zooms, and the right button or Space+drag moves the page. **Ctrl+Z** /
+  **Ctrl+Shift+Z** undo and redo strokes drawn since the page was opened; **Ctrl+=**, **Ctrl+−**, **Ctrl+0** zoom.
+  The toolbar above the page chooses colour and width; **Menu → Pen** sets the pen every page starts with.
+  Ink is saved a moment after you lift the pen ("Saved" above the page).
 - **Tags**: the "Tags" button above a page; **Menu → Tags** lists every tag and its pages.
 - **Layout**: **Menu → Layout** chooses rail or dropdown, tree or tabs, left or right and your writing hand, for
   this device. "Use on all my devices" sends it to your other devices.
@@ -189,9 +196,11 @@ release, set the package to public once in GitHub (your profile → Packages →
 - [docs/architecture.md](docs/architecture.md): how the parts fit together
 - [docs/SPEC.md](docs/SPEC.md): the full specification
 - [docs/phase-0-plan.md](docs/phase-0-plan.md), [docs/phase-1-plan.md](docs/phase-1-plan.md),
-  [docs/phase-2-plan.md](docs/phase-2-plan.md): plans and decisions
+  [docs/phase-2-plan.md](docs/phase-2-plan.md), [docs/phase-3a-plan.md](docs/phase-3a-plan.md): plans and decisions
+- [docs/ink-engine.md](docs/ink-engine.md): how drawing on pages works
 - [docs/reverse-proxy.md](docs/reverse-proxy.md): HTTPS with a reverse proxy
-- [docs/phase-1-testing.md](docs/phase-1-testing.md), [docs/phase-2-testing.md](docs/phase-2-testing.md): checklists
+- [docs/phase-1-testing.md](docs/phase-1-testing.md), [docs/phase-2-testing.md](docs/phase-2-testing.md),
+  [docs/phase-3a-testing.md](docs/phase-3a-testing.md): checklists
   for testing each phase
 - [docs/licences.md](docs/licences.md): every library and its licence
 - [docs/updating-dependencies.md](docs/updating-dependencies.md): how packages and images are kept safe and updated

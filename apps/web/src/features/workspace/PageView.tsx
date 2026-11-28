@@ -2,7 +2,6 @@
  * One page: its title (edit in place), tags, paper, and the drawing area (features/ink).
  */
 import {
-  DEFAULT_PEN,
   PAPER_PRESETS,
   PAPER_TEMPLATE_LABELS,
   type Page,
@@ -24,10 +23,9 @@ import { api } from '../../api/client.ts';
 import { Button } from '../../shared/Button.tsx';
 import { Message } from '../../shared/Message.tsx';
 import { SHORTCUTS } from '../../shared/shortcuts.ts';
-import { PageCanvas } from '../ink/PageCanvas.tsx';
 import { pageKey } from '../ink/pageInk.ts';
+import { PageWriting } from '../ink/PageWriting.tsx';
 import { useLayoutStore } from '../layout/layoutStore.ts';
-import { useUserSettings } from '../layout/useSharedLayout.ts';
 import { PageTags } from '../tags/PageTags.tsx';
 import { useMarkPageOpened, useUpdatePage } from '../tree/actions.ts';
 import { PagePaperDialog } from './PagePaperDialog.tsx';
@@ -45,7 +43,6 @@ export function PageView({ page }: { page: PageSummary }) {
     // would make every stroke new to the engine, which then draws the whole page again.
     refetchOnWindowFocus: false,
   });
-  const pen = useUserSettings().data?.pen ?? DEFAULT_PEN;
   const markOpened = useMarkPageOpened();
   const location = useLocation();
   const [paperOpen, setPaperOpen] = useState(false);
@@ -77,7 +74,7 @@ export function PageView({ page }: { page: PageSummary }) {
 
       {content.error && <Message kind="error">{content.error.message}</Message>}
 
-      <PageCanvas summary={page} page={content.data} pen={pen} />
+      <PageWriting summary={page} page={content.data} />
 
       <PagePaperDialog open={paperOpen} onOpenChange={setPaperOpen} page={page} />
     </article>

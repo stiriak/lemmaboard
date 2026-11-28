@@ -1,0 +1,35 @@
+.intro {
+  max-width: 40rem;
+  color: var(--color-text-muted);
+}
+
+.groups {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 40rem;
+}
+
+.fieldset {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: 0.25rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.preset[aria-pressed='true'] {
+  border-color: var(--color-text);
+  font-weight: 600;
+}

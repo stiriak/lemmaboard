@@ -33,7 +33,8 @@ Browser (React app)                         Docker
 | `apps/server/src/auth` | Passwords, sessions, the login routes and the `requireLogin` check. |
 | `apps/server/src/organisation` | Notebooks, sections, pages, tags, the trash and settings: one routes file each, `access.ts` (lookups limited to the user's organisation), `views.ts` (the shapes the API sends). |
 | `apps/web` | The React app. `src/features/` has one folder per feature, `src/shared/` small UI parts, `src/theme/` colours and light/dark mode. |
-| `packages/schema` | Data shapes shared by browser and server (Zod schemas): IDs, API shapes, sort keys, colours, paper, layout settings, page content and its migrations. |
+| `packages/schema` | Data shapes shared by browser and server (Zod schemas): IDs, API shapes, sort keys, colours, paper, layout settings, page content (elements such as strokes) and its migrations, page changes, pens. |
+| `packages/ink-engine` | Drawing on a page, without React: pointer input, pressure ink, zoom/pan, paper templates. See [ink-engine.md](ink-engine.md). |
 | `tests/e2e` | Browser tests (Playwright). |
 | `scripts` | The licence check. |
 | `assets/logo` | The logo files (the only copy; the web app copies what it needs when it is built). |
@@ -135,7 +136,8 @@ session cookie.
 | `POST /pages/:id/opened`, `PUT /pages/:id/tags` | Remember as opened (and as the notebook's last page); set the page's tags |
 | `POST /tags`, `PATCH /tags/:id`, `DELETE /tags/:id` | Tags (names unique per organisation, ignoring case) |
 | `GET /trash`, `POST /trash/:kind/:id/restore`, `DELETE /trash/:kind/:id` | "Recently deleted": list, restore, delete for good |
-| `GET /settings`, `PUT /settings/shared-layout` | Settings on the server; "use this layout on all my devices" |
+| `POST /pages/:id/changes` | Save what is drawn: add or remove elements (safe to repeat; never overwrites another device's strokes) |
+| `GET /settings`, `PUT /settings/shared-layout`, `PUT /settings/pen` | Settings on the server; "use this layout on all my devices"; the default pen |
 
 The browser makes the IDs (UUIDv7) and sort keys of new things, so it can later create them offline; the server
 checks them and answers 409 if an ID is already taken.

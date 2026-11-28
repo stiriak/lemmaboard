@@ -1,0 +1,108 @@
+/**
+ * Settings → Pen: the default pen colour and width. Every page opens with this pen. Saved with
+ * the user, so it is the same on all devices. Changes are saved at once.
+ */
+import {
+  DEFAULT_PEN,
+  MAX_PEN_WIDTH_MM,
+  MIN_PEN_WIDTH_MM,
+  PEN_WIDTHS,
+  type PenSettings,
+  type UserSettings,
+} from '@lemmaboard/schema';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { api } from '../../api/client.ts';
+import { Button } from '../../shared/Button.tsx';
+import { ColourPicker } from '../../shared/ColourPicker.tsx';
+import { Message } from '../../shared/Message.tsx';
+import screen from '../../shared/Screen.module.css';
+import { TextField } from '../../shared/TextField.tsx';
+import { SETTINGS_KEY, useUserSettings } from '../layout/useSharedLayout.ts';
+import styles from './PenSettingsPage.module.css';
+
+export function PenSettingsPage() {
+  const pen = useUserSettings().data?.pen ?? DEFAULT_PEN;
+  const save = useSavePen();
+  const [widthText, setWidthText] = useState(String(pen.width));
+  useEffect(() => setWidthText(String(pen.width)), [pen.width]);
+
+  const change = (changes: Partial<PenSettings>) => save.mutate({ ...pen, ...changes });
+
+  function saveTypedWidth() {
+    const width = Number(widthText.replace(',', '.'));
+    if (Number.isFinite(width) && width >= MIN_PEN_WIDTH_MM && width <= MAX_PEN_WIDTH_MM) {
+      if (width !== pen.width) change({ width: Math.round(width * 100) / 100 });
+    } else {
+      setWidthText(String(pen.width));
+    }
+  }
+
+  return (
+    <div className={screen.screen}>
+      <h1>Pen</h1>
+      <p className={styles.intro}>
+        Every page opens with this pen, on all your devices. The toolbar above a page changes the
+        pen until you leave the page.
+      </p>
+      {save.error && <Message kind="error">Not saved: {save.error.message}</Message>}
+
+      <div className={styles.groups}>
+        <ColourPicker
+          label="Default colour"
+          ink
+          value={pen.colour}
+          onChange={(colour) => change({ colour })}
+        />
+
+        <fieldset className={styles.fieldset}>
+          <legend className={styles.legend}>Default width</legend>
+          <div className={styles.presets}>
+            {PEN_WIDTHS.map(({ label, width }) => (
+              <Button
+                key={width}
+                aria-pressed={pen.width === width}
+                className={styles.preset}
+                onClick={() => change({ width })}
+              >
+                {label} ({width} mm)
+              </Button>
+            ))}
+          </div>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              saveTypedWidth();
+            }}
+          >
+            <TextField
+              label="Width in mm"
+              type="number"
+              inputMode="decimal"
+              min={MIN_PEN_WIDTH_MM}
+              max={MAX_PEN_WIDTH_MM}
+              step={0.05}
+              value={widthText}
+              hint={`Any width from ${MIN_PEN_WIDTH_MM} to ${MAX_PEN_WIDTH_MM} mm. With a pen, pressing harder makes the line wider.`}
+              onChange={(event) => setWidthText(event.target.value)}
+              onBlur={saveTypedWidth}
+            />
+          </form>
+        </fieldset>
+      </div>
+    </div>
+  );
+}
+
+function useSavePen() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (pen: PenSettings) =>
+      api<PenSettings>('/api/v1/settings/pen', { method: 'PUT', body: pen }),
+    // Show the new choice at once; the server's answer confirms it.
+    onMutate: (pen) => {
+      queryClient.setQueryData<UserSettings>(SETTINGS_KEY, (old) => ({ ...old, pen }));
+    },
+    onError: () => void queryClient.invalidateQueries({ queryKey: SETTINGS_KEY }),
+  });
+}

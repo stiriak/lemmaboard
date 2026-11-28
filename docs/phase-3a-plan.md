@@ -1,6 +1,7 @@
 # Phase 3a plan: ink basics
 
-Status: **approved 2026-11-28** (answers at the end).
+Status: **approved 2026-11-28** (answers at the end); built in steps 1–4, waiting for the owner's test
+(`docs/phase-3a-testing.md`).
 
 Goal: write and draw on a page with the Apple Pencil, a Wacom pen or the mouse; the ink is smooth and follows
 pressure; zoom and pan; the page shows its paper (lined, grid, ...); everything drawn is saved to the server and is
@@ -176,3 +177,21 @@ Nothing else new. (Recorded in `docs/licences.md`.)
    Settings → Pen with default colour and width, stored with the user (same on all devices, like the spec's
    "default pen" in feature 13). Each page opens with the default; toolbar choices last until you leave the page.
 5. **Lined paper:** 8 mm.
+
+## Changes found while building
+
+- **While pinching, all layers are redrawn from the vectors in every frame** (with each stroke's outline computed
+  once and kept), instead of first stretching a picture of them. It is simpler and was smooth in the browser tests;
+  if a full page stutters on the iPad, stretching is the planned fallback.
+- **On white paper, four Okabe–Ito ink colours are a little darker** (sky blue, yellow, orange, purple), so every
+  ink colour has at least 3:1 contrast on the paper (tested). Yellow on white looks olive as a result; the bright
+  yellow returns with the highlighter in 3b. On dark paper the original colours are used.
+- **While a pen is writing, touches are ignored** (a resting hand does not scroll the page). This is the first,
+  simple part of palm rejection; the full rules are 3b.
+- **A page fitted to the width stays fitted when the window changes size** (turning the iPad, opening the panels):
+  found in the iPad-sized test.
+- **"Draw with finger" only appears on touch screens**, and is remembered per device (like the layout).
+- **The page's content is not reloaded when the window gets focus** (as other data is): every stroke would be
+  new to the engine, which would then redraw the whole page. It is loaded when the page is opened.
+- **Ink that is still being saved stays on screen** (shown = saved content + changes on their way); closing the tab
+  in that moment asks first.

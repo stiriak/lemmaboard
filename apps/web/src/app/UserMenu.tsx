@@ -2,7 +2,7 @@
  * The menu at the right of the top bar: Tags, Layout, Recently deleted, Change password, Log out.
  */
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { KeyRound, LayoutPanelLeft, LogOut, Menu, Tags, Trash2 } from 'lucide-react';
+import { KeyRound, LayoutPanelLeft, LogOut, Menu, PenLine, Tags, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { useLogout } from '../features/auth/useCurrentUser.ts';
 import menuStyles from '../shared/Menu.module.css';
@@ -30,6 +30,13 @@ export function UserMenu() {
           >
             <LayoutPanelLeft size={16} aria-hidden />
             Layout
+          </DropdownMenu.Item>
+          <DropdownMenu.Item
+            className={menuStyles.item}
+            onSelect={() => void navigate('/settings/pen')}
+          >
+            <PenLine size={16} aria-hidden />
+            Pen
           </DropdownMenu.Item>
           <DropdownMenu.Item
             className={menuStyles.item}

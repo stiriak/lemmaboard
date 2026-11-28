@@ -14,3 +14,11 @@ export function paletteStyle(colour: PaletteColour): CSSProperties {
     '--on-swatch': `var(--color-on-palette-${name})`,
   } as CSSProperties;
 }
+
+/** Like `paletteStyle`, but with the pen ink shade of the colour (see --color-ink-* in tokens.css). */
+export function inkStyle(colour: PaletteColour): CSSProperties {
+  return {
+    '--swatch': `var(--color-ink-${paletteCssName(colour)})`,
+    '--on-swatch': 'var(--color-paper)',
+  } as CSSProperties;
+}

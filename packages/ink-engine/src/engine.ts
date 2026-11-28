@@ -262,10 +262,22 @@ export class InkEngine {
   private resize(): void {
     const rect = this.container.getBoundingClientRect();
     const first = this.viewport.width === 0;
+    // A page fitted to the width stays fitted when the window changes (e.g. turning an iPad),
+    // showing the same part of the page at the top.
+    const wasFitted =
+      !first &&
+      this.page !== null &&
+      Math.abs(this.camera.scale - fitWidth(this.page.width, this.viewport).scale) < 1e-6;
     this.viewport = { width: rect.width, height: rect.height };
     this.renderer.resize(this.viewport, window.devicePixelRatio || 1);
-    if (first && rect.width > 0) this.resetView();
-    else this.moveCamera(this.camera);
+    if (first && rect.width > 0) {
+      this.resetView();
+    } else if (wasFitted && this.page) {
+      const fitted = fitWidth(this.page.width, this.viewport);
+      this.moveCamera({ ...fitted, y: (this.camera.y * fitted.scale) / this.camera.scale });
+    } else {
+      this.moveCamera(this.camera);
+    }
     this.options.onZoomChange?.(this.zoom);
   }
 

@@ -18,7 +18,7 @@
 
 Last updated: 2026-11-28.
 
-- **Phase:** 3a (ink basics), **approved 2026-11-28** (`docs/phase-3a-plan.md`, answers at its end). Building.
+- **Phase:** 3a (ink basics), **approved 2026-11-28** (`docs/phase-3a-plan.md`, answers at its end). Built, waiting for the owner's test.
   - Step 1 done: `packages/schema` has `elements.ts` (stroke element), `pen.ts` (widths, colours, default pen),
     `page-changes.ts` (add/remove changes, `applyPageChanges`); page content stays version 1. Server:
     `POST /api/v1/pages/:id/changes` (`organisation/page-content-routes.ts`, row lock, 5 MB body limit) and
@@ -33,8 +33,13 @@ Last updated: 2026-11-28.
     `SaveStatus`, `ZoomControls`, `useWarnUnsaved` (in AppLayout). Tokens `--color-paper*`, `--color-ink-*` (3:1
     on paper, tested). Query client now in `src/api/queryClient.ts`. Browser tests: `tests/e2e/ink.spec.ts`
     (simulated pen/finger via dispatched PointerEvents).
-  - Next: step 4: PenToolbar (colours, widths, Draw with finger), undo/redo (Ctrl+Z, Ctrl+Shift+Z), Settings → Pen,
-    Scribble tip, `docs/phase-3a-testing.md`, `docs/ink-engine.md`, README.
+  - Step 4 done: `PageWriting.tsx` (pen state: default from settings, toolbar choice per visit), `PenToolbar.tsx`,
+    `useStrokeHistory.ts` (undo/redo of this visit's strokes), `PenSettingsPage.tsx` (/settings/pen, Menu → Pen),
+    `ScribbleTip.tsx`, `inkDeviceStore.ts` (Draw with finger, tip seen; per device). Shortcuts gained `shift` and
+    `notWhileTyping`. Engine refits a fitted page on resize. Docs: `docs/ink-engine.md`, `docs/phase-3a-testing.md`.
+  - **Phase 3a is built; waiting for the owner's test** (`docs/phase-3a-testing.md`). The iPad-sized test config
+    (Chromium with iPad size/touch, all e2e) is easy to recreate: copy playwright.config.ts's projects with
+    `devices['iPad Pro 11 landscape']` and `browserName: 'chromium'`, set `webServer.cwd` to the repo.
 - **Phase 2 is finished** (owner tested it, 2026-11-28). Plan and decisions: `docs/phase-2-plan.md`.
   Earlier: `docs/phase-1-plan.md` and `docs/phase-0-plan.md` (section 1, "Decisions").
 - **No release yet:** the owner does not want `v0.1.0` (or any release) until Lemmaboard works as a note-taking app.
@@ -89,9 +94,11 @@ When the owner says "let's continue" (or similar), do this, in order:
 
 1. Read `docs/SPEC.md`, this file and `docs/phase-3a-plan.md`, then `git log --oneline -15` and `git status`.
    If commits are not pushed yet ("ahead of origin"), remind the owner to run `git push` in their own terminal.
-2. Continue with the next step of `docs/phase-3a-plan.md` (4 commits, listed under "Steps").
-3. New libraries: only perfect-freehand 1.2.3 (MIT, checked 2026-11-28). `packages/ink-engine` is a new
-   workspace package with no React; add it to `docs/licences.md` via `pnpm licences:update`.
+2. Ask how the Phase 3a test went (`docs/phase-3a-testing.md`, especially writing on the iPad, a full page, dark
+   mode). Fix what they report first (small commits, tests, note it in `docs/phase-3a-plan.md`).
+   With the owner's OK on 3a: mark it finished here and write `docs/phase-3b-plan.md` (palm rejection with all
+   rules + debug overlay, erasers, highlighter, lasso, full undo/redo incl. two-/three-finger taps, offline-first
+   saving with Dexie and a service worker; see `docs/phase-0-plan.md` section 6). Wait for approval.
 
 Update this section after every commit, so the next session can continue from here.
 

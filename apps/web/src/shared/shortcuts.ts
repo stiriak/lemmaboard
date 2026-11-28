@@ -12,6 +12,10 @@ export interface Shortcut {
   ctrlOrCmd: boolean;
   /** How it is written in the UI. */
   label: string;
+  /** If given, Shift must be pressed (true) or not (false). Otherwise Shift does not matter. */
+  shift?: boolean;
+  /** Not while typing in a text field, where the browser's own shortcut is wanted (Ctrl+Z). */
+  notWhileTyping?: boolean;
 }
 
 export const SHORTCUTS = {
@@ -22,13 +26,27 @@ export const SHORTCUTS = {
   zoomInPlus: { key: '+', ctrlOrCmd: true, label: 'Ctrl++' },
   zoomOut: { key: '-', ctrlOrCmd: true, label: 'Ctrl+−' },
   resetZoom: { key: '0', ctrlOrCmd: true, label: 'Ctrl+0' },
+  undo: { key: 'z', ctrlOrCmd: true, shift: false, notWhileTyping: true, label: 'Ctrl+Z' },
+  redo: { key: 'z', ctrlOrCmd: true, shift: true, notWhileTyping: true, label: 'Ctrl+Shift+Z' },
+  redoAlt: { key: 'y', ctrlOrCmd: true, notWhileTyping: true, label: 'Ctrl+Y' },
 } satisfies Record<string, Shortcut>;
 // `satisfies` checks that every entry is a Shortcut, but keeps the exact names as the type.
 
 export function matchesShortcut(event: KeyboardEvent, shortcut: Shortcut): boolean {
   const modifier = event.ctrlKey || event.metaKey;
+  if (shortcut.shift !== undefined && event.shiftKey !== shortcut.shift) return false;
+  if (shortcut.notWhileTyping && isTyping(event.target)) return false;
   // Letters count with or without Shift/Caps Lock ("k" and "K").
   return event.key.toLowerCase() === shortcut.key && modifier === shortcut.ctrlOrCmd;
+}
+
+function isTyping(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable ||
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement)
+  );
 }
 
 /** Runs `action` whenever the shortcut is pressed, while the component is shown. */

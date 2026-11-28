@@ -88,11 +88,8 @@ test('a stroke drawn with the mouse is saved and still there after a reload', as
 
   const saved = await savedPage(page, pageId);
   expect(saved.content.elements).toHaveLength(1);
-  expect(saved.content.elements[0]).toMatchObject({
-    type: 'stroke',
-    pressure: false,
-    colour: 'okabe:black',
-  });
+  // (Not the colour: the Settings → Pen test may change the default at the same time.)
+  expect(saved.content.elements[0]).toMatchObject({ type: 'stroke', pressure: false });
   expect(saved.content.elements[0]!.points.length).toBeGreaterThan(5);
 
   await page.reload();
@@ -151,6 +148,10 @@ test('dark mode shows dark paper and light ink, without changing the saved colou
   page,
 }) => {
   const pageId = await newNotebook(page, 'Dark paper');
+  await page
+    .getByRole('group', { name: 'Pen colour' })
+    .getByRole('button', { name: 'Black' })
+    .click();
   const start = await at(page, 0.4, 0.3);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
@@ -183,4 +184,93 @@ test('dark mode shows dark paper and light ink, without changing the saved colou
   expect(inkLine).toBeGreaterThan(200);
   expect((await savedPage(page, pageId)).content.elements[0]!.colour).toBe('okabe:black');
   await page.getByRole('radio', { name: 'System' }).click();
+});
+
+/** A short horizontal mouse stroke at a fraction of the drawing area. */
+async function mouseStroke(page: Page, fx: number, fy: number) {
+  const start = await at(page, fx, fy);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 100, start.y + 10, { steps: 8 });
+  await page.mouse.up();
+}
+
+test('undo and redo strokes, with the buttons and the keyboard', async ({ page }) => {
+  const pageId = await newNotebook(page, 'Undo');
+  const undo = page.getByRole('button', { name: /^Undo/ });
+  const redo = page.getByRole('button', { name: /^Redo/ });
+  await expect(undo).toBeDisabled();
+  await mouseStroke(page, 0.3, 0.3);
+  await mouseStroke(page, 0.3, 0.5);
+  await undo.click();
+  await expectSaved(page);
+  expect((await savedPage(page, pageId)).content.elements).toHaveLength(1);
+  await page.keyboard.press('Control+z');
+  await expectSaved(page);
+  expect((await savedPage(page, pageId)).content.elements).toHaveLength(0);
+  expect(await paintedPixels(page, 1)).toBe(0);
+  await expect(undo).toBeDisabled();
+  await redo.click();
+  await page.keyboard.press('Control+Shift+Z');
+  await expectSaved(page);
+  expect((await savedPage(page, pageId)).content.elements).toHaveLength(2);
+  await expect(redo).toBeDisabled();
+});
+
+test('the toolbar changes colour and width of the next stroke', async ({ page }) => {
+  const pageId = await newNotebook(page, 'Toolbar');
+  await page
+    .getByRole('group', { name: 'Pen colour' })
+    .getByRole('button', { name: 'Red' })
+    .click();
+  await page.getByRole('button', { name: /Thick/ }).click();
+  await expect(page.getByRole('button', { name: /Thick/ })).toHaveAttribute('aria-pressed', 'true');
+  await mouseStroke(page, 0.3, 0.3);
+  await expectSaved(page);
+  expect((await savedPage(page, pageId)).content.elements[0]).toMatchObject({
+    colour: 'okabe:vermillion',
+    width: 1,
+  });
+});
+
+test('Settings → Pen sets the pen every page opens with', async ({ page }) => {
+  await page.goto('/settings/pen');
+  await page.getByText('Blue', { exact: true }).click();
+  await page.getByLabel('Width in mm').fill('0.45');
+  await page.getByLabel('Width in mm').press('Enter');
+  await expect(page.getByLabel('Width in mm')).toHaveValue('0.45');
+  // Wait until the server has it before leaving.
+  await expect
+    .poll(async () => (await (await page.request.get('/api/v1/settings')).json()).pen)
+    .toEqual({ colour: 'okabe:blue', width: 0.45 });
+
+  const pageId = await newNotebook(page, 'Default pen');
+  // The default width is not one of the three, so it gets its own button.
+  await expect(page.getByRole('button', { name: /Your default \(0\.45 mm\)/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await mouseStroke(page, 0.3, 0.3);
+  await expectSaved(page);
+  expect((await savedPage(page, pageId)).content.elements[0]).toMatchObject({
+    colour: 'okabe:blue',
+    width: 0.45,
+  });
+
+  // Back to the usual default, so other tests start with black.
+  await page.request.put('/api/v1/settings/pen', { data: { colour: 'okabe:black', width: 0.6 } });
+});
+
+test('a page fitted to the width stays fitted when the window changes size', async ({ page }) => {
+  await newNotebook(page, 'Turning');
+  const level = page.getByRole('button', { name: /^\d+ %/ });
+  const before = await level.textContent();
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: Math.round(size.width * 0.75), height: size.height });
+  await expect(level).not.toHaveText(before!);
+  await page.keyboard.press('Control+0'); // fitting again changes nothing: it is fitted already
+  const fitted = await level.textContent();
+  await page.setViewportSize(size);
+  await expect(level).toHaveText(before!);
+  expect(fitted).not.toBe(before);
 });
