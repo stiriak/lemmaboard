@@ -174,17 +174,21 @@ test('ink near the edge of the page stays visible after zooming out and back in'
   const fitted = await paintedPixels(page, 1);
   expect(fitted).toBeGreaterThan(0);
 
-  // Ctrl+wheel in the middle of the page: out, then back in by the same amount.
+  // Ctrl+wheel in the middle of the page: out, then back in by the same amount. The event is
+  // sent directly, because Playwright has no mouse wheel for the iPad's (mobile) WebKit.
   const middle = await at(page, 0.5, 0.5);
-  await page.mouse.move(middle.x, middle.y);
-  await page.keyboard.down('Control');
-  await page.mouse.wheel(0, 30);
+  const ctrlWheel = (deltaY: number) =>
+    page.evaluate(`document.querySelector('[data-testid="page-surface"]').dispatchEvent(
+      new WheelEvent('wheel', {
+        bubbles: true, cancelable: true, ctrlKey: true, deltaY: ${deltaY},
+        clientX: ${middle.x}, clientY: ${middle.y},
+      }))`);
+  await ctrlWheel(30);
   await expect.poll(() => paintedPixels(page, 1)).toBeLessThan(fitted);
   // Zoomed out, the page no longer reaches the left edge, so no ink may be left there.
   // (The bug: the old drawing stayed there, and new ink only appeared in the middle.)
   expect(await paintedPixelsBetween(page, 1, 0, 0.12)).toBe(0);
-  await page.mouse.wheel(0, -30);
-  await page.keyboard.up('Control');
+  await ctrlWheel(-30);
   // The same view as before, so the same ink (allowing a pixel or two of rounding).
   await expect.poll(() => paintedPixels(page, 1)).toBeGreaterThan(fitted * 0.95);
 });
