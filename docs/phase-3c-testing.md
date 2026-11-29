@@ -71,3 +71,6 @@ Rebuild as above and reload the page on the iPad.
    when the pen touches, and the stroke is where you put the pen. ✅ / is the jump back disturbing?
 3. Right after writing, scroll with a finger below and to the right of the pen: ignored for about half a second,
    then it works. Menu → Writing → "After the pen lifts" changes that time. ✅ / which time feels right?
+
+Results (2026-11-29): fingers immediate again ✅; the jump back is fine ✅; 0.5 s after writing still a little
+long → standard now 0.3 s (adjustable).

@@ -20,12 +20,10 @@ Last updated: 2026-11-29 (late night).
 
 ### Where we left off
 
-2026-11-29 (late night): **Phase 3c step 2 (palm rejection + Menu → Writing) is done**, after the owner's iPad
-test 1 (stylus = pen, fingertip 63 × 63 px, palm never reported because iPadOS filters it, iOS "Insert / Search"
-long-press menu seen). Owner's iPad test 2: the 120 ms wait felt slow, 1.5 s writing-hand zone too long. Changed
-the same evening (owner's choices): touches act at once and are **taken back** if the pen follows within 120 ms;
-writing-hand time 0.5 s, adjustable. Waiting for the owner's **test 2b** (`docs/phase-3c-testing.md`). Remind the
-owner to `git push` and rebuild Docker if they have not.
+2026-11-29 (late night): **Phase 3c step 2 (palm rejection + Menu → Writing) is finished** after the owner's iPad
+tests 1, 2 and 2b: touches act at once and are **taken back** if the pen follows within 120 ms (holding them back
+felt slow); writing-hand time 0.3 s, adjustable. **Next: step 3** (device database and outbox). Remind the owner to
+`git push` if commits are ahead of origin.
 
 - **Phase 3a is finished** (owner's OK 2026-11-29). Plan, answers and all fixes from the owner's iPad tests:
   `docs/phase-3a-plan.md`; how the engine works: `docs/ink-engine.md`.
@@ -62,7 +60,7 @@ owner to `git push` and rebuild Docker if they have not.
   steps and a "Progress" list at the end). Own small service worker (not vite-plugin-pwa); Dexie and fake-indexeddb
   (tests) approved; web app manifest now; offline: writing, browsing and new pages; pages opened are kept on the
   device. Steps: 1 debug overlay (done) → owner's iPad test 1 (done) → 2 palm rejection + Settings → Writing (done)
-  → iPad test 2 (done, changes made) → **test 2b** → 3 device database/outbox → 4 service worker + manifest → 5 sync, new pages offline, testing doc.
+  → iPad tests 2/2b (done) → **3 device database/outbox** → 4 service worker + manifest → 5 sync, new pages offline, testing doc.
   - Palm rejection: `input/palm-rejection.ts` (rules: palm-sized → pen is down → writing hand → in pen-first
     mode a touch is on probation and taken back if the pen follows), `input/gestures.ts` (deliberate movement), `input/input-pipeline.ts` (palm rejection → router →
     contact log, remember/restore the view). Web: `usePalmRejection.ts`, settings in `inkDeviceStore.ts` (penFirst
@@ -125,20 +123,16 @@ owner to `git push` and rebuild Docker if they have not.
 
 ## How to continue (next session)
 
-When the owner says "let's pick up where we left off", "let's continue" (or similar), it means: **go through the
-owner's iPad test 2b of Phase 3c (palm rejection, take back), adjust, then build step 3 (device database and
-outbox)**. In order:
+When the owner says "let's pick up where we left off", "let's continue" (or similar), it means: **build step 3 of
+Phase 3c (device database and outbox)**. In order:
 
-1. Read `docs/SPEC.md` (feature 1 and the offline-first rules), this file and `docs/phase-3c-plan.md`, then
-   `git log --oneline -15` and `git status`. If commits are not pushed ("ahead of origin"), remind the owner to run
-   `git push` in their own terminal. Check CI (see "Earlier phases" for how).
-2. Ask for the results of test 2b in `docs/phase-3c-testing.md` (fingers at once again, the jump back when the pen
-   follows a sliding hand, the writing-hand time). Fix what they report; note results in the plan's
-   "Progress".
-3. Build **step 3** as in the plan: Dexie device database (`local/database.ts`), outbox replacing the page saver's
+1. Read `docs/SPEC.md` (the offline-first rules), this file and `docs/phase-3c-plan.md` ("Saving on the device"),
+   then `git log --oneline -15` and `git status`. If commits are not pushed ("ahead of origin"), remind the owner to
+   run `git push` in their own terminal. Check CI (see "Earlier phases" for how).
+2. Build **step 3** as in the plan: Dexie device database (`local/database.ts`), outbox replacing the page saver's
    in-memory list (`local/outbox.ts`), page cache, status texts, logout clears; tests with fake-indexeddb
-   (approved; add with `pnpm licences:update`). Then steps 4–5. One commit per step, `pnpm check` and the browser
-   tests (desktop and the local iPad-size run) before each commit.
+   (approved; add dependencies with `pnpm licences:update`). Then steps 4–5. One commit per step, `pnpm check` and
+   the browser tests (desktop and the local iPad-size run) before each commit.
 
 Update this section after every commit, so the next session can continue from here.
 

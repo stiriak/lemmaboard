@@ -61,7 +61,7 @@ reach the router at all. Pens and mice always pass. A new touch is checked in th
    ignored, in every mode, also for gestures. A touch that grows that big later is dropped then (the router is told
    to cancel it). Devices that report no size (1 × 1) never trigger this rule.
 2. **Pen is down** → ignored until lifted.
-3. **Writing hand:** while the pen writes and for a moment after it lifts (standard 0.5 s, adjustable), touches on the writing-hand side of the pen
+3. **Writing hand:** while the pen writes and for a moment after it lifts (standard 0.3 s, adjustable), touches on the writing-hand side of the pen
    tip and below it (with a 40 px margin) are ignored. The side comes from Menu → Layout → Writing hand.
 4. **Hand before pen** (pen-first mode, not with "Draw with finger"): the touch acts **at once** (scrolls, zooms)
    but is *on probation* (standard 120 ms). If the pen comes down meanwhile, the touch was the hand: the router

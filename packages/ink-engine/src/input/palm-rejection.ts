@@ -43,7 +43,7 @@ export const PALM_DEFAULTS = {
   takeBackMs: 120,
   palmSizePx: 120,
   writingHandZone: true,
-  handZoneMs: 500,
+  handZoneMs: 300, // 1.5 s, then 0.5 s felt too long on the owner's iPad (tests 2 and 2b)
 } as const;
 
 /** The zone starts this far (CSS px) beside and above the pen tip: a hand is not a point. */

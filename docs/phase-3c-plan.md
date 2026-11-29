@@ -211,4 +211,5 @@ The owner accepted every recommendation:
   at once again (no 10 px wait; two fingers keep the deliberate-movement rule). Rejected: a shorter wait (still
   late), or no wait on the iPad (Android and Windows tablets would lose the rule). (2) The writing-hand time is
   **adjustable**: standard 0.5 s, slider 0–2 s in Menu → Writing. Done the same evening (setting renamed
-  `takeBackMs`; `handZoneMs` added). **Next: the owner checks this on the iPad** (test 2 again, points 3–5).
+  `takeBackMs`; `handZoneMs` added). - **iPad test 2b (owner, 2026-11-29):** fingers immediate again ✅, the jump back is fine ✅; 0.5 s after writing
+  still a little long → standard **0.3 s**. **Step 2 is finished.** Next: step 3 (device database and outbox).
