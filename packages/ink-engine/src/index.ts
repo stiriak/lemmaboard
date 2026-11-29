@@ -10,6 +10,8 @@ export {
   type Tool,
 } from './engine.ts';
 export type { EraserMode } from './tools/eraser.ts';
+export type { PalmOptions } from './input/input-pipeline.ts';
+export { PALM_DEFAULTS } from './input/palm-rejection.ts';
 export { sortForDrawing } from './render/renderer.ts';
 export { MAX_ZOOM, MIN_ZOOM } from './camera.ts';
 export type { Appearance } from './render/renderer.ts';

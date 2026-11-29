@@ -314,9 +314,14 @@ test('the laser pointer shows a trail that fades away, and saves nothing', async
   await tools(page)
     .getByRole('button', { name: /Laser pointer/ })
     .click();
-  await mouseStroke(page, 0.3, 0.3);
-  // On the top layer at first...
+  // On the top layer while drawing (checked before lifting: on a slow machine the trail may
+  // already have faded by the time the count comes back)...
+  const start = await at(page, 0.3, 0.3);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 100, start.y + 10, { steps: 8 });
   expect(await paintedPixels(page, 2)).toBeGreaterThan(0);
+  await page.mouse.up();
   // ...gone after about a second.
   await expect.poll(() => paintedPixels(page, 2), { timeout: 4000 }).toBe(0);
   expect(await paintedPixels(page, 1)).toBe(0);
@@ -664,4 +669,111 @@ test('Menu → Writing: the touch debug overlay shows contacts on its own layer'
   await dialog.getByRole('checkbox', { name: 'Show the touch debug overlay' }).uncheck();
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(canvases).toHaveCount(3);
+});
+
+/**
+ * Simulated touches and pen strokes sent in one call, in order, so they happen within
+ * palm rejection's hold-back time. Each step: [type, kind, pointerId, fx, fy, size].
+ */
+type Step = ['down' | 'move' | 'up', 'pen' | 'touch', number, number, number, number?];
+async function contacts(page: Page, steps: Step[]) {
+  const box = await page.getByTestId('page-surface').boundingBox();
+  const events = steps.map(([type, kind, id, fx, fy, size = 1]) => ({
+    type: `pointer${type}`,
+    kind,
+    id,
+    x: box!.x + box!.width * fx,
+    y: box!.y + box!.height * fy,
+    size,
+  }));
+  await page.evaluate(`(() => {
+    const surface = document.querySelector('[data-testid="page-surface"]');
+    for (const e of ${JSON.stringify(events)}) {
+      surface.dispatchEvent(new PointerEvent(e.type, {
+        bubbles: true, cancelable: true, pointerId: e.id, pointerType: e.kind,
+        clientX: e.x, clientY: e.y, pressure: e.type === 'pointerup' ? 0 : 0.5,
+        button: e.type === 'pointermove' ? -1 : 0, buttons: e.type === 'pointerup' ? 0 : 1,
+        width: e.size, height: e.size,
+      }));
+    }
+  })()`);
+}
+
+/** A finger (or palm) moving 0.25 of the page's height upwards in steps: a deliberate scroll. */
+const swipe = (id: number, fx: number, size: number): Step[] => [
+  ['down', 'touch', id, fx, 0.7, size],
+  ...Array.from({ length: 5 }, (_, i): Step => [
+    'move',
+    'touch',
+    id,
+    fx,
+    0.7 - (i + 1) * 0.05,
+    size,
+  ]),
+  ['up', 'touch', id, fx, 0.45, size],
+];
+
+test('palm rejection: a hand before the pen and a palm neither scroll nor draw', async ({
+  page,
+}) => {
+  const pageId = await newNotebook(page, 'Palm');
+  // The first pen stroke on this device switches pen-first mode on ("automatic").
+  await contacts(page, [
+    ['down', 'pen', 7, 0.3, 0.3],
+    ['move', 'pen', 7, 0.4, 0.32],
+    ['up', 'pen', 7, 0.4, 0.32],
+  ]);
+  await expect.poll(() => ids(page, pageId)).toHaveLength(1);
+  const paper = await paintedPixels(page, 0);
+
+  // The hand lands and slides, then the pen writes, all within the hold-back time: the hand
+  // is dropped (no scroll) and the pen's stroke is kept.
+  const hand = swipe(30, 0.15, 63).slice(0, -1);
+  await contacts(page, [
+    ...hand,
+    ['down', 'pen', 8, 0.5, 0.5],
+    ['move', 'pen', 8, 0.6, 0.52],
+    ['up', 'pen', 8, 0.6, 0.52],
+    ['up', 'touch', 30, 0.15, 0.45, 63],
+  ]);
+  await expect.poll(() => ids(page, pageId)).toHaveLength(2);
+  await page.waitForTimeout(400);
+  expect(await paintedPixels(page, 0)).toBe(paper);
+
+  // A palm-sized contact sliding over the page: ignored (well away from the writing hand's
+  // zone and after the hold-back time, so only its size decides).
+  await page.waitForTimeout(1600);
+  await contacts(page, swipe(31, 0.15, 200));
+  await page.waitForTimeout(400);
+  expect(await paintedPixels(page, 0)).toBe(paper);
+
+  // A fingertip scrolls (a moment late, after waiting for the pen).
+  await contacts(page, swipe(32, 0.15, 63));
+  await expect.poll(() => paintedPixels(page, 0)).not.toBe(paper);
+  expect(await ids(page, pageId)).toHaveLength(2);
+});
+
+test('Menu → Writing: the palm size applies at once', async ({ page }) => {
+  await newNotebook(page, 'Palm size');
+  const paper = await paintedPixels(page, 0);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('menuitem', { name: 'Writing' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Writing' });
+  await expect(dialog.getByRole('radio', { name: /^Automatic/ })).toBeChecked();
+  // Smaller than a fingertip (63 px): every finger counts as a palm.
+  await dialog.getByRole('slider', { name: /Palm size/ }).fill('60');
+  await expect(dialog.getByText('Palm size: 60 px')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await contacts(page, swipe(40, 0.5, 63));
+  await page.waitForTimeout(400);
+  expect(await paintedPixels(page, 0)).toBe(paper);
+
+  // Back to the standard: the finger scrolls again.
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('menuitem', { name: 'Writing' }).click();
+  await dialog.getByRole('button', { name: 'Back to the standard' }).click();
+  await expect(dialog.getByText('Palm size: 120 px')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await contacts(page, swipe(41, 0.5, 63));
+  await expect.poll(() => paintedPixels(page, 0)).not.toBe(paper);
 });

@@ -2,16 +2,18 @@
  * Decides what each pointer does: draw, pan or zoom. Pure logic without the DOM, so it is
  * tested with made-up pointers; `dom-input.ts` feeds it the real browser events.
  *
- * Rules for Phase 3a (the strict palm-rejection rules come in 3b):
+ * It only sees the touches palm rejection let through (palm-rejection.ts). Its rules:
  * - Pen: draws. While a pen is down, touches are ignored (a resting hand does not scroll).
  *   The eraser end of a pen (Wacom, Surface, S Pen with button) erases.
  * - Mouse: left button draws; right or middle button, or left with Space held, pans.
- * - Finger: one finger pans, two fingers pan and pinch-zoom. With "Draw with finger" on, one
- *   finger draws instead; a second finger turns it into a pan/zoom and the stroke is dropped.
+ * - Finger: one finger pans, two fingers pan and pinch-zoom, once they move deliberately
+ *   (gestures.ts). With "Draw with finger" on, one finger draws instead; a second finger turns
+ *   it into a pan/zoom and the stroke is dropped.
  * - A quick tap with two fingers undoes, with three fingers redoes (see finger-taps.ts).
  */
 import type { Point } from '../camera.ts';
 import { FingerTaps } from './finger-taps.ts';
+import { isDeliberate } from './gestures.ts';
 
 export type PointerKind = 'pen' | 'mouse' | 'touch';
 
@@ -65,6 +67,10 @@ export class InputRouter {
   private panning: { id: number; last: Point } | null = null;
   /** Fingers on the screen that take part in pan/zoom, with their last positions. */
   private touches = new Map<number, Point>();
+  /** Where those fingers were when the page last moved with them (or when they came down). */
+  private anchors = new Map<number, Point>();
+  /** The fingers moved deliberately: they scroll or zoom now (until a finger is added or lifted). */
+  private gesturing = false;
   /** Fingers to ignore until they are lifted (they came down while the pen was writing). */
   private ignored = new Set<number>();
 
@@ -136,6 +142,7 @@ export class InputRouter {
     if (this.drawing) actions.push({ kind: 'stroke-cancel' });
     this.touches.forEach((_, id) => this.ignored.add(id));
     this.touches.clear();
+    this.restartGesture();
     this.drawing = { id: sample.id, kind: 'pen' };
     const eraser = (sample.buttons & ERASER_BUTTONS) !== 0;
     this.decision = { accepted: true, use: eraser ? 'erase (eraser end)' : 'draw' };
@@ -175,6 +182,7 @@ export class InputRouter {
       return [];
     }
     this.touches.set(sample.id, { x: sample.x, y: sample.y });
+    this.restartGesture();
     this.decision = {
       accepted: true,
       use: this.touches.size === 1 && this.settings.fingerDraws ? 'draw (finger)' : 'pan/zoom',
@@ -192,9 +200,13 @@ export class InputRouter {
   }
 
   private touchMove(sample: PointerSample): InputAction[] {
-    const before = [...this.touches.values()];
     this.touches.set(sample.id, { x: sample.x, y: sample.y });
+    const before = [...this.anchors.values()];
     const after = [...this.touches.values()];
+    if (!this.gesturing && !isDeliberate(before, after)) return [];
+    // From the anchors, so the page catches up with the fingers when the gesture starts.
+    this.gesturing = true;
+    this.anchors = new Map(this.touches);
     if (after.length === 1) {
       const [a] = before as [Point];
       return [{ kind: 'pan', dx: sample.x - a.x, dy: sample.y - a.y }];
@@ -216,10 +228,16 @@ export class InputRouter {
     ];
   }
 
+  /** A finger was added or lifted: the others must move deliberately again. */
+  private restartGesture(): void {
+    this.anchors = new Map(this.touches);
+    this.gesturing = false;
+  }
+
   private release(id: number, ending: 'stroke-end' | 'stroke-cancel'): InputAction[] {
     const actions: InputAction[] = [];
     this.ignored.delete(id);
-    this.touches.delete(id);
+    if (this.touches.delete(id)) this.restartGesture();
     if (this.panning?.id === id) this.panning = null;
     if (this.drawing?.id === id) {
       this.drawing = null;

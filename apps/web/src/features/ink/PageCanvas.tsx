@@ -37,6 +37,8 @@ interface PageCanvasProps {
   fingerDraws?: boolean;
   /** The touch debug overlay (Menu → Writing → For developers). */
   debugOverlay?: boolean;
+  /** A pen touched the screen (pen-first mode may switch on). */
+  onPenUsed?(): void;
   /** The engine of this page once it exists (null when it is gone), e.g. for undo and redo. */
   onEngine?(engine: InkEngine | null): void;
   /** Whether undo and redo are possible now. */
@@ -55,6 +57,7 @@ export function PageCanvas({
   eraser,
   fingerDraws = false,
   debugOverlay = false,
+  onPenUsed,
   onEngine,
   onHistoryChange,
   onSelectionChange,
@@ -74,12 +77,14 @@ export function PageCanvas({
     onEngine,
     onHistoryChange,
     onSelectionChange,
+    onPenUsed,
     topZ: null as string | null,
   });
   latest.current.elements = elements;
   latest.current.onEngine = onEngine;
   latest.current.onHistoryChange = onHistoryChange;
   latest.current.onSelectionChange = onSelectionChange;
+  latest.current.onPenUsed = onPenUsed;
 
   const pageId = summary.id;
   useEffect(() => {
@@ -95,6 +100,7 @@ export function PageCanvas({
       onHistoryChange: (state) => latest.current.onHistoryChange?.(state),
       onSelectionChange: (count) => latest.current.onSelectionChange?.(count),
       onZoomChange: setZoom,
+      onPenUsed: () => latest.current.onPenUsed?.(),
     });
     setEngine(created);
     latest.current.onEngine?.(created);

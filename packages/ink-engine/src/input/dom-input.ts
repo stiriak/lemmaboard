@@ -106,6 +106,12 @@ export function listenToInput(element: HTMLElement, handlers: DomInputHandlers):
 
   // Long press on iPad would open a menu or the magnifier; right-click a context menu.
   const prevent = (event: Event) => event.preventDefault();
+  // iPad Safari still shows its long-press menu ("Insert", "Search", ...) and the loupe when
+  // only the pointer events are cancelled; cancelling the touch itself stops them. Pointer
+  // events still arrive, and nothing inside the drawing area needs a tap.
+  const preventTouch = (event: TouchEvent) => {
+    if (event.cancelable) event.preventDefault();
+  };
 
   element.addEventListener('pointerdown', onDown);
   element.addEventListener('pointermove', onMove);
@@ -115,6 +121,7 @@ export function listenToInput(element: HTMLElement, handlers: DomInputHandlers):
   element.addEventListener('wheel', onWheel, { passive: false });
   element.addEventListener('contextmenu', prevent);
   element.addEventListener('selectstart', prevent);
+  element.addEventListener('touchstart', preventTouch, { passive: false });
   // Safari's own trackpad pinch events; Ctrl+wheel handles zooming instead.
   element.addEventListener('gesturestart', prevent);
   window.addEventListener('keydown', onKey);
@@ -130,6 +137,7 @@ export function listenToInput(element: HTMLElement, handlers: DomInputHandlers):
     element.removeEventListener('wheel', onWheel);
     element.removeEventListener('contextmenu', prevent);
     element.removeEventListener('selectstart', prevent);
+    element.removeEventListener('touchstart', preventTouch);
     element.removeEventListener('gesturestart', prevent);
     window.removeEventListener('keydown', onKey);
     window.removeEventListener('keyup', onKey);

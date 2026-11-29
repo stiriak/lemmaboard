@@ -189,4 +189,18 @@ The owner accepted every recommendation:
   `render/debug-overlay.ts` draws it on a fourth canvas that exists only while the overlay is on: ellipses of the
   reported size (solid = used, dashed red = ignored) with labels, and the 8 newest contacts as text in the corner.
   Pointer samples now carry `width` and `height`. **Next: the owner's iPad test 1** (`docs/phase-3c-testing.md`).
-- **2026-11-29, end of session:** the owner's iPad test 1 is not done yet; step 2 waits for its results.
+- **iPad test 1 (owner, 2026-11-29):** the stylus reports as **pen**; touches report **sizes** (a fingertip
+  63 × 63 px); a **palm never shows up at all** (iPadOS filters it out before Safari, so writing with the palm
+  resting already worked); no "cancelled by the browser". Pressing and holding sometimes opened iOS's menu
+  ("Insert", "Search"). Consequences for step 2: palm size standard 120 px (about twice a fingertip); on this
+  iPad the timing and writing-hand rules are the second line of defence; cancel `touchstart` on the drawing area.
+- **Step 2, palm rejection and Settings → Writing (2026-11-29):** done. `input/palm-rejection.ts` (all four rules,
+  tested), `input/gestures.ts` (fingers scroll or zoom only after moving deliberately: 10 px, both the same way, or
+  the distance changing), `input/input-pipeline.ts` (palm rejection → router → contact log, the hold-back timer;
+  `engine.ts` got smaller). The overlay shows each decision with the rule's name. Menu → Writing: pen-first mode
+  (automatic / on / off), "Wait for the pen" (0–300 ms, standard 120), "Palm size" (60–300 px, standard 120),
+  "Ignore touches next to the writing hand", "Back to the standard"; all per device (`inkDeviceStore.ts`).
+  Differences from the plan: a new file `input-pipeline.ts`, and one finger also waits for 10 px of movement before
+  it scrolls (the plan only said so for two fingers; it keeps a tap's wobble from moving the page). `Choice` (radio
+  group) moved to `shared/` for both settings dialogs. Also fixed: the laser test that failed on CI because the
+  trail could fade before the check. **Next: the owner's iPad test 2** (`docs/phase-3c-testing.md`).

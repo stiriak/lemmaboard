@@ -27,3 +27,32 @@ docker compose up -d --build
 4. What to look for (and tell me): does the stylus show as **pen**? Do touches have **sizes** (e.g. 30×40) or only
    **1×1**? Is the palm bigger than a fingertip? Does any line say "cancelled by the browser"?
 5. Switch the overlay off again (same place).
+
+Results (2026-11-29): stylus = pen ✅; touches have sizes (fingertip 63 × 63) ✅; a palm never shows up (iPadOS
+filters it) ✅; no "cancelled by the browser" ✅. Press and hold sometimes opened iOS's "Insert / Search" menu
+(fixed in step 2).
+
+## Test 2 (after step 2): palm rejection
+
+```sh
+cd ~/projects/lemmaboard
+git push
+docker compose up -d --build
+```
+
+Reload the page on the iPad first (so it gets the new version). Switching the debug overlay on (Menu → Writing →
+For developers) helps: every ignored touch says by which rule.
+
+1. Menu → **Writing**: "Pen-first mode" says **Automatic (now on)** once you have written with the stylus.
+2. Write a few lines of equations with your **hand resting** on the screen, also putting the hand down **before**
+   the pen: no stray marks, no scrolling, no zooming, no undo. ✅ / what happened
+3. With the hand in the air: **one finger** scrolls, **two fingers** scroll and zoom (it starts a moment late,
+   about a tenth of a second: is that noticeable?). ✅ / what happened
+4. **Two-finger tap** undoes, **three-finger tap** redoes (also a moment late). ✅ / what happened
+5. Right after writing a word, try to scroll with a finger **below and to the right** of the pen (left-handed: to
+   the left): it is ignored for about 1.5 s, then it works. ✅ / is 1.5 s too long?
+6. **Press and hold** a finger on the page for two seconds: no iOS menu ("Insert", "Search") any more. ✅ / what
+   happened
+7. Turn **"Draw with finger"** on in the toolbar: one finger draws at once, two fingers scroll. Turn it off again.
+8. Menu → Writing: change "Palm size" to 60 px: a fingertip (63 px) no longer scrolls. **Back to the standard**
+   makes it scroll again.

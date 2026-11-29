@@ -16,16 +16,14 @@
 
 ## Current status
 
-Last updated: 2026-11-29 (end of the session).
+Last updated: 2026-11-29 (late night).
 
 ### Where we left off
 
-2026-11-29 (night): **Phase 3c approved** (all six answers as recommended; see the plan's "Answers"). **Step 1
-(debug overlay) is done**; waiting for the owner's **iPad test 1** (`docs/phase-3c-testing.md`): screenshots of what
-the iPad reports (pen or touch, contact sizes, palm vs finger). Use those numbers for step 2 (palm rejection).
-Session ended 2026-11-29 (late night): the owner has **not done test 1 yet** and may not have pushed `bb340c3`
-and the commits after it (check "ahead of origin" and remind them). If test 1 is still not done when the session
-starts, help them do it first (it needs the Docker rebuild).
+2026-11-29 (late night): **Phase 3c step 2 (palm rejection + Menu → Writing) is done**, after the owner's iPad
+test 1 (stylus = pen, fingertip 63 × 63 px, palm never reported because iPadOS filters it, iOS "Insert / Search"
+long-press menu seen). Waiting for the owner's **iPad test 2** (`docs/phase-3c-testing.md`). Remind the owner to
+`git push` and rebuild Docker if they have not.
 
 - **Phase 3a is finished** (owner's OK 2026-11-29). Plan, answers and all fixes from the owner's iPad tests:
   `docs/phase-3a-plan.md`; how the engine works: `docs/ink-engine.md`.
@@ -61,11 +59,18 @@ starts, help them do it first (it needs the Docker rebuild).
 - **Phase 3c (tablet and offline) is in progress.** Plan approved 2026-11-29: `docs/phase-3c-plan.md` (answers,
   steps and a "Progress" list at the end). Own small service worker (not vite-plugin-pwa); Dexie and fake-indexeddb
   (tests) approved; web app manifest now; offline: writing, browsing and new pages; pages opened are kept on the
-  device. Steps: 1 debug overlay (done) → owner's iPad test 1 → 2 palm rejection + Settings → Writing → iPad test 2
-  → 3 device database/outbox → 4 service worker + manifest → 5 sync, new pages offline, testing doc.
+  device. Steps: 1 debug overlay (done) → owner's iPad test 1 (done) → 2 palm rejection + Settings → Writing (done)
+  → **iPad test 2** → 3 device database/outbox → 4 service worker + manifest → 5 sync, new pages offline, testing doc.
+  - Palm rejection: `input/palm-rejection.ts` (rules: palm-sized → pen is down → writing hand → hold back in
+    pen-first mode), `input/gestures.ts` (deliberate movement), `input/input-pipeline.ts` (palm rejection → router →
+    contact log, hold-back timer). Web: `usePalmRejection.ts`, settings in `inkDeviceStore.ts` (penFirst
+    auto/on/off, penSeen, holdBackMs, palmSizePx, writingHandZone), `WritingSettingsDialog.tsx`, `shared/Choice.tsx`.
+    How it works: `docs/ink-engine.md` → "Palm rejection".
 
 ### How the ink code fits together
 
+- Input: `dom-input.ts` → `input-pipeline.ts` (palm rejection, router, contact log) → engine `handle(actions)`.
+  The engine has `setFingerDraws`, `setPalmRejection`, `setDebugOverlay` and option `onPenUsed`.
 - `InkEngine` (`packages/ink-engine/src/engine.ts`): the app sets `setTool` ('pen' | 'pencil' | 'highlighter' |
   'eraser' | 'lasso' | 'laser'), `setPen`, `setEraser`. Every edit is an `EditStep`
   (`{ changes, undo }` page changes) recorded in `History` and handed to the app via `onChanges`; the app sends them
@@ -119,18 +124,18 @@ starts, help them do it first (it needs the Docker rebuild).
 ## How to continue (next session)
 
 When the owner says "let's pick up where we left off", "let's continue" (or similar), it means: **go through the
-owner's iPad test 1 of Phase 3c, then build step 2 (palm rejection)**. Do this, in order:
+owner's iPad test 2 of Phase 3c (palm rejection), adjust, then build step 3 (device database and outbox)**. In order:
 
-1. Read `docs/SPEC.md` (feature 1, palm rejection), this file and `docs/phase-3c-plan.md`, then
+1. Read `docs/SPEC.md` (feature 1 and the offline-first rules), this file and `docs/phase-3c-plan.md`, then
    `git log --oneline -15` and `git status`. If commits are not pushed ("ahead of origin"), remind the owner to run
    `git push` in their own terminal. Check CI (see "Earlier phases" for how).
-2. Ask for the results of test 1 in `docs/phase-3c-testing.md` (screenshots of the overlay): is the stylus a
-   `pen`, do touches report sizes, how big is a palm compared with a finger, any "cancelled by the browser". Note
-   them in the plan's "Progress"; they set the defaults of step 2.
-3. Build **step 2**: `input/palm-rejection.ts` (all rules, tested with event sequences), the router asking it,
-   decisions shown in the overlay with the rule's name, Settings → Writing (pen-first mode, hold-back time, palm
-   size, writing-hand zone; per device). Then the owner's iPad test 2, then steps 3–5. One commit per step,
-   `pnpm check` and the browser tests (desktop and the local iPad-size run) before each commit.
+2. Ask for the results of test 2 in `docs/phase-3c-testing.md` (hand resting, hand before pen, the delay of finger
+   gestures, the 1.5 s writing-hand zone, the long-press menu). Fix what they report; note results in the plan's
+   "Progress".
+3. Build **step 3** as in the plan: Dexie device database (`local/database.ts`), outbox replacing the page saver's
+   in-memory list (`local/outbox.ts`), page cache, status texts, logout clears; tests with fake-indexeddb
+   (approved; add with `pnpm licences:update`). Then steps 4–5. One commit per step, `pnpm check` and the browser
+   tests (desktop and the local iPad-size run) before each commit.
 
 Update this section after every commit, so the next session can continue from here.
 

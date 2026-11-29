@@ -70,6 +70,12 @@ export class ContactLog {
     contact.moved = Math.max(contact.moved, Math.hypot(sample.x - start.x, sample.y - start.y));
   }
 
+  /** A later decision about a contact (palm rejection held it back, then passed or dropped it). */
+  decide(id: number, decision: ContactDecision): void {
+    const contact = this.contacts.findLast((c) => c.id === id);
+    if (contact) contact.decision = decision;
+  }
+
   up(id: number, now: number, cancelled: boolean): void {
     const contact = this.active(id);
     this.starts.delete(id);

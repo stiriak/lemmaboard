@@ -1,6 +1,6 @@
 # How drawing on pages works
 
-Written for Phase 3a, updated for Phase 3b (tools, lasso, finger taps, own colours). The code is in `packages/ink-engine` (no React) and `apps/web/src/features/ink` (the React
+Written for Phase 3a, updated for Phase 3b (tools, lasso, finger taps, own colours) and Phase 3c (palm rejection). The code is in `packages/ink-engine` (no React) and `apps/web/src/features/ink` (the React
 side).
 
 ## The big picture
@@ -9,7 +9,8 @@ side).
  pen / mouse / finger
         │  Pointer Events
         ▼
- input/dom-input.ts ──► input/input-router.ts ──► draw? pan? zoom?
+ input/dom-input.ts ──► input/palm-rejection.ts ──► input/input-router.ts ──► draw? pan? zoom?
+                        (pass, hold back or drop)  (input/input-pipeline.ts joins them)
                                                      │
             ┌────────────────────────────────────────┤
             ▼                                        ▼
@@ -33,7 +34,8 @@ is real size on a normal screen (3.78 pixels per mm).
 
 `dom-input.ts` listens to the browser's Pointer Events (one API for pen, mouse and touch) and asks for
 **coalesced events**: a pen reports more positions than the screen shows frames, and without them fast curves
-would look jagged. `input-router.ts` decides what each pointer does (tested in `input-router.test.ts`):
+would look jagged. Every event first goes through **palm rejection** (below); then `input-router.ts` decides what
+each pointer does (tested in `input-router.test.ts`):
 
 | Input | Does |
 | --- | --- |
@@ -41,13 +43,41 @@ would look jagged. `input-router.ts` decides what each pointer does (tested in `
 | Mouse, left button | Writes with an even width (a mouse always reports a pretend pressure of 0.5). |
 | Mouse, right/middle button, or Space + left | Moves the page |
 | Wheel / Ctrl+wheel | Scrolls / zooms around the pointer (a trackpad pinch arrives as Ctrl+wheel) |
-| One finger | Scrolls (or writes, with "Draw with finger") |
-| Two fingers | Scroll and pinch-zoom; a finger stroke that has just started is dropped |
+| One finger | Scrolls once it moved 10 px (or writes at once, with "Draw with finger") |
+| Two fingers | Scroll and pinch-zoom once they move deliberately (`input/gestures.ts`: the distance between them changed by 10 px, or both moved the same way); a finger stroke that has just started is dropped |
 | Two- / three-finger tap | Undo / redo (`input/finger-taps.ts`: all fingers lifted within 0.35 s, none moved more than 10 px, no pen meanwhile) |
 | The pen's eraser end | Erases, whatever tool is chosen |
 
 The drawing area switches off the browser's own touch behaviour (`touch-action: none`, no text selection, no
-long-press menu or magnifier, no pull-to-refresh).
+long-press menu or magnifier, no pull-to-refresh). iPad Safari still showed its long-press menu ("Insert",
+"Search") until the `touchstart` event itself was cancelled too (`dom-input.ts`).
+
+### Palm rejection
+
+`input/palm-rejection.ts` (tested in `palm-rejection.test.ts` with made-up event sequences) decides which touches
+reach the router at all. Pens and mice always pass. A new touch is checked in this order:
+
+1. **Palm-sized:** bigger than the palm size (standard 120 px; a fingertip on the owner's iPad reports 63 px) →
+   ignored, in every mode, also for gestures. A touch that grows that big later is dropped then (the router is told
+   to cancel it). Devices that report no size (1 × 1) never trigger this rule.
+2. **Pen is down** → ignored until lifted.
+3. **Writing hand:** while the pen writes and for 1.5 s after it lifts, touches on the writing-hand side of the pen
+   tip and below it (with a 40 px margin) are ignored. The side comes from Menu → Layout → Writing hand.
+4. **Hand before pen** (pen-first mode, not with "Draw with finger"): the touch is **held back** (standard
+   120 ms). If the pen comes down meanwhile, the touch was the hand and is dropped with everything it did. If not,
+   its events are passed on in order. Touches held back together are passed on together, so a two-finger tap
+   still reaches the router as two fingers.
+
+`input/input-pipeline.ts` joins palm rejection, the router and the contact log: it keeps the timer for held-back
+touches and writes each decision into the debug overlay ("held back (waiting for the pen)", "ignored: writing hand",
+"pan/zoom (after waiting)", ...).
+
+**Pen-first mode** is per device (Menu → Writing): *automatic* (standard) switches on the first time a pen touches
+the screen on this device (`onPenUsed` → `usePalmRejection.ts`, which also switches "Draw with finger" off once),
+or *on* / *off*. The hold-back time, palm size and writing-hand zone are adjustable there too
+(`inkDeviceStore.ts`). On the owner's iPad, iPadOS itself already filters out a resting palm (test 1, 2026-11-29),
+so there the timing and writing-hand rules are the second line of defence; on Android and Windows tablets they do
+the main work.
 
 ## Ink
 

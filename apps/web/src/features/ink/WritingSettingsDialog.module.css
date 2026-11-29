@@ -36,3 +36,35 @@
   color: var(--color-text-muted);
   font-size: 0.875rem;
 }
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 36rem;
+  margin: 1.25rem 0;
+}
+
+.groups .hint {
+  margin: 0;
+}
+
+.slider {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.sliderLabel {
+  font-weight: 600;
+}
+
+.sliderLabel output {
+  font-variant-numeric: tabular-nums;
+}
+
+.slider input {
+  width: 100%;
+  min-height: 2.75rem; /* big enough to drag with a finger */
+  accent-color: var(--color-accent);
+}

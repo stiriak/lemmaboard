@@ -35,9 +35,9 @@ import {
 } from './camera.ts';
 import { inkBox, transformBox, transformElement, IDENTITY } from './geometry/lasso.ts';
 import { History, type EditStep } from './history.ts';
-import { ContactLog } from './input/contact-log.ts';
 import { listenToInput } from './input/dom-input.ts';
-import { InputRouter, type InputAction, type PointerSample } from './input/input-router.ts';
+import { InputPipeline, type PalmOptions } from './input/input-pipeline.ts';
+import type { InputAction, PointerSample } from './input/input-router.ts';
 import { Renderer, sortForDrawing, type Appearance, type Scene } from './render/renderer.ts';
 import {
   NO_PRESSURE,
@@ -98,11 +98,13 @@ export interface EngineOptions {
   onHistoryChange?(state: { canUndo: boolean; canRedo: boolean }): void;
   /** Called when the zoom level changes (1 = 100 %). */
   onZoomChange?(zoom: number): void;
+  /** A pen touched the screen (once per engine): the app may switch pen-first mode on. */
+  onPenUsed?(): void;
 }
 
 export class InkEngine {
   private readonly renderer: Renderer;
-  private readonly router = new InputRouter({ fingerDraws: false, spaceHeld: false });
+  private readonly input: InputPipeline;
   private readonly stopListening: () => void;
   private readonly resizeObserver: ResizeObserver;
 
@@ -141,8 +143,6 @@ export class InkEngine {
   /** The live layer showed a laser trail in the last frame. */
   private laserShown = false;
   private dirty: Record<Layer, boolean> = { paper: false, ink: false, live: false, debug: false };
-  /** The debug overlay: every contact and what was decided (only while it is on). */
-  private contacts: ContactLog | null = null;
   private frame = 0;
 
   private readonly container: HTMLElement;
@@ -153,29 +153,21 @@ export class InkEngine {
     this.options = options;
     prepareContainer(container);
     this.renderer = new Renderer(container);
+    this.input = new InputPipeline({
+      actions: (actions) => this.handle(actions),
+      logChanged: () => this.invalidate('debug'),
+      penUsed: () => this.options.onPenUsed?.(),
+    });
     this.stopListening = listenToInput(container, {
-      down: (sample) => {
-        const actions = this.router.down(sample);
-        this.logContact(() => this.contacts?.down(sample, this.router.lastDecision, now()));
-        this.handle(actions);
-      },
-      move: (samples) => {
-        this.logContact(() => samples.forEach((sample) => this.contacts?.move(sample)));
-        this.handle(this.router.move(samples));
-      },
-      up: (id) => {
-        this.logContact(() => this.contacts?.up(id, now(), false));
-        this.handle(this.router.up(id));
-      },
-      cancel: (id) => {
-        this.logContact(() => this.contacts?.up(id, now(), true));
-        this.handle(this.router.cancel(id));
-      },
+      down: (sample) => this.input.down(sample),
+      move: (samples) => this.input.move(samples),
+      up: (id) => this.input.up(id),
+      cancel: (id) => this.input.cancel(id),
       wheelZoom: (factor, around) => this.moveCamera(zoomAt(this.camera, factor, around)),
       wheelPan: (dx, dy) => this.moveCamera(panBy(this.camera, dx, dy)),
       hover: (at) => (this.pointer = at),
       spaceChanged: (held) => {
-        this.router.update({ spaceHeld: held });
+        this.input.setSpaceHeld(held);
         container.style.cursor = held ? 'grab' : '';
       },
     });
@@ -188,6 +180,7 @@ export class InkEngine {
     cancelAnimationFrame(this.frame);
     this.resizeObserver.disconnect();
     this.stopListening();
+    this.input.destroy();
     this.renderer.destroy();
   }
 
@@ -346,20 +339,20 @@ export class InkEngine {
    * size and pressure, and whether it was accepted or ignored, and why.
    */
   setDebugOverlay(on: boolean): void {
-    if (on === (this.contacts !== null)) return;
-    this.contacts = on ? new ContactLog() : null;
+    if (on === (this.input.log !== null)) return;
+    this.input.setDebugLog(on);
     this.renderer.setDebugLayer(on);
     this.invalidate('debug');
   }
 
-  private logContact(record: () => void): void {
-    if (!this.contacts) return;
-    record();
-    this.invalidate('debug');
+  /** "Draw with finger": one finger draws (finger drawing mode, no hold-back of touches). */
+  setFingerDraws(fingerDraws: boolean): void {
+    this.input.setFingerDraws(fingerDraws);
   }
 
-  setFingerDraws(fingerDraws: boolean): void {
-    this.router.update({ fingerDraws });
+  /** Palm rejection: pen-first mode, hold-back time, palm size, writing-hand zone. */
+  setPalmRejection(options: Partial<PalmOptions>): void {
+    this.input.setPalm(options);
   }
 
   /** Colours for light or dark mode. Stored colours never change; only how they look. */
@@ -663,10 +656,11 @@ export class InkEngine {
       }
     }
     let contactsShown = false;
-    if (this.dirty.debug && this.contacts) {
-      const contacts = this.contacts.visible(now());
+    const log = this.input.log;
+    if (this.dirty.debug && log) {
+      const contacts = log.visible(now());
       contactsShown = contacts.length > 0;
-      this.renderer.drawDebug(contacts, this.contacts.newest(8), now(), this.appearance);
+      this.renderer.drawDebug(contacts, log.newest(8), now(), this.appearance);
     }
     this.dirty = { paper: false, ink: false, live: false, debug: false };
     // Lifted contacts fade out: draw the overlay again in the next frame while any are shown.

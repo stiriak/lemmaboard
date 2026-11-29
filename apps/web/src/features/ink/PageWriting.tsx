@@ -18,6 +18,7 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { SHORTCUTS, useShortcut } from '../../shared/shortcuts.ts';
 import { useAppliedTheme } from '../../theme/theme.ts';
 import { useInkDeviceStore } from './inkDeviceStore.ts';
+import { penUsed, usePalmRejection } from './usePalmRejection.ts';
 import { copyStrokesToSystem, useInkClipboard } from './inkClipboard.ts';
 import { PageCanvas } from './PageCanvas.tsx';
 import { PenToolbar } from './PenToolbar.tsx';
@@ -60,6 +61,7 @@ export function PageWriting({ summary, page, toolsBefore, toolsAfter }: PageWrit
   // Pasted strokes are selected, so they can be moved at once: that needs the lasso.
   const pasted = useCallback(() => changeDevice({ tool: 'lasso' }), [changeDevice]);
   useLassoKeys(engine, pasted);
+  usePalmRejection(engine);
 
   useShortcut(SHORTCUTS.undo, undo);
   useShortcut(SHORTCUTS.redo, redo);
@@ -76,6 +78,7 @@ export function PageWriting({ summary, page, toolsBefore, toolsAfter }: PageWrit
         eraser={eraser}
         fingerDraws={fingerDraws}
         debugOverlay={debugOverlay}
+        onPenUsed={penUsed}
         onEngine={setEngine}
         onHistoryChange={setHistory}
         onSelectionChange={setSelected}
