@@ -8,8 +8,10 @@
  * - Mouse: left button draws; right or middle button, or left with Space held, pans.
  * - Finger: one finger pans, two fingers pan and pinch-zoom. With "Draw with finger" on, one
  *   finger draws instead; a second finger turns it into a pan/zoom and the stroke is dropped.
+ * - A quick tap with two fingers undoes, with three fingers redoes (see finger-taps.ts).
  */
 import type { Point } from '../camera.ts';
+import { FingerTaps } from './finger-taps.ts';
 
 export type PointerKind = 'pen' | 'mouse' | 'touch';
 
@@ -34,7 +36,10 @@ export type InputAction =
   | { kind: 'stroke-end' }
   | { kind: 'stroke-cancel' }
   | { kind: 'pan'; dx: number; dy: number }
-  | { kind: 'pinch'; factor: number; around: Point; dx: number; dy: number };
+  | { kind: 'pinch'; factor: number; around: Point; dx: number; dy: number }
+  /** A two-finger tap (undo) or a three-finger tap (redo). */
+  | { kind: 'undo' }
+  | { kind: 'redo' };
 
 export interface RouterSettings {
   fingerDraws: boolean;
@@ -53,10 +58,14 @@ export class InputRouter {
   /** Fingers to ignore until they are lifted (they came down while the pen was writing). */
   private ignored = new Set<number>();
 
+  private readonly taps: FingerTaps;
+
   private settings: RouterSettings;
 
-  constructor(settings: RouterSettings) {
+  /** `now` gives the time in ms; tests pass their own clock. */
+  constructor(settings: RouterSettings, now: () => number = () => performance.now()) {
     this.settings = settings;
+    this.taps = new FingerTaps(now);
   }
 
   update(settings: Partial<RouterSettings>): void {
@@ -82,6 +91,9 @@ export class InputRouter {
   move(samples: PointerSample[]): InputAction[] {
     const latest = samples.at(-1);
     if (!latest) return [];
+    if (latest.kind === 'touch') {
+      for (const sample of samples) this.taps.fingerMoved(sample.id, sample);
+    }
     if (this.drawing?.id === latest.id) return [{ kind: 'stroke-move', samples }];
     if (this.panning?.id === latest.id) {
       const { last } = this.panning;
@@ -103,6 +115,7 @@ export class InputRouter {
 
   private penDown(sample: PointerSample): InputAction[] {
     const actions: InputAction[] = [];
+    this.taps.penDown();
     // The pen wins over a finger that was drawing or panning.
     if (this.drawing) actions.push({ kind: 'stroke-cancel' });
     this.touches.forEach((_, id) => this.ignored.add(id));
@@ -125,6 +138,8 @@ export class InputRouter {
   }
 
   private touchDown(sample: PointerSample): InputAction[] {
+    // Every finger counts for a tap, also a third one that does not pan or zoom.
+    if (this.drawing?.kind !== 'pen') this.taps.fingerDown(sample.id, sample);
     if (this.drawing?.kind === 'pen' || this.touches.size >= 2) {
       this.ignored.add(sample.id);
       return [];
@@ -168,14 +183,17 @@ export class InputRouter {
   }
 
   private release(id: number, ending: 'stroke-end' | 'stroke-cancel'): InputAction[] {
+    const actions: InputAction[] = [];
     this.ignored.delete(id);
     this.touches.delete(id);
     if (this.panning?.id === id) this.panning = null;
     if (this.drawing?.id === id) {
       this.drawing = null;
-      return [{ kind: ending }];
+      actions.push({ kind: ending });
     }
-    return [];
+    const tap = this.taps.fingerUp(id, ending === 'stroke-cancel');
+    if (tap) actions.push({ kind: tap });
+    return actions;
   }
 }
 

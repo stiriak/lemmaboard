@@ -403,6 +403,12 @@ export class InkEngine {
             zoomAt(panBy(this.camera, action.dx, action.dy), action.factor, action.around),
           );
           break;
+        case 'undo':
+          this.undo();
+          break;
+        case 'redo':
+          this.redo();
+          break;
       }
     }
   }

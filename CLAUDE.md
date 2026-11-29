@@ -20,8 +20,9 @@ Last updated: 2026-11-29 (end of the session).
 
 ### Where we left off
 
-2026-11-29 (late): step 3 (lasso) committed (`0ec6105`); the owner tested it on the iPad: select, move, copy,
-duplicate, delete and paste all work. Steps 1–2 also tested ("works pretty well").
+2026-11-29 (late): step 3 (lasso, `0ec6105`) tested by the owner on the iPad: select, move, copy, duplicate,
+delete and paste all work. Step 4 (finger taps) committed after it, **not pushed yet** and not tested by the owner
+yet.
 
 - **Phase 3a is finished** (owner's OK 2026-11-29). Plan, answers and all fixes from the owner's iPad tests:
   `docs/phase-3a-plan.md`; how the engine works: `docs/ink-engine.md`.
@@ -42,11 +43,12 @@ duplicate, delete and paste all work. Steps 1–2 also tested ("works pretty wel
     option `onSelectionChange`. Web: `LassoActions.tsx` (Recolour popover, Copy, Duplicate, Paste, Delete; always
     shown so the toolbar keeps its height on the iPad), `useLassoKeys.ts`, `inkClipboard.ts`. Page saver fix:
     `sent` + `shownChanges` (saved strokes no longer vanish for a moment after a save).
-  - **Next: step 4** (two-finger tap = undo, three-finger tap = redo, in `input/input-router.ts`: short, nearly
-    still, no pen down; a pinch, long press or tap while the pen is down is not a tap). Then step 5 (GoodNotes-like
-    pen organisation: colour/width slots edited in place, 1–12 colours, own colours, Menu → Pens, tool settings
-    saved with the user; then `docs/phase-3b-testing.md` and an update of `docs/ink-engine.md`, including the
-    lasso).
+  - **Step 4, finger taps: done.** `input/finger-taps.ts` (`FingerTaps`; 2 fingers = undo, 3 = redo; within
+    350 ms, 10 px slop, no pen); the router emits `{ kind: 'undo' | 'redo' }`, the engine calls `undo()`/`redo()`.
+  - **Next: step 5** (GoodNotes-like pen organisation: colour/width slots edited in place, 1–12 colours, own
+    colours `custom:#rrggbb` with OKLCH shading to 3:1, drag to reorder with dnd-kit, Menu → Pens with "Back to
+    the standard colours", tool settings saved with the user on the server (old default pen upgraded when
+    read); then `docs/phase-3b-testing.md` and an update of `docs/ink-engine.md`, including lasso and taps).
 - Small open point: on dark paper the highlighter looks muted (opacity 0.45 in `features/ink/appearance.ts`); the
   owner was told to say if it should be brighter. No answer yet; do not change it unasked.
 - After 3b comes **Phase 3c**: palm rejection (all spec rules + debug overlay), offline-first saving (Dexie),
@@ -59,7 +61,7 @@ duplicate, delete and paste all work. Steps 1–2 also tested ("works pretty wel
   (`{ changes, undo }` page changes) recorded in `History` and handed to the app via `onChanges`; the app sends them
   through `pageSaver` (`features/ink/pageInk.ts`). `undo()`/`redo()` on the engine; the web app only shows buttons
   (`PageWriting.tsx` gets the engine via `PageCanvas`'s `onEngine`). Touch input decisions: `input/input-router.ts`
-  (step 4 adds the finger taps there).
+  (finger taps: `input/finger-taps.ts`).
 - Tools live in `packages/ink-engine/src/tools/` (`eraser.ts` shows how a gesture builds one undo step by diffing
   before/after; `laser.ts`), geometry in `geometry/` (`hit.ts`, `split.ts`). Rendering: `render/renderer.ts`
   (3 canvas layers; highlighters sorted first; `drawLive`, `drawEraser`, `drawLaser`, `drawSelection`), `render/pencil.ts`.
@@ -81,7 +83,7 @@ duplicate, delete and paste all work. Steps 1–2 also tested ("works pretty wel
   little in real WebKit: assert what matters, not exact counts.
 - iPad-sized local test run: a Playwright config with the projects of `playwright.config.ts`, the webkit-ipad
   project using `devices['iPad Pro 11 landscape']` with `browserName: 'chromium'`, and `webServer.cwd` set to the
-  repo. (WebKit itself does not run in the sandbox; CI runs it.) Known flaky: `organise.spec.ts` "drag notebooks on
+  repo; the setup project needs `testDir` set to the repo's `tests/e2e` (keep the file out of git). (WebKit itself does not run in the sandbox; CI runs it.) Known flaky: `organise.spec.ts` "drag notebooks on
   the rail" when all tests run in parallel (passes alone; CI retries once).
 
 ### Earlier phases
@@ -102,14 +104,15 @@ duplicate, delete and paste all work. Steps 1–2 also tested ("works pretty wel
 ## How to continue (next session)
 
 When the owner says "let's pick up where we left off", "let's continue" (or similar), it means: **continue Phase 3b
-with step 4 (finger taps)**, as described in "Where we left off" above. Do this, in order:
+with step 5 (organising the pens)**, as described in "Where we left off" above. Do this, in order:
 
 1. Read `docs/SPEC.md`, this file and `docs/phase-3b-plan.md` (especially "How it is built", "Answers" and
    "Progress"), then `git log --oneline -15` and `git status`. If commits are not pushed ("ahead of origin"), remind
    the owner to run `git push` in their own terminal. Check CI (see "Earlier phases" for how).
-2. Ask the owner, briefly, whether anything came up with the lasso (step 3) if they tested it. Fix reported
+2. Ask the owner, briefly, whether the finger taps (step 4) work on the iPad if they tested them. Fix reported
    problems first (small commits, tests, a note in the plan's "Progress").
-3. Then build **step 4, finger taps** (undo/redo), then **step 5**, as in the plan (no new libraries). One commit
+3. Then build **step 5** as in the plan (no new libraries; its data part needs a schema change for `custom:`
+   colours and a `tools` user setting: write a short plan of the data first and show it to the owner). One commit
    per step, `pnpm check` and the browser tests before each commit (desktop and the local iPad-size run);
    screenshots at iPad size to check how it looks.
 4. At the end of 3b: `docs/phase-3b-testing.md` for the owner's test on the iPad, then the Phase 3c plan.

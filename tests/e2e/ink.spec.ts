@@ -504,3 +504,33 @@ test('paper colour: dark paper in light mode shows light ink; Menu → Paper giv
   });
   await chooseTheme(page, 'System');
 });
+
+/**
+ * Simulated fingers touching down together at (fx, fy) and lifted at once. All events go in one
+ * call: a tap must be over within 0.35 s, and every call to the browser takes time.
+ */
+async function fingerTap(page: Page, fingers: number, fx: number, fy: number) {
+  const start = await at(page, fx, fy);
+  await page.evaluate(`(() => {
+    const surface = document.querySelector('[data-testid="page-surface"]');
+    const send = (type, id) => surface.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, cancelable: true, isPrimary: id === 0, pointerId: 20 + id,
+      pointerType: 'touch', clientX: ${start.x} + id * 60, clientY: ${start.y},
+      pressure: type === 'pointerup' ? 0 : 0.5, button: 0, buttons: type === 'pointerup' ? 0 : 1,
+      width: 10, height: 10,
+    }));
+    for (let id = 0; id < ${fingers}; id++) send('pointerdown', id);
+    for (let id = 0; id < ${fingers}; id++) send('pointerup', id);
+  })()`);
+}
+
+test('a two-finger tap undoes, a three-finger tap redoes', async ({ page }) => {
+  const pageId = await newNotebook(page, 'Finger taps');
+  await mouseStroke(page, 0.3, 0.3);
+  await mouseStroke(page, 0.3, 0.5);
+  await expect.poll(() => ids(page, pageId)).toHaveLength(2);
+  await fingerTap(page, 2, 0.5, 0.7);
+  await expect.poll(() => ids(page, pageId)).toHaveLength(1);
+  await fingerTap(page, 3, 0.5, 0.7);
+  await expect.poll(() => ids(page, pageId)).toHaveLength(2);
+});

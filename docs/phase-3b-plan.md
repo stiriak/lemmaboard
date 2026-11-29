@@ -222,3 +222,8 @@ The owner accepted every recommendation:
   dropped pasted strokes from the selection. The saver now keeps the last saved changes (`sent`) until the page
   copy has the new revision (`shownChanges` in `page-saver.ts`).
 - **Owner's test of step 3 (2026-11-29):** on the iPad, select, move, copy, duplicate, delete and paste all work.
+- **Step 4, finger taps (2026-11-29):** done. A quick tap with two fingers undoes, with three fingers redoes
+  (`input/finger-taps.ts`, used by the input router). It counts when all fingers are lifted within 0.35 s of the
+  first touching, none moved more than 10 px, and the pen did not touch the screen meanwhile; a pinch, a scroll, a
+  long press or a finger cancelled by the browser is not a tap. With "Draw with finger" on, the stroke the first
+  finger began is dropped as before. Palm rejection (3c) will add the contact-size rule.

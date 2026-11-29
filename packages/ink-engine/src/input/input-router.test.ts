@@ -109,3 +109,94 @@ describe('input router', () => {
     expect(r.cancel(1)).toEqual([{ kind: 'stroke-cancel' }]);
   });
 });
+
+describe('finger taps', () => {
+  /** A router with a clock the test moves forward. */
+  function timed(fingerDraws = false) {
+    const clock = { now: 0 };
+    return { r: new InputRouter({ fingerDraws, spaceHeld: false }, () => clock.now), clock };
+  }
+
+  it('a quick two-finger tap undoes, a three-finger tap redoes', () => {
+    const { r, clock } = timed();
+    r.down(finger(10, 0, 0));
+    r.down(finger(11, 100, 0));
+    clock.now = 120;
+    expect(r.up(10)).toEqual([]);
+    expect(r.up(11)).toEqual([{ kind: 'undo' }]);
+
+    r.down(finger(20, 0, 0));
+    r.down(finger(21, 50, 0));
+    r.down(finger(22, 100, 0));
+    clock.now = 300;
+    r.up(22);
+    r.up(20);
+    expect(r.up(21)).toEqual([{ kind: 'redo' }]);
+  });
+
+  it('allows a little wobble', () => {
+    const { r } = timed();
+    r.down(finger(10, 0, 0));
+    r.down(finger(11, 100, 0));
+    r.move([finger(11, 104, 3)]);
+    r.up(10);
+    expect(r.up(11)).toEqual([{ kind: 'undo' }]);
+  });
+
+  it('a pinch is not a tap', () => {
+    const { r } = timed();
+    r.down(finger(10, 0, 0));
+    r.down(finger(11, 100, 0));
+    r.move([finger(11, 140, 0)]);
+    r.up(10);
+    expect(r.up(11)).toEqual([]);
+  });
+
+  it('a long press is not a tap', () => {
+    const { r, clock } = timed();
+    r.down(finger(10, 0, 0));
+    r.down(finger(11, 100, 0));
+    clock.now = 800;
+    r.up(10);
+    expect(r.up(11)).toEqual([]);
+  });
+
+  it('one finger, or fingers while the pen writes, are no tap', () => {
+    const { r } = timed();
+    r.down(finger(10, 0, 0));
+    expect(r.up(10)).toEqual([]);
+
+    r.down(pen());
+    r.down(finger(10, 0, 0));
+    r.down(finger(11, 100, 0));
+    r.up(10);
+    expect(r.up(11)).toEqual([]);
+    r.up(1);
+  });
+
+  it('the pen touching during a tap spoils it', () => {
+    const { r } = timed();
+    r.down(finger(10, 0, 0));
+    r.down(finger(11, 100, 0));
+    r.down(pen());
+    r.up(1);
+    r.up(10);
+    expect(r.up(11)).toEqual([]);
+  });
+
+  it('a finger cancelled by the browser spoils it', () => {
+    const { r } = timed();
+    r.down(finger(10, 0, 0));
+    r.down(finger(11, 100, 0));
+    r.cancel(10);
+    expect(r.up(11)).toEqual([]);
+  });
+
+  it('with "Draw with finger": drops the begun stroke and undoes', () => {
+    const { r } = timed(true);
+    expect(r.down(finger(10, 0, 0))[0]?.kind).toBe('stroke-start');
+    expect(r.down(finger(11, 100, 0))).toEqual([{ kind: 'stroke-cancel' }]);
+    r.up(10);
+    expect(r.up(11)).toEqual([{ kind: 'undo' }]);
+  });
+});
