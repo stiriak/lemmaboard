@@ -38,9 +38,9 @@ describe('sections', () => {
     const updated = await api.expectStatus(200, 'PATCH', `/api/v1/sections/${section.id}`, {
       name: 'Decimals',
       colour: 'okabe:yellow',
-      sortKey: 'b0',
+      sortKey: 'b00',
     });
-    expect(updated).toMatchObject({ name: 'Decimals', colour: 'okabe:yellow', sortKey: 'b0' });
+    expect(updated).toMatchObject({ name: 'Decimals', colour: 'okabe:yellow', sortKey: 'b00' });
   });
 
   it('cannot be created in an unknown notebook', async () => {

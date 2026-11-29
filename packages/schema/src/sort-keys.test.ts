@@ -52,4 +52,14 @@ describe('sort keys', () => {
     expect(sortKeySchema.safeParse('a 0').success).toBe(false);
     expect(sortKeySchema.safeParse('').success).toBe(false);
   });
+
+  it('rejects keys that break the rules, so a key can always be made after any stored one', () => {
+    for (const key of ['a0', 'a0V', 'b00', 'Zz', 'a1V5']) {
+      expect(sortKeySchema.safeParse(key).success).toBe(true);
+    }
+    // "t" promises 21 characters; "a" 2; a key may not end in "0" after its whole-number part.
+    for (const key of ['t0', 'a', 'a00', 'b0']) {
+      expect(sortKeySchema.safeParse(key).success).toBe(false);
+    }
+  });
 });

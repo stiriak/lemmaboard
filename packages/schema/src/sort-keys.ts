@@ -13,7 +13,23 @@ export const sortKeySchema = z
   .string()
   .min(2)
   .max(200)
-  .regex(/^[0-9A-Za-z]+$/, 'may only contain letters and digits');
+  .regex(/^[0-9A-Za-z]+$/, 'may only contain letters and digits')
+  .refine(isValidSortKey, 'is not a valid sort key');
+
+/**
+ * Whether a key follows the rules of the keys we make. The first letter tells how long the
+ * whole-number part is ("a0" has 2 characters, "b00" 3, ...), and a key may not end in "0" after
+ * that part. A key that breaks these rules was stored once (by a test) and then no key could be
+ * made after it, so creating notebooks failed: such keys are refused instead.
+ */
+export function isValidSortKey(key: string): boolean {
+  try {
+    generateKeyBetween(key, null); // checks the key, and throws if it breaks the rules
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export type SortKey = z.infer<typeof sortKeySchema>;
 

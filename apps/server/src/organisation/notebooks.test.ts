@@ -51,7 +51,7 @@ describe('notebooks', () => {
       id: notebook.id,
       name: 'Copy',
       colour: 'okabe:blue',
-      sortKey: 'b0',
+      sortKey: 'b00',
     });
     expect(response.statusCode).toBe(409);
   });
