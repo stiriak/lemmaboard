@@ -40,7 +40,8 @@ export function matchesShortcut(event: KeyboardEvent, shortcut: Shortcut): boole
   return event.key.toLowerCase() === shortcut.key && modifier === shortcut.ctrlOrCmd;
 }
 
-function isTyping(target: EventTarget | null): boolean {
+/** Whether a key press goes into a text field (then the page's shortcuts stay out of it). */
+export function isTyping(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLElement &&
     (target.isContentEditable ||

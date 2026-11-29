@@ -8,7 +8,7 @@ import { useStore } from 'zustand';
 import { api } from '../../api/client.ts';
 import { queryClient } from '../../api/queryClient.ts';
 import { TREE_KEY } from '../tree/useTree.ts';
-import { createPageSaver, type PageSaveState } from './page-saver.ts';
+import { createPageSaver, shownChanges, type PageSaveState } from './page-saver.ts';
 
 export const pageKey = (pageId: string) => ['page', pageId];
 
@@ -34,16 +34,21 @@ export function usePageSaveState(pageId: string): PageSaveState {
   const unsaved = useStore(pageSaver.store, (pages) => pages[pageId]?.unsaved ?? NO_CHANGES);
   const status = useStore(pageSaver.store, (pages) => pages[pageId]?.status ?? 'saved');
   const error = useStore(pageSaver.store, (pages) => pages[pageId]?.error);
-  return { unsaved, status, error };
+  const sent = useStore(pageSaver.store, (pages) => pages[pageId]?.sent);
+  return { unsaved, status, error, sent };
 }
 
 /**
  * The elements to show. `applyPageChanges` keeps the element objects it is given, so the ink
  * engine sees which strokes are new and only draws those.
  */
-export function useShownElements(page: Page | undefined, unsaved: readonly PageChange[]) {
+export function useShownElements(page: Page | undefined, state: PageSaveState) {
+  const { unsaved, sent } = state;
   return useMemo<readonly Element[]>(
-    () => (page ? applyPageChanges(page.content, unsaved).elements : []),
-    [page, unsaved],
+    () =>
+      page
+        ? applyPageChanges(page.content, shownChanges({ unsaved, sent }, page.revision)).elements
+        : [],
+    [page, unsaved, sent],
   );
 }

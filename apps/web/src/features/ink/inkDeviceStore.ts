@@ -56,7 +56,7 @@ function load(): InkDeviceSettings {
   }
 }
 
-const TOOLS: readonly Tool[] = ['pen', 'pencil', 'highlighter', 'eraser', 'laser'];
+const TOOLS: readonly Tool[] = ['pen', 'pencil', 'highlighter', 'eraser', 'lasso', 'laser'];
 
 function readPen(value: unknown): PenSettings | null {
   const parsed = toolPenSchema.safeParse(value);

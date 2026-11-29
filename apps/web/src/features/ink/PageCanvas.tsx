@@ -39,6 +39,8 @@ interface PageCanvasProps {
   onEngine?(engine: InkEngine | null): void;
   /** Whether undo and redo are possible now. */
   onHistoryChange?(state: { canUndo: boolean; canRedo: boolean }): void;
+  /** How many strokes the lasso has selected. */
+  onSelectionChange?(count: number): void;
   /** Extra tools shown before the zoom controls (the pen toolbar). */
   tools?: React.ReactNode;
 }
@@ -52,6 +54,7 @@ export function PageCanvas({
   fingerDraws = false,
   onEngine,
   onHistoryChange,
+  onSelectionChange,
   tools,
 }: PageCanvasProps) {
   const surface = useRef<HTMLDivElement>(null);
@@ -59,14 +62,21 @@ export function PageCanvas({
   const [zoom, setZoom] = useState(1);
   const theme = useAppliedTheme();
   const saveState = usePageSaveState(summary.id);
-  const elements = useShownElements(page, saveState.unsaved);
+  const elements = useShownElements(page, saveState);
 
   // The engine calls back into React when a stroke is finished. It must see the newest
   // values, without being created again on every change: keep them in a ref.
-  const latest = useRef({ elements, onEngine, onHistoryChange, topZ: null as string | null });
+  const latest = useRef({
+    elements,
+    onEngine,
+    onHistoryChange,
+    onSelectionChange,
+    topZ: null as string | null,
+  });
   latest.current.elements = elements;
   latest.current.onEngine = onEngine;
   latest.current.onHistoryChange = onHistoryChange;
+  latest.current.onSelectionChange = onSelectionChange;
 
   const pageId = summary.id;
   useEffect(() => {
@@ -80,6 +90,7 @@ export function PageCanvas({
         for (const change of changes) pageSaver.add(pageId, change);
       },
       onHistoryChange: (state) => latest.current.onHistoryChange?.(state),
+      onSelectionChange: (count) => latest.current.onSelectionChange?.(count),
       onZoomChange: setZoom,
     });
     setEngine(created);
@@ -87,6 +98,7 @@ export function PageCanvas({
     return () => {
       latest.current.onEngine?.(null);
       latest.current.onHistoryChange?.({ canUndo: false, canRedo: false });
+      latest.current.onSelectionChange?.(0);
       created.destroy();
       // Leaving the page: send its last strokes now instead of after the pause.
       pageSaver.flush(pageId);

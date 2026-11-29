@@ -1,7 +1,7 @@
 /**
- * The toolbar above the page: the tools (pen, pencil, highlighter, eraser, laser), the chosen
- * tool's options (colours and widths, or the eraser's kind and size), undo/redo and (on touch
- * screens) "Draw with finger".
+ * The toolbar above the page: the tools (pen, pencil, highlighter, eraser, lasso, laser), the
+ * chosen tool's options (colours and widths, the eraser's kind and size, or what to do with the
+ * lasso's selection), undo/redo and (on touch screens) "Draw with finger".
  * Every button has a name for screen readers and a tooltip; colours are never told apart by
  * colour alone.
  */
@@ -19,6 +19,7 @@ import {
   Hand,
   Highlighter,
   Laser,
+  LassoSelect,
   Pen as PenIcon,
   Pencil,
   Redo2,
@@ -31,6 +32,7 @@ import { inkStyle } from '../../shared/palette.ts';
 import { SHORTCUTS } from '../../shared/shortcuts.ts';
 import { useMediaQuery } from '../../shared/useMediaQuery.ts';
 import { EraserOptions } from './EraserOptions.tsx';
+import { LassoActions, type LassoActionHandlers } from './LassoActions.tsx';
 import { useInkDeviceStore } from './inkDeviceStore.ts';
 import styles from './PenToolbar.module.css';
 
@@ -39,6 +41,7 @@ const TOOLS: { tool: Tool; label: string; Icon: LucideIcon }[] = [
   { tool: 'pencil', label: 'Pencil', Icon: Pencil },
   { tool: 'highlighter', label: 'Highlighter', Icon: Highlighter },
   { tool: 'eraser', label: 'Eraser', Icon: EraserIcon },
+  { tool: 'lasso', label: 'Lasso (select)', Icon: LassoSelect },
   { tool: 'laser', label: 'Laser pointer (not saved)', Icon: Laser },
 ];
 
@@ -66,10 +69,12 @@ interface PenToolbarProps {
   /** Light or dark paper: the colour swatches show ink as it looks on this page. */
   tone: 'light' | 'dark';
   undo: { onUndo(): void; onRedo(): void; canUndo: boolean; canRedo: boolean };
+  /** The lasso's selection: how many strokes, whether Paste has something, and the actions. */
+  lasso: LassoActionHandlers & { selected: number; canPaste: boolean };
 }
 
 export function PenToolbar(props: PenToolbarProps) {
-  const { tool, onToolChange, eraser, onEraserChange, undo } = props;
+  const { tool, onToolChange, eraser, onEraserChange, undo, lasso, tone } = props;
   const fingerDraws = useInkDeviceStore((state) => state.fingerDraws);
   const changeDevice = useInkDeviceStore((state) => state.change);
   // "Draw with finger" only matters on screens you can touch.
@@ -93,6 +98,7 @@ export function PenToolbar(props: PenToolbarProps) {
         ))}
       </div>
       {tool === 'eraser' && <EraserOptions eraser={eraser} onChange={onEraserChange} />}
+      {tool === 'lasso' && <LassoActions {...lasso} tone={tone} />}
       {tool === 'laser' && <span className={styles.hint}>Shows, then fades. Not saved.</span>}
       {drawingTool(tool) && <PenOptions {...props} tool={drawingTool(tool)!} />}
       <div className={styles.group}>

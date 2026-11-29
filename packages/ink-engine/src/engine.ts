@@ -3,9 +3,10 @@
  *
  * The web app creates one per open page, gives it a <div>, and then only says what to show
  * (`setPage`, `setElements`, `setAppearance`) and which tool to use (`setTool`, `setPen`,
- * `setEraser`). Everything done on the page (a stroke drawn, an erase, undo, redo) comes back
- * as page changes through `onChanges`, for the app to save (see `EngineOptions`). The engine
- * keeps the undo history of the page while it is open.
+ * `setEraser`). Everything done on the page (a stroke drawn, an erase, a lasso change, undo,
+ * redo) comes back as page changes through `onChanges`, for the app to save (see
+ * `EngineOptions`). The engine keeps the undo history of the page while it is open, and the
+ * lasso's selection (the app's buttons call `deleteSelection`, `paste`, ... on it).
  *
  * No React in here (spec), so the same engine can run in a native app later.
  */
@@ -32,10 +33,11 @@ import {
   type Point,
   type Viewport,
 } from './camera.ts';
+import { inkBox, transformBox, transformElement, IDENTITY } from './geometry/lasso.ts';
 import { History, type EditStep } from './history.ts';
 import { listenToInput } from './input/dom-input.ts';
 import { InputRouter, type InputAction, type PointerSample } from './input/input-router.ts';
-import { Renderer, type Appearance, type Scene } from './render/renderer.ts';
+import { Renderer, sortForDrawing, type Appearance, type Scene } from './render/renderer.ts';
 import {
   NO_PRESSURE,
   appendPoint,
@@ -45,6 +47,7 @@ import {
 } from './stroke/points.ts';
 import { EraserGesture, type EraserSettings } from './tools/eraser.ts';
 import { LaserTrail } from './tools/laser.ts';
+import { LassoTool, addStep, deleteStep, recolourStep, type LassoReach } from './tools/lasso.ts';
 
 /** A finished stroke before the app has given it an ID and a place in the drawing order. */
 export interface StrokeDraft {
@@ -63,7 +66,14 @@ export interface Pen {
 }
 
 /** The tool for the pen tip, the mouse and a drawing finger. (A pen's eraser end always erases.) */
-export type Tool = 'pen' | 'pencil' | 'highlighter' | 'eraser' | 'laser';
+export type Tool = 'pen' | 'pencil' | 'highlighter' | 'eraser' | 'laser' | 'lasso';
+
+/** Lasso sizes on screen (CSS px), the same at every zoom. */
+const LASSO_PADDING_PX = 8;
+/** Grabbing a corner handle: 22 px around it, a 44 px target for a finger or pen. */
+const LASSO_HANDLE_REACH_PX = 22;
+/** Duplicates appear this far right of and below the original (mm). */
+const DUPLICATE_OFFSET_MM = 5;
 
 /** Eraser sizes: a circle of this diameter on screen (CSS px), whatever the zoom. */
 export const ERASER_SIZES_PX = { small: 10, medium: 24, large: 48 } as const;
@@ -81,6 +91,8 @@ export interface EngineOptions {
   newStroke(draft: StrokeDraft): Stroke;
   /** Something changed on the page (drawn, erased, undone, redone): save these changes. */
   onChanges(changes: PageChange[]): void;
+  /** How many strokes the lasso has selected (0 = none), whenever that changes. */
+  onSelectionChange?(count: number): void;
   /** Whether undo and redo are possible now (for the buttons). */
   onHistoryChange?(state: { canUndo: boolean; canRedo: boolean }): void;
   /** Called when the zoom level changes (1 = 100 %). */
@@ -109,6 +121,7 @@ export class InkEngine {
     highlighterColour: () => '#ff0',
     highlighterOpacity: 0.35,
     laser: '#f00',
+    selection: '#0072b2',
     paper: '#fff',
     pageBorder: '#ccc',
     lines: { fine: '#ddd', normal: '#bbb', strong: '#999', margin: '#d55' },
@@ -121,6 +134,9 @@ export class InkEngine {
   /** The laser pointer's trail (fades by itself; never saved). */
   private readonly laser = new LaserTrail();
   private laserDown = false;
+  private readonly lasso = new LassoTool();
+  /** Where a mouse or pen hovers over the drawing area (CSS px), for pasting; null outside. */
+  private pointer: Point | null = null;
   /** The live layer showed a laser trail in the last frame. */
   private laserShown = false;
   private dirty: Record<Layer, boolean> = { paper: false, ink: false, live: false };
@@ -141,6 +157,7 @@ export class InkEngine {
       cancel: (id) => this.handle(this.router.cancel(id)),
       wheelZoom: (factor, around) => this.moveCamera(zoomAt(this.camera, factor, around)),
       wheelPan: (dx, dy) => this.moveCamera(panBy(this.camera, dx, dy)),
+      hover: (at) => (this.pointer = at),
       spaceChanged: (held) => {
         this.router.update({ spaceHeld: held });
         container.style.cursor = held ? 'grab' : '';
@@ -176,6 +193,9 @@ export class InkEngine {
   setElements(elements: readonly Element[]): void {
     const before = this.elements;
     this.elements = elements;
+    // Selected strokes that are gone (undone, erased on another device) leave the selection.
+    if (this.lasso.keepOnly(elements)) this.selectionChanged();
+    if (this.lasso.selection.size > 0) this.invalidate('live'); // the frame follows the strokes
     if (elements.length === before.length && elements.every((e, i) => e === before[i])) return;
     // Only new strokes added at the end: draw just those on top instead of everything.
     const appended = elements.length > before.length && before.every((e, i) => e === elements[i]);
@@ -194,6 +214,7 @@ export class InkEngine {
 
   setTool(tool: Tool): void {
     this.tool = tool;
+    if (tool !== 'lasso') this.clearSelection();
   }
 
   setEraser(eraser: Eraser): void {
@@ -202,13 +223,106 @@ export class InkEngine {
 
   /** Takes back the last thing done on this page (while it is open). */
   undo(): void {
-    if (this.current || this.erasing) return; // not in the middle of a stroke
+    if (this.busy) return; // not in the middle of a stroke
     this.apply(this.history.undo());
   }
 
   redo(): void {
-    if (this.current || this.erasing) return;
+    if (this.busy) return;
     this.apply(this.history.redo());
+  }
+
+  private get busy(): boolean {
+    return this.current !== null || this.erasing !== null || this.lasso.busy;
+  }
+
+  // ── The lasso's selection (for the app's buttons and shortcuts) ─────────
+
+  get selectionCount(): number {
+    return this.lasso.selection.size;
+  }
+
+  /** The selected strokes, in drawing order (for copying). */
+  selectedElements(): Element[] {
+    return sortForDrawing(this.lasso.selectedElements(this.elements));
+  }
+
+  clearSelection(): void {
+    if (this.lasso.selection.size === 0 && !this.lasso.busy) return;
+    this.lasso.clear();
+    this.selectionChanged();
+    this.invalidate('ink', 'live');
+  }
+
+  deleteSelection(): void {
+    if (this.busy) return;
+    const step = deleteStep(this.lasso.selectedElements(this.elements));
+    if (!step) return;
+    this.lasso.clear();
+    this.commit(step);
+    this.selectionChanged();
+  }
+
+  recolourSelection(colour: PaletteColour): void {
+    if (this.busy) return;
+    const step = recolourStep(this.lasso.selectedElements(this.elements), colour);
+    if (step) this.commit(step);
+  }
+
+  /** A copy of the selection, a little to the right and below; the copy is then selected. */
+  duplicateSelection(): void {
+    if (this.busy) return;
+    this.addCopies(this.selectedElements(), {
+      x: DUPLICATE_OFFSET_MM,
+      y: DUPLICATE_OFFSET_MM,
+    });
+  }
+
+  /**
+   * Adds copies of `elements` (from the clipboard) with new IDs on top of everything, centred
+   * where the mouse or pen is over the page (`'pointer'`) or in the middle of the view; the
+   * copies are then selected.
+   */
+  paste(elements: readonly Element[], where: 'pointer' | 'centre'): void {
+    if (this.busy) return;
+    const box = inkBox(elements);
+    if (!box) return;
+    const screen =
+      where === 'pointer' && this.pointer
+        ? this.pointer
+        : { x: this.viewport.width / 2, y: this.viewport.height / 2 };
+    const target = toPage(this.camera, screen);
+    this.addCopies(sortForDrawing(elements), {
+      x: target.x - (box.left + box.right) / 2,
+      y: target.y - (box.top + box.bottom) / 2,
+    });
+  }
+
+  private addCopies(elements: readonly Element[], shift: Point): void {
+    if (elements.length === 0) return;
+    const moved = { ...IDENTITY, dx: shift.x, dy: shift.y };
+    // In drawing order, so each new stroke's sort key lands above the one before.
+    const added = elements.map((element) => {
+      const { tool, colour, width, pressure, points } = transformElement(element, moved);
+      return this.options.newStroke({ tool, colour, width, pressure, points });
+    });
+    this.lasso.select(added.map((e) => e.id));
+    this.commit(addStep(added)!);
+    this.selectionChanged();
+  }
+
+  /** A lasso action: show it at once, remember it for undo and hand it to the app. */
+  private commit(step: EditStep): void {
+    this.setElements(
+      applyPageChanges({ ...emptyPageContent(), elements: [...this.elements] }, step.changes)
+        .elements,
+    );
+    this.record(step);
+    this.invalidate('live');
+  }
+
+  private selectionChanged(): void {
+    this.options.onSelectionChange?.(this.lasso.selection.size);
   }
 
   setFingerDraws(fingerDraws: boolean): void {
@@ -245,6 +359,7 @@ export class InkEngine {
         case 'stroke-start':
           if (action.eraser || this.tool === 'eraser') this.startErasing(action.sample);
           else if (this.tool === 'laser') this.startLaser(action.sample);
+          else if (this.tool === 'lasso') this.startLasso(action.sample);
           else this.startStroke(action.sample);
           break;
         case 'stroke-move':
@@ -252,6 +367,8 @@ export class InkEngine {
             for (const sample of action.samples) this.erase(sample);
           } else if (this.laserDown) {
             for (const sample of action.samples) this.laser.add(toPage(this.camera, sample), now());
+          } else if (this.lasso.busy) {
+            for (const sample of action.samples) this.lasso.move(toPage(this.camera, sample));
           } else {
             for (const sample of action.samples) this.addSample(sample);
           }
@@ -261,11 +378,17 @@ export class InkEngine {
           if (this.erasing) this.finishErasing();
           else if (this.laserDown)
             this.laserDown = false; // the trail fades by itself
+          else if (this.lasso.busy) this.finishLasso();
           else this.finishStroke();
           break;
         case 'stroke-cancel':
           this.current = null;
           this.laserDown = false;
+          if (this.lasso.busy) {
+            this.lasso.cancel();
+            this.selectionChanged();
+            this.invalidate('ink');
+          }
           if (this.erasing) {
             this.erasing = null; // nothing was sent yet: the page is as before
             this.invalidate('ink');
@@ -336,6 +459,30 @@ export class InkEngine {
     this.laser.begin();
     this.laser.add(toPage(this.camera, sample), now());
     this.invalidate('live');
+  }
+
+  // ── Lasso ────────────────────────────────────────────────────────────────
+
+  private lassoReach(): LassoReach {
+    return {
+      padding: LASSO_PADDING_PX / this.camera.scale,
+      handle: LASSO_HANDLE_REACH_PX / this.camera.scale,
+    };
+  }
+
+  private startLasso(sample: PointerSample): void {
+    this.lasso.down(toPage(this.camera, sample), this.elements, this.lassoReach());
+    this.selectionChanged(); // a new loop ends the old selection
+    // Moving or resizing: the ink layer leaves the selected strokes out (the live layer shows
+    // them moving).
+    this.invalidate('ink', 'live');
+  }
+
+  private finishLasso(): void {
+    const step = this.lasso.up(this.elements);
+    if (step) this.commit(step);
+    else this.invalidate('ink', 'live');
+    this.selectionChanged();
   }
 
   // ── Erasing ──────────────────────────────────────────────────────────────
@@ -435,12 +582,33 @@ export class InkEngine {
     if (this.frame === 0) this.frame = requestAnimationFrame(() => this.draw());
   }
 
+  /** The ink layer's strokes: while erasing, what is left; while dragging a selection, the rest. */
+  private inkToDraw(): readonly Element[] {
+    if (this.erasing) return this.erasing.elements();
+    if (this.lasso.dragging) {
+      const selected = this.lasso.selection;
+      return this.elements.filter((e) => !selected.has(e.id));
+    }
+    return this.elements;
+  }
+
+  private drawLasso(scene: Scene): void {
+    const transform = this.lasso.transform;
+    const frame = this.lasso.frame(this.elements, this.lassoReach().padding);
+    this.renderer.drawSelection(scene, {
+      loop: this.lasso.loop,
+      frame: frame && transformBox(frame, transform),
+      moving: this.lasso.dragging ? this.lasso.selectedElements(this.elements) : [],
+      transform,
+    });
+  }
+
   private draw(): void {
     this.frame = 0;
     const scene = this.scene();
     if (this.dirty.paper) this.renderer.drawPaper(scene);
     // While erasing, the page shows what is erased so far.
-    if (this.dirty.ink) this.renderer.drawInk(scene, this.erasing?.elements() ?? this.elements);
+    if (this.dirty.ink) this.renderer.drawInk(scene, this.inkToDraw());
     if (this.dirty.live) {
       const trail = this.laser.visible(now());
       this.laserShown = trail.length > 0;
@@ -449,6 +617,8 @@ export class InkEngine {
         this.renderer.drawEraser(scene, this.erasing.position, radius);
       } else if (trail.length > 0) {
         this.renderer.drawLaser(scene, trail, now());
+      } else if (this.lasso.loop || this.lasso.selection.size > 0) {
+        this.drawLasso(scene);
       } else {
         this.renderer.drawLive(scene, this.current);
       }

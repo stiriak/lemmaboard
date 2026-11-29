@@ -1,7 +1,13 @@
 import { newId, type PageChange } from '@lemmaboard/schema';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/client.ts';
-import { RETRY_DELAYS_MS, SEND_DELAY_MS, createPageSaver, type SaverDeps } from './page-saver.ts';
+import {
+  RETRY_DELAYS_MS,
+  SEND_DELAY_MS,
+  createPageSaver,
+  shownChanges,
+  type SaverDeps,
+} from './page-saver.ts';
 
 const PAGE = 'page-1';
 const remove = (): PageChange => ({ op: 'remove', id: newId() });
@@ -33,6 +39,21 @@ const fail = (status: number) => () => Promise.reject(new ApiError(status, `erro
 const offline = () => Promise.reject(new ApiError(0, 'Lemmaboard cannot be reached.'));
 
 describe('page saver', () => {
+  it('keeps showing saved changes until the saved copy of the page has them', async () => {
+    const saver = createPageSaver(deps);
+    const first = remove();
+    saver.add(PAGE, first);
+    await vi.advanceTimersByTimeAsync(SEND_DELAY_MS);
+    const later = remove();
+    saver.add(PAGE, later);
+    const state = saver.stateOf(PAGE);
+    expect(state.sent).toEqual({ changes: [first], revision: 2 });
+    // The copy is still at revision 1: show the saved change too, then the new one.
+    expect(shownChanges(state, 1)).toEqual([first, later]);
+    // The copy has caught up: only the unsaved one.
+    expect(shownChanges(state, 2)).toEqual([later]);
+  });
+
   it('sends quick changes together, a moment after the last one', async () => {
     const saver = createPageSaver(deps);
     saver.add(PAGE, remove());

@@ -103,6 +103,9 @@
   --color-highlighter-reddish-purple: #cc79a7;
   /* The laser pointer: a bright red that stands out on every paper and on a projector. */
   --color-laser: #ff2a2a;
+  /* The lasso's loop and selection frame, on light or dark paper (the accent colours). */
+  --color-selection-on-light: #0072b2;
+  --color-selection-on-dark: #56b4e9;
   /* Pen colour swatches outside a page (Settings → Pen) follow the app's mode. */
   --color-ink-black: var(--color-ink-on-light-black);
   --color-ink-blue: var(--color-ink-on-light-blue);

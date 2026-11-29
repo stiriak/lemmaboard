@@ -33,6 +33,7 @@ export function readAppearance(paper: PaperColour, tone: 'light' | 'dark'): Appe
     // Dark paper needs a little more colour for the highlighting to show.
     highlighterOpacity: tone === 'dark' ? 0.45 : 0.35,
     laser: token('laser'),
+    selection: token(`selection-on-${tone}`),
     paper: token(`paper-${fill}`),
     pageBorder: token(`paper-${tone}-border`),
     lines: {

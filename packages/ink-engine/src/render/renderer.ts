@@ -3,8 +3,8 @@
  *
  *   paper  – the sheet and its pattern; redrawn when zooming or scrolling
  *   ink    – all finished strokes; redrawn when zooming, scrolling or when strokes change
- *   live   – only the stroke being drawn right now (or the eraser, or the laser trail);
- *            redrawn on every pen movement
+ *   live   – only the stroke being drawn right now (or the eraser, the laser trail, the
+ *            lasso's loop and frame, and strokes being moved); redrawn on every pen movement
  *
  * While writing, only the small live layer changes, which keeps the pen fast even on a page
  * full of ink. Everything is drawn from vectors at the current zoom, so ink stays sharp.
@@ -17,6 +17,7 @@ import {
   type Stroke,
 } from '@lemmaboard/schema';
 import { toPage, type Camera, type Viewport } from '../camera.ts';
+import { cornerPoint, CORNERS, type Transform } from '../geometry/lasso.ts';
 import type { Box } from '../paper/geometry.ts';
 import { paperPattern, type LineKind } from '../paper/templates.ts';
 import { outlineToPath, strokeOutline, type OutlineInput } from '../stroke/outline.ts';
@@ -33,6 +34,8 @@ export interface Appearance {
   /** How strongly highlighting covers the paper (0–1). */
   highlighterOpacity: number;
   laser: string;
+  /** The lasso's loop and the frame around a selection. */
+  selection: string;
   paper: string;
   pageBorder: string;
   lines: Record<LineKind, string>;
@@ -54,6 +57,19 @@ const LINE_WIDTH_PX: Record<LineKind, number> = {
   strong: 1.5,
   margin: 1.25,
 };
+
+/** The corner handles of a selection frame, in CSS pixels. */
+const HANDLE_SIZE_PX = 12;
+
+/** What the lasso shows on the live layer. */
+export interface LassoView {
+  loop: readonly { x: number; y: number }[] | null;
+  /** The frame around the selection (already moved or resized), or null. */
+  frame: Box | null;
+  /** Selected strokes being moved or resized (empty when not dragging). */
+  moving: readonly Element[];
+  transform: Transform;
+}
 
 /** Lines closer than this many CSS pixels are left out of the pattern. */
 const MIN_PATTERN_SPACING_PX = 4;
@@ -221,6 +237,51 @@ export class Renderer {
     ctx.lineWidth = 1.5 / scene.camera.scale;
     ctx.strokeStyle = scene.appearance.pageBorder;
     ctx.stroke();
+  }
+
+  /**
+   * The lasso: the loop being drawn, or the frame with its corner handles around the selection.
+   * While the selection is moved or resized, its strokes are drawn here with the movement (the
+   * ink layer leaves them out), so dragging stays fast however many strokes are selected.
+   */
+  drawSelection(scene: Scene, lasso: LassoView): void {
+    const ctx = this.begin(this.live, scene.camera);
+    this.live.style.mixBlendMode = '';
+    const px = 1 / scene.camera.scale; // one CSS pixel in mm
+    if (lasso.moving.length > 0) {
+      const { origin, scale, dx, dy } = lasso.transform;
+      ctx.save();
+      ctx.translate(origin.x + dx, origin.y + dy);
+      ctx.scale(scale, scale);
+      ctx.translate(-origin.x, -origin.y);
+      for (const element of sortForDrawing(lasso.moving)) {
+        this.paintStroke(ctx, scene, element, this.outline(element).path);
+      }
+      ctx.restore();
+    }
+    ctx.strokeStyle = scene.appearance.selection;
+    ctx.lineWidth = 1.5 * px;
+    ctx.setLineDash([6 * px, 4 * px]);
+    if (lasso.loop && lasso.loop.length > 1) {
+      ctx.beginPath();
+      ctx.moveTo(lasso.loop[0]!.x, lasso.loop[0]!.y);
+      for (const p of lasso.loop) ctx.lineTo(p.x, p.y);
+      ctx.closePath(); // shows the loop as it will be closed
+      ctx.stroke();
+    }
+    const frame = lasso.frame;
+    if (frame) {
+      ctx.strokeRect(frame.left, frame.top, frame.right - frame.left, frame.bottom - frame.top);
+      ctx.setLineDash([]);
+      const size = HANDLE_SIZE_PX * px;
+      ctx.fillStyle = scene.appearance.paper;
+      for (const corner of CORNERS) {
+        const c = cornerPoint(frame, corner);
+        ctx.fillRect(c.x - size / 2, c.y - size / 2, size, size);
+        ctx.strokeRect(c.x - size / 2, c.y - size / 2, size, size);
+      }
+    }
+    ctx.setLineDash([]);
   }
 
   private paintStrokes(ctx: CanvasRenderingContext2D, scene: Scene, elements: readonly Element[]) {

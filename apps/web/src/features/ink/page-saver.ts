@@ -23,6 +23,27 @@ export interface PageSaveState {
   status: SaveStatus;
   /** Why changes were dropped (the server refused them for good); cleared by the next save. */
   error?: string;
+  /**
+   * The changes saved last, with the page revision the server gave them. The saved copy of the
+   * page (`saved` below) is updated a moment later than this store (React Query tells React
+   * on its next tick), so for that moment the page showed neither: strokes flickered away and
+   * the lasso lost pasted strokes from its selection. They are shown until the copy has caught
+   * up (see `shownChanges`).
+   */
+  sent?: { changes: readonly PageChange[]; revision: number };
+}
+
+/**
+ * The changes to show on top of the saved copy of a page (at `revision`): the ones saved last
+ * if the copy does not have them yet, then the unsaved ones. Showing a change twice is harmless
+ * (every change is safe to repeat).
+ */
+export function shownChanges(
+  state: Pick<PageSaveState, 'unsaved' | 'sent'>,
+  revision: number,
+): readonly PageChange[] {
+  const { sent, unsaved } = state;
+  return sent && revision < sent.revision ? [...sent.changes, ...unsaved] : unsaved;
 }
 
 export interface SaverDeps {
@@ -82,6 +103,7 @@ export function createPageSaver(deps: SaverDeps) {
       deps.saved(pageId, batch, revision);
       set(pageId, {
         unsaved: rest,
+        sent: { changes: batch, revision },
         status: rest.length > 0 ? 'saving' : 'saved',
         error: undefined,
       });

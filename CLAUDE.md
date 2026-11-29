@@ -20,13 +20,13 @@ Last updated: 2026-11-29 (end of the session).
 
 ### Where we left off
 
-Session ended 2026-11-29 (evening). Everything is committed **and pushed**; working tree clean; the owner rebuilt
-Docker and tested steps 1–2 on the iPad ("works pretty well").
+2026-11-29 (late): step 3 (lasso) committed, **not pushed yet** (the owner pushes from their own terminal). The
+owner tested steps 1–2 on the iPad ("works pretty well") and reported nothing new.
 
 - **Phase 3a is finished** (owner's OK 2026-11-29). Plan, answers and all fixes from the owner's iPad tests:
   `docs/phase-3a-plan.md`; how the engine works: `docs/ink-engine.md`.
 - **Phase 3b (tools) is in progress.** Plan approved 2026-11-29: `docs/phase-3b-plan.md` (answers and a "Progress"
-  list at the end). Owner's answers: split 3b/3c yes; lasso selects strokes with *most of their length* inside the
+  list at the end). Owner's answers: split 3b/3c yes; lasso selects strokes with _most of their length_ inside the
   loop; own colours (`custom:#rrggbb`) yes, with an automatic shade on paper where too faint; pencil yes; laser red,
   fades after ~1 s.
   - **Step 1, erasers: done** (`42734e3`). Stroke and partial eraser, 3 screen-fixed sizes, the pen's eraser end,
@@ -36,28 +36,38 @@ Docker and tested steps 1–2 on the iPad ("works pretty well").
   - After step 2, from the owner's test: home screen with pages left / notebooks right (`3410032`); iPad landscape
     page scrolling fixed with `#root { height: 100dvh }` and a non-scrolling document (`465cb42`); sort keys now
     validated with the ordering library (`7ce4185`).
-  - **Next: step 3, the lasso** (select, move, resize keeping proportions, recolour, copy/paste incl. Ctrl+C/V,
-    duplicate, delete with Delete/Backspace, tap outside ends the selection; all undoable). Then step 4 (two-finger
-    tap = undo, three-finger tap = redo) and step 5 (GoodNotes-like pen organisation: colour/width slots edited in
-    place, 1–12 colours, own colours, Menu → Pens, tool settings saved with the user; then
-    `docs/phase-3b-testing.md` and an update of `docs/ink-engine.md`).
+  - **Step 3, the lasso: done** (see the plan's "Progress"). Engine: `tools/lasso.ts` (`LassoTool`: loop,
+    move, resize; `replaceStep`/`recolourStep`/`deleteStep`/`addStep`), `geometry/lasso.ts`; engine methods
+    `deleteSelection`, `recolourSelection`, `duplicateSelection`, `paste`, `clearSelection`, `selectedElements`,
+    option `onSelectionChange`. Web: `LassoActions.tsx` (Recolour popover, Copy, Duplicate, Paste, Delete; always
+    shown so the toolbar keeps its height on the iPad), `useLassoKeys.ts`, `inkClipboard.ts`. Page saver fix:
+    `sent` + `shownChanges` (saved strokes no longer vanish for a moment after a save).
+  - **Next: step 4** (two-finger tap = undo, three-finger tap = redo, in `input/input-router.ts`: short, nearly
+    still, no pen down; a pinch, long press or tap while the pen is down is not a tap). Then step 5 (GoodNotes-like
+    pen organisation: colour/width slots edited in place, 1–12 colours, own colours, Menu → Pens, tool settings
+    saved with the user; then `docs/phase-3b-testing.md` and an update of `docs/ink-engine.md`, including the
+    lasso).
 - Small open point: on dark paper the highlighter looks muted (opacity 0.45 in `features/ink/appearance.ts`); the
   owner was told to say if it should be brighter. No answer yet; do not change it unasked.
 - After 3b comes **Phase 3c**: palm rejection (all spec rules + debug overlay), offline-first saving (Dexie),
   service worker, sync. Needs its own plan and approval.
 
-### How the ink code fits together (for step 3)
+### How the ink code fits together
 
 - `InkEngine` (`packages/ink-engine/src/engine.ts`): the app sets `setTool` ('pen' | 'pencil' | 'highlighter' |
-  'eraser' | 'laser'; the lasso is to be added), `setPen`, `setEraser`. Every edit is an `EditStep`
+  'eraser' | 'lasso' | 'laser'), `setPen`, `setEraser`. Every edit is an `EditStep`
   (`{ changes, undo }` page changes) recorded in `History` and handed to the app via `onChanges`; the app sends them
   through `pageSaver` (`features/ink/pageInk.ts`). `undo()`/`redo()` on the engine; the web app only shows buttons
-  (`PageWriting.tsx` gets the engine via `PageCanvas`'s `onEngine`).
+  (`PageWriting.tsx` gets the engine via `PageCanvas`'s `onEngine`). Touch input decisions: `input/input-router.ts`
+  (step 4 adds the finger taps there).
 - Tools live in `packages/ink-engine/src/tools/` (`eraser.ts` shows how a gesture builds one undo step by diffing
   before/after; `laser.ts`), geometry in `geometry/` (`hit.ts`, `split.ts`). Rendering: `render/renderer.ts`
-  (3 canvas layers; highlighters sorted first; `drawLive`, `drawEraser`, `drawLaser`), `render/pencil.ts`.
-- Toolbar: `features/ink/PenToolbar.tsx` (tools + per-tool options), `EraserOptions.tsx`. Schema: tools and
-  per-tool colours/widths in `packages/schema/src/pen.ts`; `replace` in `page-changes.ts`.
+  (3 canvas layers; highlighters sorted first; `drawLive`, `drawEraser`, `drawLaser`, `drawSelection`), `render/pencil.ts`.
+- Toolbar: `features/ink/PenToolbar.tsx` (tools + per-tool options), `EraserOptions.tsx`, `LassoActions.tsx`. On
+  the iPad (landscape, panels open) the toolbar is two rows for every tool: keep it so (check its height at iPad
+  size when adding buttons), or the page jumps when switching tools.
+- Schema: tools and per-tool colours/widths in `packages/schema/src/pen.ts`; `replace` in `page-changes.ts`.
+- Browser test helpers for ink: `tests/e2e/ink-helpers.ts` (used by `ink.spec.ts` and `lasso.spec.ts`).
 
 ### Things to know about the owner's setup and tests
 
@@ -92,20 +102,16 @@ Docker and tested steps 1–2 on the iPad ("works pretty well").
 ## How to continue (next session)
 
 When the owner says "let's pick up where we left off", "let's continue" (or similar), it means: **continue Phase 3b
-with step 3 (the lasso)**, as described in "Where we left off" above. Do this, in order:
+with step 4 (finger taps)**, as described in "Where we left off" above. Do this, in order:
 
 1. Read `docs/SPEC.md`, this file and `docs/phase-3b-plan.md` (especially "How it is built", "Answers" and
    "Progress"), then `git log --oneline -15` and `git status`. If commits are not pushed ("ahead of origin"), remind
    the owner to run `git push` in their own terminal. Check CI (see "Earlier phases" for how).
-2. Ask the owner, briefly, whether anything came up with steps 1–2 since the last session (erasers, pencil,
-   highlighter, laser, the home screen on the iPad). Fix reported problems first (small commits, tests, a note in
-   the plan's "Progress").
-3. Then build **step 3, the lasso**, as in the plan (no new libraries): `tools/lasso.ts` and `geometry/lasso.ts`
-   in the engine (selection = strokes with most of their length inside the loop), frame and handles on the live
-   layer, moves/resizes/recolours as `replace` changes in one undo step each; Lasso tool button and selection
-   actions in the toolbar; tests (Vitest for the geometry and steps; Playwright at desktop and iPad size). Then
-   steps 4 and 5. One commit per step, `pnpm check` and the browser tests before each commit; screenshots at iPad
-   size to check how it looks.
+2. Ask the owner, briefly, whether anything came up with the lasso (step 3) if they tested it. Fix reported
+   problems first (small commits, tests, a note in the plan's "Progress").
+3. Then build **step 4, finger taps** (undo/redo), then **step 5**, as in the plan (no new libraries). One commit
+   per step, `pnpm check` and the browser tests before each commit (desktop and the local iPad-size run);
+   screenshots at iPad size to check how it looks.
 4. At the end of 3b: `docs/phase-3b-testing.md` for the owner's test on the iPad, then the Phase 3c plan.
 
 Update this section after every commit, so the next session can continue from here.

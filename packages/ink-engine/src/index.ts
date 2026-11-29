@@ -10,6 +10,7 @@ export {
   type Tool,
 } from './engine.ts';
 export type { EraserMode } from './tools/eraser.ts';
+export { sortForDrawing } from './render/renderer.ts';
 export { MAX_ZOOM, MIN_ZOOM } from './camera.ts';
 export type { Appearance } from './render/renderer.ts';
 export type { LineKind } from './paper/templates.ts';

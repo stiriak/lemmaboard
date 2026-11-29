@@ -16,6 +16,8 @@ export interface DomInputHandlers {
   /** Wheel without Ctrl: scroll. */
   wheelPan(dx: number, dy: number): void;
   spaceChanged(held: boolean): void;
+  /** Where a mouse or pen is over the area (also hovering, not pressed); null when it leaves. */
+  hover(at: Point | null): void;
 }
 
 /** Starts listening; returns a function that stops listening again. */
@@ -48,6 +50,10 @@ export function listenToInput(element: HTMLElement, handlers: DomInputHandlers):
     // Coalesced events: the browser may collect several pen positions per screen frame and
     // send only the last one. Asking for all of them makes fast curves smooth. Not every
     // browser has this (older iPad Safari), so fall back to the event itself.
+    if (event.pointerType !== 'touch') {
+      const rect = element.getBoundingClientRect();
+      handlers.hover({ x: event.clientX - rect.left, y: event.clientY - rect.top });
+    }
     const coalesced = event.getCoalescedEvents?.() ?? [];
     const events = coalesced.length > 0 ? coalesced : [event];
     const base = toSample(event);
@@ -64,6 +70,9 @@ export function listenToInput(element: HTMLElement, handlers: DomInputHandlers):
 
   const onUp = (event: PointerEvent) => handlers.up(event.pointerId);
   const onCancel = (event: PointerEvent) => handlers.cancel(event.pointerId);
+  const onLeave = (event: PointerEvent) => {
+    if (event.pointerType !== 'touch') handlers.hover(null);
+  };
 
   const onWheel = (event: WheelEvent) => {
     event.preventDefault(); // no page scrolling or browser zoom
@@ -98,6 +107,7 @@ export function listenToInput(element: HTMLElement, handlers: DomInputHandlers):
   element.addEventListener('pointermove', onMove);
   element.addEventListener('pointerup', onUp);
   element.addEventListener('pointercancel', onCancel);
+  element.addEventListener('pointerleave', onLeave);
   element.addEventListener('wheel', onWheel, { passive: false });
   element.addEventListener('contextmenu', prevent);
   element.addEventListener('selectstart', prevent);
@@ -112,6 +122,7 @@ export function listenToInput(element: HTMLElement, handlers: DomInputHandlers):
     element.removeEventListener('pointermove', onMove);
     element.removeEventListener('pointerup', onUp);
     element.removeEventListener('pointercancel', onCancel);
+    element.removeEventListener('pointerleave', onLeave);
     element.removeEventListener('wheel', onWheel);
     element.removeEventListener('contextmenu', prevent);
     element.removeEventListener('selectstart', prevent);

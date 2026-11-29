@@ -13,9 +13,9 @@ Phase 0 planned 3b as: palm rejection, erasers, highlighter, lasso, full undo/re
 worker. With the laser pointer and the pen organisation added, that is too much for one test build. I propose
 (question 1):
 
-| Phase  | Content                                                                                                                                      |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **3b** | **Tools:** erasers, pencil, highlighter, laser pointer, lasso, full undo/redo (incl. finger taps), organising the pens and their colours      |
+| Phase  | Content                                                                                                                                        |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| **3b** | **Tools:** erasers, pencil, highlighter, laser pointer, lasso, full undo/redo (incl. finger taps), organising the pens and their colours       |
 | **3c** | **Tablet and offline:** palm rejection with all the spec's rules and the debug overlay, offline-first saving (Dexie), the service worker, sync |
 
 3b first, because you can use and test every part of it right away on any device (even with the mouse), and 3c's
@@ -23,7 +23,7 @@ palm rejection needs to know all the tools (for example, the eraser end of a pen
 the screen only while the pen is already writing.
 
 **Your question about the pens:** organising the pens belongs here, not later. The Phase 0 plan moved the
-palettes into Phase 3 because pens need colours, so it fits 3b. Only *other palettes* (another colour-blind-safe
+palettes into Phase 3 because pens need colours, so it fits 3b. Only _other palettes_ (another colour-blind-safe
 set to switch to) stay in Phase 5 with the shapes, unless you want them now.
 
 ## What you will be able to test
@@ -85,14 +85,14 @@ set to switch to) stay in Phase 5 with the shapes, unless you want them now.
 
 ### Ink engine (`packages/ink-engine`, still no React)
 
-| New or changed file   | Job                                                                                                                                                                       |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tools/`              | One small module per tool behind a common interface (what happens on pen down / move / up): `draw.ts` (pen, pencil, highlighter), `eraser.ts`, `lasso.ts`, `laser.ts` |
-| `geometry/hit.ts`     | Does an eraser path touch a stroke? Distance from the eraser's centre line to the stroke's centre line, compared with the eraser radius plus half the stroke width       |
-| `geometry/split.ts`   | The partial eraser: cuts a stroke where the eraser crosses it (exactly at the eraser's edge, not just at the nearest point) and returns the pieces that are left        |
-| `geometry/lasso.ts`   | Which strokes lie inside a loop (a stroke counts when most of its length is inside), the selection frame, moving and resizing points                                    |
-| `render/renderer.ts`  | Highlighters first (behind), then pen and pencil; pencil grain; the laser trail on the live layer; the selection frame and handles                                       |
-| `history.ts`          | Undo/redo as a list of steps. Each step is a list of page changes **and** the changes that undo it, so undo of an erase puts the strokes back with their IDs             |
+| New or changed file     | Job                                                                                                                                                                   |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tools/`                | One small module per tool behind a common interface (what happens on pen down / move / up): `draw.ts` (pen, pencil, highlighter), `eraser.ts`, `lasso.ts`, `laser.ts` |
+| `geometry/hit.ts`       | Does an eraser path touch a stroke? Distance from the eraser's centre line to the stroke's centre line, compared with the eraser radius plus half the stroke width    |
+| `geometry/split.ts`     | The partial eraser: cuts a stroke where the eraser crosses it (exactly at the eraser's edge, not just at the nearest point) and returns the pieces that are left      |
+| `geometry/lasso.ts`     | Which strokes lie inside a loop (a stroke counts when most of its length is inside), the selection frame, moving and resizing points                                  |
+| `render/renderer.ts`    | Highlighters first (behind), then pen and pencil; pencil grain; the laser trail on the live layer; the selection frame and handles                                    |
+| `history.ts`            | Undo/redo as a list of steps. Each step is a list of page changes **and** the changes that undo it, so undo of an erase puts the strokes back with their IDs          |
 | `input/input-router.ts` | Two- and three-finger taps (short, nearly still, no pen down) become undo and redo; the pen's eraser end (`buttons` 32) chooses the eraser for that stroke            |
 
 Rejected: erasing by painting the background colour over the ink (what simple apps do). It would look right but
@@ -206,3 +206,18 @@ The owner accepted every recommendation:
   document never scrolls or bounces (`global.css`); the login screen scrolls on its own.
 - While testing that, a browser test stored invalid sort keys, after which no notebook could be created. The schema
   now refuses keys the ordering library cannot work with (`isValidSortKey`).
+- **Step 3, the lasso (2026-11-29):** done. Tool button "Lasso (select)". Draw a loop: strokes with more than half
+  their length inside are selected and get a dashed frame with four corner handles. Drag inside the frame to move,
+  drag a corner to resize (the opposite corner stays, proportions are kept, and the stroke width grows and shrinks
+  with it, like a picture). A tap outside the frame ends the selection (Escape too). The toolbar's lasso options:
+  **Recolour** (a small popover with the 8 pen colours), Copy, Duplicate (5 mm right and down), Paste, Delete. They
+  are always there, greyed out while nothing is selected: on the iPad, buttons appearing on selecting (and 8 colour
+  swatches in the toolbar) made the toolbar wrap onto a third row and the page jump under the pen. Keys: Ctrl+C,
+  Ctrl+V (at the mouse pointer, or in the middle of the view), Delete / Backspace, Escape. Copied strokes are kept
+  in memory for this tab and put on the system clipboard as JSON page content (checked and upgraded like a page
+  when pasted), so pasting into another tab works. Pasting selects the pasted strokes and switches to the lasso.
+  Every move, resize, recolour, delete, paste and duplicate is one undo step (`replace`, `remove`, `add`).
+- Found while building the lasso: after each save, the strokes just saved were missing from the page for one
+  moment (the saver's list was cleared before React Query passed on the updated page). It could flicker, and it
+  dropped pasted strokes from the selection. The saver now keeps the last saved changes (`sent`) until the page
+  copy has the new revision (`shownChanges` in `page-saver.ts`).

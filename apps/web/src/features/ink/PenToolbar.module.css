@@ -160,3 +160,18 @@
   height: 1.25rem;
   accent-color: var(--color-accent);
 }
+
+/* Lasso → Recolour: the pen colours in a small popover, four in a row. */
+.popover {
+  z-index: 60;
+  padding: 0.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+}

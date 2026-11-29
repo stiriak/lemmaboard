@@ -1,6 +1,7 @@
 /**
  * Writing on a page: the toolbar (tools, their options, undo/redo) and the drawing area together.
- * The ink engine keeps the page's undo history; the buttons and shortcuts only ask it.
+ * The ink engine keeps the page's undo history and the lasso's selection; the buttons and
+ * shortcuts only ask it.
  *
  * The pen chosen in the toolbar stays for every page on this device (owner's request after
  * testing 3a); until one is chosen, the default pen from Settings → Pen is used.
@@ -19,9 +20,11 @@ import { SHORTCUTS, useShortcut } from '../../shared/shortcuts.ts';
 import { useAppliedTheme } from '../../theme/theme.ts';
 import { useUserSettings } from '../layout/useSharedLayout.ts';
 import { useInkDeviceStore } from './inkDeviceStore.ts';
+import { copyStrokesToSystem, useInkClipboard } from './inkClipboard.ts';
 import { PageCanvas } from './PageCanvas.tsx';
 import { PenToolbar } from './PenToolbar.tsx';
 import { ScribbleTip } from './ScribbleTip.tsx';
+import { useLassoKeys } from './useLassoKeys.ts';
 
 interface PageWritingProps {
   summary: PageSummary;
@@ -49,6 +52,11 @@ export function PageWriting({ summary, page, toolsBefore, toolsAfter }: PageWrit
   const undo = useCallback(() => engine?.undo(), [engine]);
   const redo = useCallback(() => engine?.redo(), [engine]);
   const tone = paperTone(summary.paperColour, useAppliedTheme());
+  const [selected, setSelected] = useState(0);
+  const canPaste = useInkClipboard((state) => state.elements.length > 0);
+  // Pasted strokes are selected, so they can be moved at once: that needs the lasso.
+  const pasted = useCallback(() => changeDevice({ tool: 'lasso' }), [changeDevice]);
+  useLassoKeys(engine, pasted);
 
   useShortcut(SHORTCUTS.undo, undo);
   useShortcut(SHORTCUTS.redo, redo);
@@ -66,6 +74,7 @@ export function PageWriting({ summary, page, toolsBefore, toolsAfter }: PageWrit
         fingerDraws={fingerDraws}
         onEngine={setEngine}
         onHistoryChange={setHistory}
+        onSelectionChange={setSelected}
         tools={
           <>
             {toolsBefore}
@@ -83,6 +92,18 @@ export function PageWriting({ summary, page, toolsBefore, toolsAfter }: PageWrit
                 onRedo: redo,
                 canUndo: history.canUndo,
                 canRedo: history.canRedo,
+              }}
+              lasso={{
+                selected,
+                canPaste,
+                onRecolour: (colour) => engine?.recolourSelection(colour),
+                onCopy: () => engine && copyStrokesToSystem(engine.selectedElements()),
+                onPaste: () => {
+                  engine?.paste(useInkClipboard.getState().elements, 'centre');
+                  pasted();
+                },
+                onDuplicate: () => engine?.duplicateSelection(),
+                onDelete: () => engine?.deleteSelection(),
               }}
             />
             {toolsAfter}
