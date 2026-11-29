@@ -32,6 +32,8 @@ export function listenToInput(element: HTMLElement, handlers: DomInputHandlers):
       pressure: event.pressure,
       button: event.button,
       buttons: event.buttons,
+      width: event.width || 1,
+      height: event.height || 1,
     };
   };
 
@@ -64,6 +66,8 @@ export function listenToInput(element: HTMLElement, handlers: DomInputHandlers):
         x: e.clientX - rect.left,
         y: e.clientY - rect.top,
         pressure: e.pressure,
+        width: e.width || 1,
+        height: e.height || 1,
       })),
     );
   };

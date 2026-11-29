@@ -5,6 +5,7 @@
  *   ink    – all finished strokes; redrawn when zooming, scrolling or when strokes change
  *   live   – only the stroke being drawn right now (or the eraser, the laser trail, the
  *            lasso's loop and frame, and strokes being moved); redrawn on every pen movement
+ *   debug  – only while the debug overlay is on: every contact (debug-overlay.ts)
  *
  * While writing, only the small live layer changes, which keeps the pen fast even on a page
  * full of ink. Everything is drawn from vectors at the current zoom, so ink stays sharp.
@@ -23,6 +24,8 @@ import { paperPattern, type LineKind } from '../paper/templates.ts';
 import { outlineToPath, strokeOutline, type OutlineInput } from '../stroke/outline.ts';
 import { pressureVaries } from '../stroke/smooth.ts';
 import { LaserTrail, type LaserPoint } from '../tools/laser.ts';
+import type { Contact } from '../input/contact-log.ts';
+import { drawContacts } from './debug-overlay.ts';
 import { pencilGrain } from './pencil.ts';
 
 /** Colours, as CSS colour strings. The web app takes them from its light or dark tokens. */
@@ -84,10 +87,14 @@ export class Renderer {
   readonly ink: HTMLCanvasElement;
   readonly live: HTMLCanvasElement;
   private pixelRatio = 1;
+  /** The debug overlay's canvas, only while it is switched on. */
+  private debug: HTMLCanvasElement | null = null;
+  private readonly container: HTMLElement;
   /** Outlines are computed once per stroke (perfect-freehand is the slow part). */
   private cache = new WeakMap<Stroke, CachedStroke>();
 
   constructor(container: HTMLElement) {
+    this.container = container;
     this.paper = layer(container);
     this.ink = layer(container);
     this.live = layer(container);
@@ -97,12 +104,44 @@ export class Renderer {
     this.paper.remove();
     this.ink.remove();
     this.live.remove();
+    this.debug?.remove();
+  }
+
+  /** Adds or removes the debug overlay's canvas (on top of the others). */
+  setDebugLayer(on: boolean): void {
+    if (on && !this.debug) {
+      this.debug = layer(this.container);
+      this.debug.width = this.live.width;
+      this.debug.height = this.live.height;
+    } else if (!on && this.debug) {
+      this.debug.remove();
+      this.debug = null;
+    }
+  }
+
+  /** The debug overlay: contacts in screen px (not page mm, so it ignores zoom and scroll). */
+  drawDebug(
+    contacts: readonly Contact[],
+    newest: readonly Contact[],
+    now: number,
+    appearance: Appearance,
+  ): void {
+    if (!this.debug) return;
+    const ctx = context(this.debug);
+    ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
+    ctx.clearRect(0, 0, this.debug.width, this.debug.height);
+    drawContacts(ctx, contacts, newest, now, {
+      accepted: appearance.selection,
+      rejected: appearance.laser,
+      panel: appearance.paper,
+      text: appearance.inkColour('okabe:black'),
+    });
   }
 
   /** Canvases have real pixels: on a "retina" screen 2 or 3 per CSS pixel, for sharp lines. */
   resize(viewport: Viewport, pixelRatio: number): void {
     this.pixelRatio = pixelRatio;
-    for (const canvas of [this.paper, this.ink, this.live]) {
+    for (const canvas of [this.paper, this.ink, this.live, ...(this.debug ? [this.debug] : [])]) {
       canvas.width = Math.max(1, Math.round(viewport.width * pixelRatio));
       canvas.height = Math.max(1, Math.round(viewport.height * pixelRatio));
     }

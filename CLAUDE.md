@@ -20,9 +20,9 @@ Last updated: 2026-11-29 (end of the session).
 
 ### Where we left off
 
-2026-11-29 (night): **Phase 3b is finished** (the owner tested everything in `docs/phase-3b-testing.md`: works).
-The **Phase 3c plan** is written (`docs/phase-3c-plan.md`), **waiting for the owner's OK and answers** to its six
-questions. Do not start coding 3c before that.
+2026-11-29 (night): **Phase 3c approved** (all six answers as recommended; see the plan's "Answers"). **Step 1
+(debug overlay) is done**; waiting for the owner's **iPad test 1** (`docs/phase-3c-testing.md`): screenshots of what
+the iPad reports (pen or touch, contact sizes, palm vs finger). Use those numbers for step 2 (palm rejection).
 
 - **Phase 3a is finished** (owner's OK 2026-11-29). Plan, answers and all fixes from the owner's iPad tests:
   `docs/phase-3a-plan.md`; how the engine works: `docs/ink-engine.md`.
@@ -55,9 +55,11 @@ questions. Do not start coding 3c before that.
     finger drawing and the Scribble tip. Differences from the plan: in the plan's "Progress".
 - Small open point: on dark paper the highlighter looks muted (opacity 0.45 in `features/ink/appearance.ts`); the
   owner was told to say if it should be brighter. No answer yet; do not change it unasked.
-- **Phase 3c** (palm rejection + debug overlay, saving on the device with Dexie, service worker, sync): plan in
-  `docs/phase-3c-plan.md`, waiting for approval. It proposes an own small service worker instead of vite-plugin-pwa
-  (question 3) and a new test library, fake-indexeddb (question 5).
+- **Phase 3c (tablet and offline) is in progress.** Plan approved 2026-11-29: `docs/phase-3c-plan.md` (answers,
+  steps and a "Progress" list at the end). Own small service worker (not vite-plugin-pwa); Dexie and fake-indexeddb
+  (tests) approved; web app manifest now; offline: writing, browsing and new pages; pages opened are kept on the
+  device. Steps: 1 debug overlay (done) → owner's iPad test 1 → 2 palm rejection + Settings → Writing → iPad test 2
+  → 3 device database/outbox → 4 service worker + manifest → 5 sync, new pages offline, testing doc.
 
 ### How the ink code fits together
 
@@ -113,17 +115,19 @@ questions. Do not start coding 3c before that.
 
 ## How to continue (next session)
 
-When the owner says "let's pick up where we left off", "let's continue" (or similar), it means: **get the owner's
-answers to the Phase 3c plan, then build it step by step**. Do this, in order:
+When the owner says "let's pick up where we left off", "let's continue" (or similar), it means: **go through the
+owner's iPad test 1 of Phase 3c, then build step 2 (palm rejection)**. Do this, in order:
 
-1. Read `docs/SPEC.md`, this file and `docs/phase-3c-plan.md`, then `git log --oneline -15` and `git status`. If
-   commits are not pushed ("ahead of origin"), remind the owner to run `git push` in their own terminal. Check CI
-   (see "Earlier phases" for how).
-2. If the plan is not approved yet: ask for the OK and the answers to its questions; write them into the plan
-   ("Answers") and commit. Add new libraries only as approved; run `pnpm licences:update` and commit
-   `docs/licences.md`.
-3. Build the steps in order (one commit each, `pnpm check` and the browser tests before each commit, desktop and
-   the local iPad-size run; screenshots at iPad size). Stop for the owner's iPad tests where the plan says so.
+1. Read `docs/SPEC.md` (feature 1, palm rejection), this file and `docs/phase-3c-plan.md`, then
+   `git log --oneline -15` and `git status`. If commits are not pushed ("ahead of origin"), remind the owner to run
+   `git push` in their own terminal. Check CI (see "Earlier phases" for how).
+2. Ask for the results of test 1 in `docs/phase-3c-testing.md` (screenshots of the overlay): is the stylus a
+   `pen`, do touches report sizes, how big is a palm compared with a finger, any "cancelled by the browser". Note
+   them in the plan's "Progress"; they set the defaults of step 2.
+3. Build **step 2**: `input/palm-rejection.ts` (all rules, tested with event sequences), the router asking it,
+   decisions shown in the overlay with the rule's name, Settings → Writing (pen-first mode, hold-back time, palm
+   size, writing-hand zone; per device). Then the owner's iPad test 2, then steps 3–5. One commit per step,
+   `pnpm check` and the browser tests (desktop and the local iPad-size run) before each commit.
 
 Update this section after every commit, so the next session can continue from here.
 

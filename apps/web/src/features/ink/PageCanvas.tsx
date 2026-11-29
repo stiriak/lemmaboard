@@ -35,6 +35,8 @@ interface PageCanvasProps {
   tool: Tool;
   eraser: Eraser;
   fingerDraws?: boolean;
+  /** The touch debug overlay (Menu → Writing → For developers). */
+  debugOverlay?: boolean;
   /** The engine of this page once it exists (null when it is gone), e.g. for undo and redo. */
   onEngine?(engine: InkEngine | null): void;
   /** Whether undo and redo are possible now. */
@@ -52,6 +54,7 @@ export function PageCanvas({
   tool,
   eraser,
   fingerDraws = false,
+  debugOverlay = false,
   onEngine,
   onHistoryChange,
   onSelectionChange,
@@ -114,6 +117,7 @@ export function PageCanvas({
   useEffect(() => engine?.setTool(tool), [engine, tool]);
   useEffect(() => engine?.setEraser(eraser), [engine, eraser]);
   useEffect(() => engine?.setFingerDraws(fingerDraws), [engine, fingerDraws]);
+  useEffect(() => engine?.setDebugOverlay(debugOverlay), [engine, debugOverlay]);
   // The paper's own colour, with ink and lines for light or dark paper.
   const paperColour = summary.paperColour;
   useEffect(

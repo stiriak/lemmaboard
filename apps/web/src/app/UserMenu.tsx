@@ -1,7 +1,7 @@
 /**
- * The menu at the right of the top bar: Tags, Layout, Pens, Paper, Recently deleted, Change
+ * The menu at the right of the top bar: Tags, Layout, Pens, Writing, Paper, Recently deleted, Change
  * password, Log out, and the colour theme (System, Light, Dark; moved here from the top bar to
- * make room for the page title). Layout, Pens and Paper open as dialogs over the page you are on.
+ * make room for the page title). Layout, Pens, Writing and Paper open as dialogs over the page you are on.
  */
 
 const THEMES = [
@@ -19,6 +19,7 @@ import {
   Monitor,
   Moon,
   PenLine,
+  PenTool,
   StickyNote,
   Sun,
   Tags,
@@ -28,18 +29,21 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useLogout } from '../features/auth/useCurrentUser.ts';
 import { PensDialog } from '../features/ink/PensDialog.tsx';
+import { WritingSettingsDialog } from '../features/ink/WritingSettingsDialog.tsx';
 import { LayoutSettingsDialog } from '../features/layout/LayoutSettingsDialog.tsx';
 import { PaperSettingsDialog } from '../features/paper/PaperSettingsDialog.tsx';
 import menuStyles from '../shared/Menu.module.css';
 import { setThemeChoice, useThemeChoice, type ThemeChoice } from '../theme/theme.ts';
 import styles from './AppLayout.module.css';
 
+type DialogName = 'layout' | 'pen' | 'paper' | 'writing';
+
 export function UserMenu() {
   const logout = useLogout();
   const navigate = useNavigate();
   const theme = useThemeChoice();
-  const [dialog, setDialog] = useState<'layout' | 'pen' | 'paper' | null>(null);
-  const dialogProps = (name: 'layout' | 'pen' | 'paper') => ({
+  const [dialog, setDialog] = useState<DialogName | null>(null);
+  const dialogProps = (name: DialogName) => ({
     open: dialog === name,
     onOpenChange: (open: boolean) => setDialog(open ? name : null),
   });
@@ -64,6 +68,10 @@ export function UserMenu() {
             <DropdownMenu.Item className={menuStyles.item} onSelect={() => setDialog('pen')}>
               <PenLine size={16} aria-hidden />
               Pens
+            </DropdownMenu.Item>
+            <DropdownMenu.Item className={menuStyles.item} onSelect={() => setDialog('writing')}>
+              <PenTool size={16} aria-hidden />
+              Writing
             </DropdownMenu.Item>
             <DropdownMenu.Item className={menuStyles.item} onSelect={() => setDialog('paper')}>
               <StickyNote size={16} aria-hidden />
@@ -115,6 +123,7 @@ export function UserMenu() {
       <LayoutSettingsDialog {...dialogProps('layout')} />
       <PensDialog {...dialogProps('pen')} />
       <PaperSettingsDialog {...dialogProps('paper')} />
+      <WritingSettingsDialog {...dialogProps('writing')} />
     </>
   );
 }

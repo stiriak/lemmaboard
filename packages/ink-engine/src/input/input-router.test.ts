@@ -2,7 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { InputRouter, type PointerSample } from './input-router.ts';
 
 function sample(fields: Partial<PointerSample>): PointerSample {
-  return { id: 1, kind: 'pen', x: 0, y: 0, pressure: 0.5, button: 0, buttons: 1, ...fields };
+  return {
+    id: 1,
+    kind: 'pen',
+    x: 0,
+    y: 0,
+    pressure: 0.5,
+    button: 0,
+    buttons: 1,
+    width: 1,
+    height: 1,
+    ...fields,
+  };
 }
 const pen = (fields: Partial<PointerSample> = {}) => sample({ id: 1, kind: 'pen', ...fields });
 const mouse = (fields: Partial<PointerSample> = {}) => sample({ id: 2, kind: 'mouse', ...fields });
@@ -198,5 +209,22 @@ describe('finger taps', () => {
     expect(r.down(finger(11, 100, 0))).toEqual([{ kind: 'stroke-cancel' }]);
     r.up(10);
     expect(r.up(11)).toEqual([{ kind: 'undo' }]);
+  });
+});
+
+describe('decisions for the debug overlay', () => {
+  it('says what each new contact does, or why it is ignored', () => {
+    const r = router();
+    r.down(pen());
+    expect(r.lastDecision).toEqual({ accepted: true, use: 'draw' });
+    r.down(finger(10, 0, 0));
+    expect(r.lastDecision).toEqual({ accepted: false, use: 'ignored: pen is down' });
+    r.up(1);
+    r.up(10);
+    r.down(finger(11, 0, 0));
+    expect(r.lastDecision).toEqual({ accepted: true, use: 'pan/zoom' });
+    r.down(finger(12, 50, 0));
+    r.down(finger(13, 90, 0));
+    expect(r.lastDecision).toEqual({ accepted: false, use: 'ignored: third finger' });
   });
 });

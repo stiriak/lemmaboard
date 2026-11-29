@@ -635,3 +635,33 @@ test('a two-finger tap undoes, a three-finger tap redoes', async ({ page }) => {
   await fingerTap(page, 3, 0.5, 0.7);
   await expect.poll(() => ids(page, pageId)).toHaveLength(2);
 });
+
+test('Menu → Writing: the touch debug overlay shows contacts on its own layer', async ({
+  page,
+}) => {
+  await newNotebook(page, 'Debug overlay');
+  const canvases = page.locator('[data-testid="page-surface"] canvas');
+  await expect(canvases).toHaveCount(3);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('menuitem', { name: 'Writing' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Writing' });
+  await dialog.getByText('For developers').click();
+  await dialog.getByRole('checkbox', { name: 'Show the touch debug overlay' }).check();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(canvases).toHaveCount(4);
+
+  const start = await at(page, 0.3, 0.3);
+  await simulatedStroke(page, 'pen', [
+    { x: start.x, y: start.y, pressure: 0.12 },
+    { x: start.x + 80, y: start.y + 10, pressure: 0.12 },
+  ]);
+  await expect.poll(() => paintedPixels(page, 3)).toBeGreaterThan(100);
+
+  // Off again (the setting is remembered on this device).
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('menuitem', { name: 'Writing' }).click();
+  await dialog.getByText('For developers').click();
+  await dialog.getByRole('checkbox', { name: 'Show the touch debug overlay' }).uncheck();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(canvases).toHaveCount(3);
+});

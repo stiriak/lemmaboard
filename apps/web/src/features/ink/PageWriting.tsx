@@ -38,6 +38,7 @@ export function PageWriting({ summary, page, toolsBefore, toolsAfter }: PageWrit
   const tools = loadedTools ?? STANDARD_TOOLS;
   const changeDevice = useInkDeviceStore((state) => state.change);
   const fingerDraws = useInkDeviceStore((state) => state.fingerDraws);
+  const debugOverlay = useInkDeviceStore((state) => state.debugOverlay);
   const tool = useInkDeviceStore((state) => state.tool);
   // Each drawing tool has its own colour and width; other tools keep the pen's.
   const drawing: DrawingTool = tool === 'pencil' || tool === 'highlighter' ? tool : 'pen';
@@ -74,6 +75,7 @@ export function PageWriting({ summary, page, toolsBefore, toolsAfter }: PageWrit
         tool={tool}
         eraser={eraser}
         fingerDraws={fingerDraws}
+        debugOverlay={debugOverlay}
         onEngine={setEngine}
         onHistoryChange={setHistory}
         onSelectionChange={setSelected}

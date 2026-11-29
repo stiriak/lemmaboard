@@ -27,6 +27,16 @@ export interface PointerSample {
   button: number;
   /** All pressed buttons as bits; 32 = the eraser end of a pen. */
   buttons: number;
+  /** The contact's size in CSS px, as the device reports it (1 × 1 when it reports none). */
+  width: number;
+  height: number;
+}
+
+/** What the router decided about a pointer when it went down (for the debug overlay). */
+export interface ContactDecision {
+  accepted: boolean;
+  /** What it does ("draw", "pan", ...) or why it is ignored. */
+  use: string;
 }
 
 export type InputAction =
@@ -61,6 +71,7 @@ export class InputRouter {
   private readonly taps: FingerTaps;
 
   private settings: RouterSettings;
+  private decision: ContactDecision = { accepted: false, use: '' };
 
   /** `now` gives the time in ms; tests pass their own clock. */
   constructor(settings: RouterSettings, now: () => number = () => performance.now()) {
@@ -70,6 +81,11 @@ export class InputRouter {
 
   update(settings: Partial<RouterSettings>): void {
     this.settings = { ...this.settings, ...settings };
+  }
+
+  /** What the last `down` decided. */
+  get lastDecision(): ContactDecision {
+    return this.decision;
   }
 
   get isDrawing(): boolean {
@@ -121,18 +137,28 @@ export class InputRouter {
     this.touches.forEach((_, id) => this.ignored.add(id));
     this.touches.clear();
     this.drawing = { id: sample.id, kind: 'pen' };
+    const eraser = (sample.buttons & ERASER_BUTTONS) !== 0;
+    this.decision = { accepted: true, use: eraser ? 'erase (eraser end)' : 'draw' };
     actions.push({ kind: 'stroke-start', sample, eraser: (sample.buttons & ERASER_BUTTONS) !== 0 });
     return actions;
   }
 
   private mouseDown(sample: PointerSample): InputAction[] {
-    if (this.drawing) return [];
+    if (this.drawing) {
+      this.decision = { accepted: false, use: 'ignored: something else is drawing' };
+      return [];
+    }
     const pans = sample.button === 1 || sample.button === 2 || this.settings.spaceHeld;
     if (pans) {
       this.panning = { id: sample.id, last: { x: sample.x, y: sample.y } };
+      this.decision = { accepted: true, use: 'pan' };
       return [];
     }
-    if (sample.button !== 0) return [];
+    if (sample.button !== 0) {
+      this.decision = { accepted: false, use: 'ignored: button' };
+      return [];
+    }
+    this.decision = { accepted: true, use: 'draw' };
     this.drawing = { id: sample.id, kind: 'mouse' };
     return [{ kind: 'stroke-start', sample, eraser: false }];
   }
@@ -142,9 +168,17 @@ export class InputRouter {
     if (this.drawing?.kind !== 'pen') this.taps.fingerDown(sample.id, sample);
     if (this.drawing?.kind === 'pen' || this.touches.size >= 2) {
       this.ignored.add(sample.id);
+      this.decision = {
+        accepted: false,
+        use: this.drawing?.kind === 'pen' ? 'ignored: pen is down' : 'ignored: third finger',
+      };
       return [];
     }
     this.touches.set(sample.id, { x: sample.x, y: sample.y });
+    this.decision = {
+      accepted: true,
+      use: this.touches.size === 1 && this.settings.fingerDraws ? 'draw (finger)' : 'pan/zoom',
+    };
     if (this.touches.size === 1 && this.settings.fingerDraws) {
       this.drawing = { id: sample.id, kind: 'touch' };
       return [{ kind: 'stroke-start', sample, eraser: false }];

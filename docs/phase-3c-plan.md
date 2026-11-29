@@ -1,6 +1,6 @@
 # Phase 3c plan: tablet and offline
 
-Status: **draft, waiting for the owner's OK** (questions at the end). Written 2026-11-29, after the owner tested
+Status: **approved 2026-11-29** (answers at the end). Written 2026-11-29, after the owner tested
 Phase 3b ("everything works").
 
 Goal: Lemmaboard you can rely on in a classroom. **Rest your hand on the screen** while writing without stray marks,
@@ -167,3 +167,25 @@ localStorage (too small and blocks the page while saving).
 6. **Pages kept on the device:** every page you open (**recommended**; a page of handwriting is a few hundred KB),
    or also every page of the open notebook in the background (more data, but the whole notebook works offline even
    for pages you have not opened yet on this device)?
+
+## Answers (2026-11-29)
+
+The owner accepted every recommendation:
+
+1. **Two iPad tests during the phase:** yes, after step 1 (debug overlay) and after step 2 (palm rejection).
+2. **Offline:** writing on every page opened on the device, browsing notebooks and pages, and creating new pages;
+   other organising needs a connection.
+3. **Service worker:** our own small one, not vite-plugin-pwa.
+4. **Home Screen icon (web app manifest):** yes, now.
+5. **fake-indexeddb** for tests: yes.
+6. **Pages kept on the device:** every page opened on it.
+
+## Progress
+
+- **Step 1, debug overlay (2026-11-29):** done. Menu → **Writing** (per device) → "For developers" → "Show the
+  touch debug overlay". The engine logs every contact (`input/contact-log.ts`, tested): kind, the biggest size
+  reported, pressure range, how far it moved, how long, cancelled or not, and the router's decision
+  (`InputRouter.lastDecision`: "draw", "pan/zoom", "ignored: pen is down", "ignored: third finger", ...).
+  `render/debug-overlay.ts` draws it on a fourth canvas that exists only while the overlay is on: ellipses of the
+  reported size (solid = used, dashed red = ignored) with labels, and the 8 newest contacts as text in the corner.
+  Pointer samples now carry `width` and `height`. **Next: the owner's iPad test 1** (`docs/phase-3c-testing.md`).

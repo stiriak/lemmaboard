@@ -35,6 +35,7 @@ import {
 } from './camera.ts';
 import { inkBox, transformBox, transformElement, IDENTITY } from './geometry/lasso.ts';
 import { History, type EditStep } from './history.ts';
+import { ContactLog } from './input/contact-log.ts';
 import { listenToInput } from './input/dom-input.ts';
 import { InputRouter, type InputAction, type PointerSample } from './input/input-router.ts';
 import { Renderer, sortForDrawing, type Appearance, type Scene } from './render/renderer.ts';
@@ -58,7 +59,7 @@ export interface StrokeDraft {
   points: StrokePoint[];
 }
 
-type Layer = 'paper' | 'ink' | 'live';
+type Layer = 'paper' | 'ink' | 'live' | 'debug';
 
 export interface Pen {
   colour: InkColour;
@@ -139,7 +140,9 @@ export class InkEngine {
   private pointer: Point | null = null;
   /** The live layer showed a laser trail in the last frame. */
   private laserShown = false;
-  private dirty: Record<Layer, boolean> = { paper: false, ink: false, live: false };
+  private dirty: Record<Layer, boolean> = { paper: false, ink: false, live: false, debug: false };
+  /** The debug overlay: every contact and what was decided (only while it is on). */
+  private contacts: ContactLog | null = null;
   private frame = 0;
 
   private readonly container: HTMLElement;
@@ -151,10 +154,23 @@ export class InkEngine {
     prepareContainer(container);
     this.renderer = new Renderer(container);
     this.stopListening = listenToInput(container, {
-      down: (sample) => this.handle(this.router.down(sample)),
-      move: (samples) => this.handle(this.router.move(samples)),
-      up: (id) => this.handle(this.router.up(id)),
-      cancel: (id) => this.handle(this.router.cancel(id)),
+      down: (sample) => {
+        const actions = this.router.down(sample);
+        this.logContact(() => this.contacts?.down(sample, this.router.lastDecision, now()));
+        this.handle(actions);
+      },
+      move: (samples) => {
+        this.logContact(() => samples.forEach((sample) => this.contacts?.move(sample)));
+        this.handle(this.router.move(samples));
+      },
+      up: (id) => {
+        this.logContact(() => this.contacts?.up(id, now(), false));
+        this.handle(this.router.up(id));
+      },
+      cancel: (id) => {
+        this.logContact(() => this.contacts?.up(id, now(), true));
+        this.handle(this.router.cancel(id));
+      },
       wheelZoom: (factor, around) => this.moveCamera(zoomAt(this.camera, factor, around)),
       wheelPan: (dx, dy) => this.moveCamera(panBy(this.camera, dx, dy)),
       hover: (at) => (this.pointer = at),
@@ -323,6 +339,23 @@ export class InkEngine {
 
   private selectionChanged(): void {
     this.options.onSelectionChange?.(this.lasso.selection.size);
+  }
+
+  /**
+   * The debug overlay (a developer setting): every pen, finger and mouse contact with its kind,
+   * size and pressure, and whether it was accepted or ignored, and why.
+   */
+  setDebugOverlay(on: boolean): void {
+    if (on === (this.contacts !== null)) return;
+    this.contacts = on ? new ContactLog() : null;
+    this.renderer.setDebugLayer(on);
+    this.invalidate('debug');
+  }
+
+  private logContact(record: () => void): void {
+    if (!this.contacts) return;
+    record();
+    this.invalidate('debug');
   }
 
   setFingerDraws(fingerDraws: boolean): void {
@@ -629,7 +662,15 @@ export class InkEngine {
         this.renderer.drawLive(scene, this.current);
       }
     }
-    this.dirty = { paper: false, ink: false, live: false };
+    let contactsShown = false;
+    if (this.dirty.debug && this.contacts) {
+      const contacts = this.contacts.visible(now());
+      contactsShown = contacts.length > 0;
+      this.renderer.drawDebug(contacts, this.contacts.newest(8), now(), this.appearance);
+    }
+    this.dirty = { paper: false, ink: false, live: false, debug: false };
+    // Lifted contacts fade out: draw the overlay again in the next frame while any are shown.
+    if (contactsShown) this.invalidate('debug');
     // A laser trail is fading: draw it again in the next frame. One more frame after it was
     // last seen clears the layer.
     if (this.laserShown) this.invalidate('live');
