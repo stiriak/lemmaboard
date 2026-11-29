@@ -6,7 +6,7 @@
  * - Pen: draws. While a pen is down, touches are ignored (a resting hand does not scroll).
  *   The eraser end of a pen (Wacom, Surface, S Pen with button) erases.
  * - Mouse: left button draws; right or middle button, or left with Space held, pans.
- * - Finger: one finger pans, two fingers pan and pinch-zoom, once they move deliberately
+ * - Finger: one finger pans, two fingers pan and pinch-zoom once they move deliberately
  *   (gestures.ts). With "Draw with finger" on, one finger draws instead; a second finger turns
  *   it into a pan/zoom and the stroke is dropped.
  * - A quick tap with two fingers undoes, with three fingers redoes (see finger-taps.ts).

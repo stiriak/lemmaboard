@@ -673,7 +673,7 @@ test('Menu → Writing: the touch debug overlay shows contacts on its own layer'
 
 /**
  * Simulated touches and pen strokes sent in one call, in order, so they happen within
- * palm rejection's hold-back time. Each step: [type, kind, pointerId, fx, fy, size].
+ * palm rejection's take-back time. Each step: [type, kind, pointerId, fx, fy, size].
  */
 type Step = ['down' | 'move' | 'up', 'pen' | 'touch', number, number, number, number?];
 async function contacts(page: Page, steps: Step[]) {
@@ -726,8 +726,8 @@ test('palm rejection: a hand before the pen and a palm neither scroll nor draw',
   await expect.poll(() => ids(page, pageId)).toHaveLength(1);
   const paper = await paintedPixels(page, 0);
 
-  // The hand lands and slides, then the pen writes, all within the hold-back time: the hand
-  // is dropped (no scroll) and the pen's stroke is kept.
+  // The hand lands and slides (the page scrolls at once), then the pen writes, within the
+  // take-back time: the scroll is taken back and the pen's stroke is kept.
   const hand = swipe(30, 0.15, 63).slice(0, -1);
   await contacts(page, [
     ...hand,
@@ -741,13 +741,13 @@ test('palm rejection: a hand before the pen and a palm neither scroll nor draw',
   expect(await paintedPixels(page, 0)).toBe(paper);
 
   // A palm-sized contact sliding over the page: ignored (well away from the writing hand's
-  // zone and after the hold-back time, so only its size decides).
-  await page.waitForTimeout(1600);
+  // zone and after its time, so only its size decides).
+  await page.waitForTimeout(600);
   await contacts(page, swipe(31, 0.15, 200));
   await page.waitForTimeout(400);
   expect(await paintedPixels(page, 0)).toBe(paper);
 
-  // A fingertip scrolls (a moment late, after waiting for the pen).
+  // A fingertip scrolls.
   await contacts(page, swipe(32, 0.15, 63));
   await expect.poll(() => paintedPixels(page, 0)).not.toBe(paper);
   expect(await ids(page, pageId)).toHaveLength(2);

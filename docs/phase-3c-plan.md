@@ -203,4 +203,12 @@ The owner accepted every recommendation:
   Differences from the plan: a new file `input-pipeline.ts`, and one finger also waits for 10 px of movement before
   it scrolls (the plan only said so for two fingers; it keeps a tap's wobble from moving the page). `Choice` (radio
   group) moved to `shared/` for both settings dialogs. Also fixed: the laser test that failed on CI because the
-  trail could fade before the check. **Next: the owner's iPad test 2** (`docs/phase-3c-testing.md`).
+  trail could fade before the check.
+- **iPad test 2 (owner, 2026-11-29):** the 120 ms wait before finger scrolling and taps was **clearly noticeable**
+  ("it felt better before"); the 1.5 s writing-hand zone felt **too long**; the long-press menu is gone ✅.
+  Owner's choices: (1) **act at once, take back**: touches scroll at once and are on probation for 120 ms; if the
+  pen comes meanwhile, the scroll is taken back (the view jumps back) and the touch is ignored. One finger scrolls
+  at once again (no 10 px wait; two fingers keep the deliberate-movement rule). Rejected: a shorter wait (still
+  late), or no wait on the iPad (Android and Windows tablets would lose the rule). (2) The writing-hand time is
+  **adjustable**: standard 0.5 s, slider 0–2 s in Menu → Writing. Done the same evening (setting renamed
+  `takeBackMs`; `handZoneMs` added). **Next: the owner checks this on the iPad** (test 2 again, points 3–5).

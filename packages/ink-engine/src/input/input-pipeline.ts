@@ -4,8 +4,9 @@
  *   browser (dom-input.ts) → palm rejection → input router → the engine's actions
  *                                       ↘ contact log (debug overlay) ↙
  *
- * Palm rejection may hold a touch back for a moment; this class keeps the timer that passes it
- * on later, and writes every decision into the contact log while the debug overlay is on.
+ * Palm rejection may take a touch back when the pen comes right after it; this class then tells
+ * the engine to go back to the view from before the touch. It also writes every decision into
+ * the contact log while the debug overlay is on.
  */
 import { ContactLog } from './contact-log.ts';
 import {
@@ -29,12 +30,17 @@ export interface PipelineCallbacks {
   logChanged(): void;
   /** A pen touched the screen (the first time since the pipeline was made). */
   penUsed(): void;
+  /** Remember the view (zoom and scroll) as it is now: a touch may be taken back. */
+  rememberView(): void;
+  /** The touches were the hand: go back to the remembered view. */
+  restoreView(): void;
 }
 
 /** The palm settings the app chooses ("Draw with finger" is set with `setFingerDraws`). */
 export type PalmOptions = Omit<PalmSettings, 'fingerDraws'>;
 
-const HELD: ContactDecision = { accepted: false, use: 'held back (waiting for the pen)' };
+/** Until the router has decided. */
+const UNDECIDED: ContactDecision = { accepted: false, use: '…' };
 
 export class InputPipeline {
   private readonly router: InputRouter;
@@ -42,7 +48,6 @@ export class InputPipeline {
   private readonly callbacks: PipelineCallbacks;
   private readonly now: () => number;
   private contacts: ContactLog | null = null;
-  private timer: ReturnType<typeof setTimeout> | undefined;
   private penReported = false;
 
   constructor(callbacks: PipelineCallbacks, now: () => number = () => performance.now()) {
@@ -82,70 +87,62 @@ export class InputPipeline {
       this.penReported = true;
       this.callbacks.penUsed();
     }
-    this.contacts?.down(sample, HELD, this.now());
-    this.apply(this.palm.down(sample), false);
+    this.contacts?.down(sample, UNDECIDED, this.now());
+    this.apply(this.palm.down(sample));
   }
 
   move(samples: PointerSample[]): void {
     if (this.contacts) samples.forEach((sample) => this.contacts!.move(sample));
-    this.apply(this.palm.move(samples), false);
+    this.apply(this.palm.move(samples));
   }
 
   up(id: number): void {
     this.contacts?.up(id, this.now(), false);
-    this.apply(this.palm.up(id), false);
+    this.apply(this.palm.up(id));
   }
 
   cancel(id: number): void {
     this.contacts?.up(id, this.now(), true);
-    this.apply(this.palm.cancel(id), false);
+    this.apply(this.palm.cancel(id));
   }
 
-  destroy(): void {
-    clearTimeout(this.timer);
-  }
-
-  private apply(result: GateResult, released: boolean): void {
+  private apply(result: GateResult): void {
     for (const { id, rule } of result.rejected) {
-      this.contacts?.decide(id, { accepted: false, use: `ignored: ${rule}` });
+      const taken = result.probation === 'take back' ? ' (taken back)' : '';
+      this.contacts?.decide(id, { accepted: false, use: `ignored: ${rule}${taken}` });
     }
-    this.forward(result.forward, released);
-    this.schedule();
+    if (result.probation === 'start') this.callbacks.rememberView();
+    // Taking back: the router cancels the hand's touches first, then the view goes back, and
+    // only then does the pen come down (its first point is placed in the restored view).
+    let restore = result.probation === 'take back';
+    for (const event of result.forward) {
+      if (restore && event.type !== 'cancel') {
+        this.callbacks.restoreView();
+        restore = false;
+      }
+      this.forward(event);
+    }
+    if (restore) this.callbacks.restoreView();
     if (this.contacts) this.callbacks.logChanged();
   }
 
-  private forward(events: GateEvent[], released: boolean): void {
-    for (const event of events) {
-      switch (event.type) {
-        case 'down': {
-          const actions = this.router.down(event.sample);
-          const { accepted, use } = this.router.lastDecision;
-          const decision = { accepted, use: released ? `${use} (after waiting)` : use };
-          this.contacts?.decide(event.sample.id, decision);
-          this.callbacks.actions(actions);
-          break;
-        }
-        case 'move':
-          this.callbacks.actions(this.router.move(event.samples));
-          break;
-        case 'up':
-          this.callbacks.actions(this.router.up(event.id));
-          break;
-        case 'cancel':
-          this.callbacks.actions(this.router.cancel(event.id));
-          break;
+  private forward(event: GateEvent): void {
+    switch (event.type) {
+      case 'down': {
+        const actions = this.router.down(event.sample);
+        this.contacts?.decide(event.sample.id, this.router.lastDecision);
+        this.callbacks.actions(actions);
+        break;
       }
+      case 'move':
+        this.callbacks.actions(this.router.move(event.samples));
+        break;
+      case 'up':
+        this.callbacks.actions(this.router.up(event.id));
+        break;
+      case 'cancel':
+        this.callbacks.actions(this.router.cancel(event.id));
+        break;
     }
-  }
-
-  /** A timer for the held-back touches: passed on when their time is up. */
-  private schedule(): void {
-    clearTimeout(this.timer);
-    const at = this.palm.nextReleaseAt();
-    if (at === null) return;
-    this.timer = setTimeout(
-      () => this.apply(this.palm.release(), true),
-      Math.max(0, at - this.now()),
-    );
   }
 }

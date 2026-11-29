@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PointerSample } from './input-router.ts';
 import {
-  HAND_ZONE_LINGER_MS,
   PALM_DEFAULTS,
   PalmRejection,
   type GateEvent,
@@ -61,72 +60,64 @@ describe('palm rejection', () => {
   });
 
   describe('hand before pen (pen-first mode)', () => {
-    it('drops a touch completely when the pen comes down while it is held back', () => {
+    it('a touch acts at once; the pen right after it takes it back', () => {
       const { g, advance } = gate();
-      const held = g.down(finger(10));
-      expect(held.forward).toEqual([]);
-      expect(held.held).toBe(10);
-      g.move([finger(10, 520, 510)]);
+      const touch = g.down(finger(10));
+      expect(types(touch.forward)).toEqual(['down']);
+      expect(touch.probation).toBe('start');
+      expect(types(g.move([finger(10, 520, 450)]).forward)).toEqual(['move']);
       advance(60);
       const penDown = g.down(pen(100, 100));
-      expect(types(penDown.forward)).toEqual(['down']);
+      // The router cancels the touch first, then the pen comes down; the view goes back.
+      expect(penDown.forward).toEqual([
+        { type: 'cancel', id: 10 },
+        { type: 'down', sample: pen(100, 100) },
+      ]);
       expect(penDown.rejected).toEqual([{ id: 10, rule: 'hand before pen' }]);
-      expect(g.nextReleaseAt()).toBeNull();
+      expect(penDown.probation).toBe('take back');
       // The hand stays ignored until it is lifted.
       expect(g.move([finger(10, 530, 520)]).forward).toEqual([]);
       expect(g.up(10).forward).toEqual([]);
     });
 
-    it('passes on a held-back finger in order when no pen comes', () => {
+    it('the pen after the probation time takes nothing back', () => {
+      const { g, advance } = gate();
+      g.down(finger(10));
+      advance(PALM_DEFAULTS.takeBackMs);
+      const penDown = g.down(pen());
+      expect(penDown.probation).toBeUndefined();
+      // The router ignores the finger itself (it is down while the pen writes).
+      expect(types(penDown.forward)).toEqual(['down']);
+    });
+
+    it('touches close together share one probation and are taken back together', () => {
+      const { g, advance } = gate();
+      expect(g.down(finger(10)).probation).toBe('start');
+      advance(80);
+      expect(g.down(finger(11, 560)).probation).toBeUndefined();
+      advance(80); // the first one's time is over, but the second's is not
+      const penDown = g.down(pen());
+      expect(types(penDown.forward)).toEqual(['cancel', 'cancel', 'down']);
+      expect(penDown.probation).toBe('take back');
+    });
+
+    it('a brush that was already lifted is taken back too', () => {
       const { g, advance } = gate();
       g.down(finger(10));
       g.move([finger(10, 500, 450)]);
-      expect(g.nextReleaseAt()).toBe(1000 + PALM_DEFAULTS.holdBackMs);
-      advance(50);
-      expect(g.release().forward).toEqual([]); // not yet
-      advance(PALM_DEFAULTS.holdBackMs);
-      expect(types(g.release().forward)).toEqual(['down', 'move']);
-      // From now on its events pass straight through.
-      expect(types(g.move([finger(10, 500, 400)]).forward)).toEqual(['move']);
-      expect(types(g.up(10).forward)).toEqual(['up']);
-    });
-
-    it('keeps the fingers of a quick two-finger tap together and in order', () => {
-      const { g, advance } = gate();
-      g.down(finger(10));
-      advance(30);
-      g.down(finger(11, 560));
-      advance(40);
-      g.up(10);
-      g.up(11);
-      // Released when the last finger's time is up, all at once.
-      expect(g.nextReleaseAt()).toBe(1030 + PALM_DEFAULTS.holdBackMs);
-      advance(100);
-      expect(types(g.release().forward)).toEqual(['down', 'down', 'up', 'up']);
-    });
-
-    it('a finger that was lifted while held back is dropped too when the pen comes', () => {
-      const { g, advance } = gate();
-      g.down(finger(10));
       g.up(10);
       advance(50);
       const penDown = g.down(pen());
       expect(types(penDown.forward)).toEqual(['down']);
-      advance(500);
-      expect(g.release().forward).toEqual([]);
-    });
-
-    it('a held-back touch whose time is up is passed on before the next event', () => {
-      const { g, advance } = gate();
-      g.down(finger(10));
-      advance(200); // the timer was late
-      expect(types(g.down(pen()).forward)).toEqual(['down', 'down']);
+      expect(penDown.probation).toBe('take back');
     });
 
     it('is off without pen-first mode, and with "Draw with finger"', () => {
-      expect(types(gate({ penFirst: false }).g.down(finger(10)).forward)).toEqual(['down']);
-      expect(types(gate({ fingerDraws: true }).g.down(finger(10)).forward)).toEqual(['down']);
-      expect(types(gate({ holdBackMs: 0 }).g.down(finger(10)).forward)).toEqual(['down']);
+      for (const settings of [{ penFirst: false }, { fingerDraws: true }, { takeBackMs: 0 }]) {
+        const { g } = gate(settings);
+        expect(g.down(finger(10)).probation).toBeUndefined();
+        expect(g.down(pen()).probation).toBeUndefined();
+      }
     });
   });
 
@@ -169,24 +160,12 @@ describe('palm rejection', () => {
       expect(g.up(10).forward).toEqual([]);
     });
 
-    it('a held-back touch that grows to palm size is never passed on', () => {
-      const { g, advance } = gate();
-      g.down(finger(10));
-      g.down(finger(11, 600));
-      g.move([palm(10)]);
-      advance(200);
-      const released = g.release().forward;
-      expect(released).toEqual([{ type: 'down', sample: finger(11, 600) }]);
-    });
-
     it('a resting palm plus a two-finger scroll: only the fingers pass', () => {
-      const { g, advance } = gate();
-      g.down(palm(10, 700, 700));
-      g.down(finger(11, 300, 300));
-      g.down(finger(12, 360, 300));
-      advance(200);
-      const downs = g.release().forward.filter((e) => e.type === 'down');
-      expect(downs.map((e) => (e.type === 'down' ? e.sample.id : 0))).toEqual([11, 12]);
+      const { g } = gate();
+      const passed = [palm(10, 700, 700), finger(11, 300, 300), finger(12, 360, 300)]
+        .map((touch) => g.down(touch).forward)
+        .flat();
+      expect(passed.map((e) => (e.type === 'down' ? e.sample.id : 0))).toEqual([11, 12]);
     });
   });
 
@@ -215,8 +194,16 @@ describe('palm rejection', () => {
       g.move([pen(600, 300)]);
       g.up(1);
       expect(g.down(finger(10, 400, 400)).rejected).toEqual([]); // left of where the pen is now
-      advance(HAND_ZONE_LINGER_MS + 1);
+      advance(PALM_DEFAULTS.handZoneMs + 1);
       expect(g.down(finger(11, 700, 400)).rejected).toEqual([]);
+    });
+
+    it('its time after the pen lifts is adjustable', () => {
+      const { g, advance } = gate({ penFirst: false, handZoneMs: 2000 });
+      g.down(pen(400, 300));
+      g.up(1);
+      advance(1500);
+      expect(g.down(finger(10, 480, 380)).rejected).toEqual([{ id: 10, rule: 'writing hand' }]);
     });
 
     it('can be switched off', () => {

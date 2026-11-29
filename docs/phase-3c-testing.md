@@ -56,3 +56,18 @@ For developers) helps: every ignored touch says by which rule.
 7. Turn **"Draw with finger"** on in the toolbar: one finger draws at once, two fingers scroll. Turn it off again.
 8. Menu → Writing: change "Palm size" to 60 px: a fingertip (63 px) no longer scrolls. **Back to the standard**
    makes it scroll again.
+
+Results (2026-11-29): the wait before finger scrolling and taps was clearly noticeable; the 1.5 s writing-hand zone
+felt too long; no long-press menu ✅. Changed: fingers act at once and are taken back if the pen follows within
+120 ms; the writing-hand time is 0.5 s and adjustable.
+
+### Test 2b (after the change)
+
+Rebuild as above and reload the page on the iPad.
+
+1. One finger and two fingers scroll and zoom **at once** again, like before. Taps undo/redo at once. ✅ / what
+   happened
+2. Put your hand down and **slide it a little**, then start writing straight away: if the page moved, it jumps back
+   when the pen touches, and the stroke is where you put the pen. ✅ / is the jump back disturbing?
+3. Right after writing, scroll with a finger below and to the right of the pen: ignored for about half a second,
+   then it works. Menu → Writing → "After the pen lifts" changes that time. ✅ / which time feels right?

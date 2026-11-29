@@ -1,7 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { InputPipeline } from './input-pipeline.ts';
 import type { InputAction, PointerSample } from './input-router.ts';
-import { PALM_DEFAULTS } from './palm-rejection.ts';
 
 const touch = (id: number, x: number, y: number): PointerSample => ({
   id,
@@ -16,45 +15,49 @@ const touch = (id: number, x: number, y: number): PointerSample => ({
 });
 const pen: PointerSample = { ...touch(1, 100, 100), kind: 'pen', pressure: 0.5 };
 
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
-
 function pipeline() {
-  const actions: InputAction[] = [];
+  const calls: string[] = [];
   const penUsed = vi.fn();
+  const time = { now: 1000 };
   const p = new InputPipeline(
-    { actions: (a) => actions.push(...a), logChanged: () => {}, penUsed },
-    () => performance.now(), // faked by vi.useFakeTimers
+    {
+      actions: (actions: InputAction[]) => actions.forEach((a) => calls.push(a.kind)),
+      logChanged: () => {},
+      penUsed,
+      rememberView: () => calls.push('remember view'),
+      restoreView: () => calls.push('restore view'),
+    },
+    () => time.now,
   );
   p.setDebugLog(true);
   p.setPalm({ penFirst: true, writingHandZone: false });
-  return { p, actions, penUsed };
+  return { p, calls, penUsed, time };
 }
 
 describe('input pipeline', () => {
-  it('passes a held-back two-finger tap on after the hold-back time: undo', () => {
-    const { p, actions } = pipeline();
+  it('a finger scrolls at once; the pen right after it puts the view back first', () => {
+    const { p, calls, penUsed, time } = pipeline();
+    p.down(touch(10, 300, 300));
+    p.move([touch(10, 300, 250)]);
+    expect(calls).toEqual(['remember view', 'pan']);
+    time.now += 50;
+    p.down(pen);
+    expect(penUsed).toHaveBeenCalledOnce();
+    // The view goes back before the pen's first point is placed.
+    expect(calls.slice(2)).toEqual(['restore view', 'stroke-start']);
+    const hand = p.log!.newest(2)[1]!;
+    expect(hand.decision).toEqual({
+      accepted: false,
+      use: 'ignored: hand before pen (taken back)',
+    });
+  });
+
+  it('a two-finger tap undoes at once', () => {
+    const { p, calls } = pipeline();
     p.down(touch(10, 300, 300));
     p.down(touch(11, 360, 300));
     p.up(10);
     p.up(11);
-    expect(actions).toEqual([]);
-    expect(p.log!.newest(1)[0]!.decision.use).toBe('held back (waiting for the pen)');
-    vi.advanceTimersByTime(PALM_DEFAULTS.holdBackMs);
-    expect(actions).toEqual([{ kind: 'undo' }]);
-    expect(p.log!.newest(1)[0]!.decision.use).toBe('pan/zoom (after waiting)');
-  });
-
-  it('drops the hand when the pen comes, and says why in the log', () => {
-    const { p, actions, penUsed } = pipeline();
-    p.down(touch(10, 300, 300));
-    vi.advanceTimersByTime(50);
-    p.down(pen);
-    expect(penUsed).toHaveBeenCalledOnce();
-    expect(actions.map((a) => a.kind)).toEqual(['stroke-start']);
-    const hand = p.log!.newest(2)[1]!;
-    expect(hand.decision).toEqual({ accepted: false, use: 'ignored: hand before pen' });
-    vi.advanceTimersByTime(500);
-    expect(actions.map((a) => a.kind)).toEqual(['stroke-start']);
+    expect(calls).toEqual(['remember view', 'undo']);
   });
 });

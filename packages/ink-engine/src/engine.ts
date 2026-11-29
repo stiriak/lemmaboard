@@ -144,6 +144,8 @@ export class InkEngine {
   private laserShown = false;
   private dirty: Record<Layer, boolean> = { paper: false, ink: false, live: false, debug: false };
   private frame = 0;
+  /** The view before the latest touches on probation (palm rejection may take them back). */
+  private viewBeforeTouch: Camera = this.camera;
 
   private readonly container: HTMLElement;
   private readonly options: EngineOptions;
@@ -157,6 +159,8 @@ export class InkEngine {
       actions: (actions) => this.handle(actions),
       logChanged: () => this.invalidate('debug'),
       penUsed: () => this.options.onPenUsed?.(),
+      rememberView: () => (this.viewBeforeTouch = this.camera),
+      restoreView: () => this.moveCamera(this.viewBeforeTouch),
     });
     this.stopListening = listenToInput(container, {
       down: (sample) => this.input.down(sample),
@@ -180,7 +184,6 @@ export class InkEngine {
     cancelAnimationFrame(this.frame);
     this.resizeObserver.disconnect();
     this.stopListening();
-    this.input.destroy();
     this.renderer.destroy();
   }
 

@@ -9,14 +9,22 @@ import { penFirstOn, useInkDeviceStore } from './inkDeviceStore.ts';
 
 export function usePalmRejection(engine: InkEngine | null): void {
   const penFirst = useInkDeviceStore(penFirstOn);
-  const holdBackMs = useInkDeviceStore((state) => state.holdBackMs);
+  const takeBackMs = useInkDeviceStore((state) => state.takeBackMs);
   const palmSizePx = useInkDeviceStore((state) => state.palmSizePx);
   const writingHandZone = useInkDeviceStore((state) => state.writingHandZone);
+  const handZoneMs = useInkDeviceStore((state) => state.handZoneMs);
   const { handedness } = useLayout();
   useEffect(
     () =>
-      engine?.setPalmRejection({ penFirst, holdBackMs, palmSizePx, writingHandZone, handedness }),
-    [engine, penFirst, holdBackMs, palmSizePx, writingHandZone, handedness],
+      engine?.setPalmRejection({
+        penFirst,
+        takeBackMs,
+        palmSizePx,
+        writingHandZone,
+        handZoneMs,
+        handedness,
+      }),
+    [engine, penFirst, takeBackMs, palmSizePx, writingHandZone, handZoneMs, handedness],
   );
 }
 

@@ -55,22 +55,22 @@ function PalmSettings() {
             'Automatic',
             `on once a pen has written on this device (now ${on ? 'on' : 'off'})`,
           ],
-          ['on', 'On', 'fingers never draw, and a new touch waits a moment for the pen'],
-          ['off', 'Off', 'no waiting, for devices without a pen'],
+          ['on', 'On', 'fingers never draw, and a touch right before the pen is taken back'],
+          ['off', 'Off', 'for devices without a pen'],
         ]}
         note={
           settings.fingerDraws
-            ? '“Draw with finger” is on in the toolbar: touches do not wait while it is on.'
+            ? '“Draw with finger” is on in the toolbar: touches are not taken back while it is on.'
             : '“Draw with finger” in the toolbar lets a finger draw again.'
         }
       />
       <Slider
-        label="Wait for the pen"
+        label="Hand before pen"
         unit="ms"
-        value={settings.holdBackMs}
-        range={PALM_RANGES.holdBackMs}
-        onChange={(holdBackMs) => change({ holdBackMs })}
-        hint="In pen-first mode a new touch waits this long before it scrolls. If the pen comes meanwhile, the touch was your hand and is ignored. 0 = no waiting."
+        value={settings.takeBackMs}
+        range={PALM_RANGES.takeBackMs}
+        onChange={(takeBackMs) => change({ takeBackMs })}
+        hint="In pen-first mode a touch scrolls at once. If the pen comes within this time, the touch was your hand: the page goes back to where it was. 0 = off."
       />
       <Slider
         label="Palm size"
@@ -92,6 +92,20 @@ function PalmSettings() {
         While you write, and for a moment after, touches to the {side} of and below the pen are
         ignored ({handedness}-handed: change it in Menu → Layout).
       </p>
+      {settings.writingHandZone && (
+        <Slider
+          label="After the pen lifts"
+          unit="s"
+          value={settings.handZoneMs / 1000}
+          range={{
+            min: PALM_RANGES.handZoneMs.min / 1000,
+            max: PALM_RANGES.handZoneMs.max / 1000,
+            step: PALM_RANGES.handZoneMs.step / 1000,
+          }}
+          onChange={(seconds) => change({ handZoneMs: Math.round(seconds * 1000) })}
+          hint="How long touches next to the writing hand stay ignored after the pen lifts (your hand often stays on the glass between letters)."
+        />
+      )}
       <div>
         <Button onClick={() => change(PALM_SETTING_DEFAULTS)}>Back to the standard</Button>
       </div>

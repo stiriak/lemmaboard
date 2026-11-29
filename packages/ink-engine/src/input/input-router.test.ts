@@ -74,14 +74,10 @@ describe('input router', () => {
     expect(r.move([mouse({ x: 4 })])).toEqual([{ kind: 'pan', dx: 4, dy: 0 }]);
   });
 
-  it('pans with one finger, once it moved deliberately', () => {
+  it('pans with one finger at once', () => {
     const r = router();
     expect(r.down(finger(10, 0, 0))).toEqual([]);
-    // A small wobble may be a tap or a resting hand: the page stays still.
-    expect(r.move([finger(10, 3, 4)])).toEqual([]);
-    // Then the page catches up with the finger at once, and follows it.
-    expect(r.move([finger(10, 6, 8)])).toEqual([{ kind: 'pan', dx: 6, dy: 8 }]);
-    expect(r.move([finger(10, 7, 8)])).toEqual([{ kind: 'pan', dx: 1, dy: 0 }]);
+    expect(r.move([finger(10, 3, 4)])).toEqual([{ kind: 'pan', dx: 3, dy: 4 }]);
   });
 
   it('two fingers that hardly move do not scroll or zoom', () => {

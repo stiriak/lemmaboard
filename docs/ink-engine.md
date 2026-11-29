@@ -10,7 +10,7 @@ side).
         │  Pointer Events
         ▼
  input/dom-input.ts ──► input/palm-rejection.ts ──► input/input-router.ts ──► draw? pan? zoom?
-                        (pass, hold back or drop)  (input/input-pipeline.ts joins them)
+                        (pass or drop; take back)  (input/input-pipeline.ts joins them)
                                                      │
             ┌────────────────────────────────────────┤
             ▼                                        ▼
@@ -43,7 +43,7 @@ each pointer does (tested in `input-router.test.ts`):
 | Mouse, left button | Writes with an even width (a mouse always reports a pretend pressure of 0.5). |
 | Mouse, right/middle button, or Space + left | Moves the page |
 | Wheel / Ctrl+wheel | Scrolls / zooms around the pointer (a trackpad pinch arrives as Ctrl+wheel) |
-| One finger | Scrolls once it moved 10 px (or writes at once, with "Draw with finger") |
+| One finger | Scrolls (or writes, with "Draw with finger") |
 | Two fingers | Scroll and pinch-zoom once they move deliberately (`input/gestures.ts`: the distance between them changed by 10 px, or both moved the same way); a finger stroke that has just started is dropped |
 | Two- / three-finger tap | Undo / redo (`input/finger-taps.ts`: all fingers lifted within 0.35 s, none moved more than 10 px, no pen meanwhile) |
 | The pen's eraser end | Erases, whatever tool is chosen |
@@ -61,20 +61,24 @@ reach the router at all. Pens and mice always pass. A new touch is checked in th
    ignored, in every mode, also for gestures. A touch that grows that big later is dropped then (the router is told
    to cancel it). Devices that report no size (1 × 1) never trigger this rule.
 2. **Pen is down** → ignored until lifted.
-3. **Writing hand:** while the pen writes and for 1.5 s after it lifts, touches on the writing-hand side of the pen
+3. **Writing hand:** while the pen writes and for a moment after it lifts (standard 0.5 s, adjustable), touches on the writing-hand side of the pen
    tip and below it (with a 40 px margin) are ignored. The side comes from Menu → Layout → Writing hand.
-4. **Hand before pen** (pen-first mode, not with "Draw with finger"): the touch is **held back** (standard
-   120 ms). If the pen comes down meanwhile, the touch was the hand and is dropped with everything it did. If not,
-   its events are passed on in order. Touches held back together are passed on together, so a two-finger tap
-   still reaches the router as two fingers.
+4. **Hand before pen** (pen-first mode, not with "Draw with finger"): the touch acts **at once** (scrolls, zooms)
+   but is *on probation* (standard 120 ms). If the pen comes down meanwhile, the touch was the hand: the router
+   is told to cancel it, and the view goes back to where it was before the touch (then the pen's first point is
+   placed). Touches that come down close together share one probation.
 
-`input/input-pipeline.ts` joins palm rejection, the router and the contact log: it keeps the timer for held-back
-touches and writes each decision into the debug overlay ("held back (waiting for the pen)", "ignored: writing hand",
-"pan/zoom (after waiting)", ...).
+   The first version held touches back for the 120 ms instead; on the owner's iPad that delay was clearly
+   noticeable (test 2), so touches now act at once and are taken back when needed. A two-finger tap's undo is
+   not taken back: it only happens when the fingers lift, and the pen touching during a tap already spoils it.
+
+`input/input-pipeline.ts` joins palm rejection, the router and the contact log: it asks the engine to remember the
+view when a probation starts and to restore it on "take back", and writes each decision into the debug overlay
+("ignored: writing hand", "ignored: hand before pen (taken back)", ...).
 
 **Pen-first mode** is per device (Menu → Writing): *automatic* (standard) switches on the first time a pen touches
 the screen on this device (`onPenUsed` → `usePalmRejection.ts`, which also switches "Draw with finger" off once),
-or *on* / *off*. The hold-back time, palm size and writing-hand zone are adjustable there too
+or *on* / *off*. The take-back time, palm size and writing-hand zone (and its time) are adjustable there too
 (`inkDeviceStore.ts`). On the owner's iPad, iPadOS itself already filters out a resting palm (test 1, 2026-11-29),
 so there the timing and writing-hand rules are the second line of defence; on Android and Windows tablets they do
 the main work.

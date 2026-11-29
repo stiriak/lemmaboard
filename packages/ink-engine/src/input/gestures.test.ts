@@ -4,9 +4,15 @@ import { GESTURE_MIN_PX, isDeliberate } from './gestures.ts';
 const p = (x: number, y: number) => ({ x, y });
 
 describe('deliberate gestures', () => {
-  it('one finger: only after it moved far enough', () => {
-    expect(isDeliberate([p(0, 0)], [p(3, 4)])).toBe(false);
-    expect(isDeliberate([p(0, 0)], [p(0, GESTURE_MIN_PX)])).toBe(true);
+  it('one finger: at once', () => {
+    expect(isDeliberate([p(0, 0)], [p(1, 0)])).toBe(true);
+  });
+
+  it('two fingers: only after moving far enough', () => {
+    expect(isDeliberate([p(0, 0), p(60, 0)], [p(0, 9), p(60, 9)])).toBe(false);
+    expect(isDeliberate([p(0, 0), p(60, 0)], [p(0, GESTURE_MIN_PX), p(60, GESTURE_MIN_PX)])).toBe(
+      true,
+    );
   });
 
   it('two fingers moving the same way scroll', () => {

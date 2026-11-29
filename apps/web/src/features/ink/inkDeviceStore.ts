@@ -25,9 +25,10 @@ interface InkDeviceSettings {
   penFirst: PenFirstMode;
   /** A pen has touched the screen on this device (switches "automatic" pen-first mode on). */
   penSeen: boolean;
-  holdBackMs: number;
+  takeBackMs: number;
   palmSizePx: number;
   writingHandZone: boolean;
+  handZoneMs: number;
 }
 
 const DEFAULTS: InkDeviceSettings = {
@@ -42,16 +43,18 @@ const DEFAULTS: InkDeviceSettings = {
 
 /** What the sliders in Menu → Writing allow. */
 export const PALM_RANGES = {
-  holdBackMs: { min: 0, max: 300, step: 10 },
+  takeBackMs: { min: 0, max: 300, step: 10 },
   palmSizePx: { min: 60, max: 300, step: 10 },
+  handZoneMs: { min: 0, max: 2000, step: 100 },
 } as const;
 
 /** The palm rejection settings, for "Back to the standard". */
 export const PALM_SETTING_DEFAULTS = {
   penFirst: DEFAULTS.penFirst,
-  holdBackMs: DEFAULTS.holdBackMs,
+  takeBackMs: DEFAULTS.takeBackMs,
   palmSizePx: DEFAULTS.palmSizePx,
   writingHandZone: DEFAULTS.writingHandZone,
+  handZoneMs: DEFAULTS.handZoneMs,
 } as const;
 
 /** Pen-first mode is on: set so, or automatic and a pen was used here. */
@@ -87,9 +90,10 @@ function load(): InkDeviceSettings {
       ? (saved.penFirst as PenFirstMode)
       : DEFAULTS.penFirst,
     penSeen: saved.penSeen === true,
-    holdBackMs: inRange(saved.holdBackMs, PALM_RANGES.holdBackMs, DEFAULTS.holdBackMs),
+    takeBackMs: inRange(saved.takeBackMs, PALM_RANGES.takeBackMs, DEFAULTS.takeBackMs),
     palmSizePx: inRange(saved.palmSizePx, PALM_RANGES.palmSizePx, DEFAULTS.palmSizePx),
     writingHandZone: saved.writingHandZone !== false,
+    handZoneMs: inRange(saved.handZoneMs, PALM_RANGES.handZoneMs, DEFAULTS.handZoneMs),
   };
 }
 
