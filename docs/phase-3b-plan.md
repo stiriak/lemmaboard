@@ -221,3 +221,4 @@ The owner accepted every recommendation:
   moment (the saver's list was cleared before React Query passed on the updated page). It could flicker, and it
   dropped pasted strokes from the selection. The saver now keeps the last saved changes (`sent`) until the page
   copy has the new revision (`shownChanges` in `page-saver.ts`).
+- **Owner's test of step 3 (2026-11-29):** on the iPad, select, move, copy, duplicate, delete and paste all work.

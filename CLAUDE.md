@@ -20,8 +20,8 @@ Last updated: 2026-11-29 (end of the session).
 
 ### Where we left off
 
-2026-11-29 (late): step 3 (lasso) committed, **not pushed yet** (the owner pushes from their own terminal). The
-owner tested steps 1–2 on the iPad ("works pretty well") and reported nothing new.
+2026-11-29 (late): step 3 (lasso) committed (`0ec6105`); the owner tested it on the iPad: select, move, copy,
+duplicate, delete and paste all work. Steps 1–2 also tested ("works pretty well").
 
 - **Phase 3a is finished** (owner's OK 2026-11-29). Plan, answers and all fixes from the owner's iPad tests:
   `docs/phase-3a-plan.md`; how the engine works: `docs/ink-engine.md`.
