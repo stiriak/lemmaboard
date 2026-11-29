@@ -189,3 +189,4 @@ The owner accepted every recommendation:
   `render/debug-overlay.ts` draws it on a fourth canvas that exists only while the overlay is on: ellipses of the
   reported size (solid = used, dashed red = ignored) with labels, and the 8 newest contacts as text in the corner.
   Pointer samples now carry `width` and `height`. **Next: the owner's iPad test 1** (`docs/phase-3c-testing.md`).
+- **2026-11-29, end of session:** the owner's iPad test 1 is not done yet; step 2 waits for its results.

@@ -23,6 +23,9 @@ Last updated: 2026-11-29 (end of the session).
 2026-11-29 (night): **Phase 3c approved** (all six answers as recommended; see the plan's "Answers"). **Step 1
 (debug overlay) is done**; waiting for the owner's **iPad test 1** (`docs/phase-3c-testing.md`): screenshots of what
 the iPad reports (pen or touch, contact sizes, palm vs finger). Use those numbers for step 2 (palm rejection).
+Session ended 2026-11-29 (late night): the owner has **not done test 1 yet** and may not have pushed `bb340c3`
+and the commits after it (check "ahead of origin" and remind them). If test 1 is still not done when the session
+starts, help them do it first (it needs the Docker rebuild).
 
 - **Phase 3a is finished** (owner's OK 2026-11-29). Plan, answers and all fixes from the owner's iPad tests:
   `docs/phase-3a-plan.md`; how the engine works: `docs/ink-engine.md`.
