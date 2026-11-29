@@ -20,13 +20,13 @@ Last updated: 2026-11-29 (end of the session).
 
 ### Where we left off
 
-2026-11-29 (night): **Phase 3b is built** (steps 1–5 committed; step 5 not pushed yet when this was written). The
-owner tested steps 1–4 on the iPad (all work). **Waiting for the owner's test of step 5** with
-`docs/phase-3b-testing.md`.
+2026-11-29 (night): **Phase 3b is finished** (the owner tested everything in `docs/phase-3b-testing.md`: works).
+The **Phase 3c plan** is written (`docs/phase-3c-plan.md`), **waiting for the owner's OK and answers** to its six
+questions. Do not start coding 3c before that.
 
 - **Phase 3a is finished** (owner's OK 2026-11-29). Plan, answers and all fixes from the owner's iPad tests:
   `docs/phase-3a-plan.md`; how the engine works: `docs/ink-engine.md`.
-- **Phase 3b (tools) is built, waiting for the owner's test.** Plan approved 2026-11-29: `docs/phase-3b-plan.md` (answers and a "Progress"
+- **Phase 3b (tools) is finished** (owner's test 2026-11-29). Plan approved 2026-11-29: `docs/phase-3b-plan.md` (answers and a "Progress"
   list at the end). Owner's answers: split 3b/3c yes; lasso selects strokes with _most of their length_ inside the
   loop; own colours (`custom:#rrggbb`) yes, with an automatic shade on paper where too faint; pencil yes; laser red,
   fades after ~1 s.
@@ -55,8 +55,9 @@ owner tested steps 1–4 on the iPad (all work). **Waiting for the owner's test 
     finger drawing and the Scribble tip. Differences from the plan: in the plan's "Progress".
 - Small open point: on dark paper the highlighter looks muted (opacity 0.45 in `features/ink/appearance.ts`); the
   owner was told to say if it should be brighter. No answer yet; do not change it unasked.
-- After the owner's 3b test comes **Phase 3c**: palm rejection (all spec rules + debug overlay), offline-first
-  saving (Dexie), service worker, sync. Needs its own plan and approval.
+- **Phase 3c** (palm rejection + debug overlay, saving on the device with Dexie, service worker, sync): plan in
+  `docs/phase-3c-plan.md`, waiting for approval. It proposes an own small service worker instead of vite-plugin-pwa
+  (question 3) and a new test library, fake-indexeddb (question 5).
 
 ### How the ink code fits together
 
@@ -112,18 +113,17 @@ owner tested steps 1–4 on the iPad (all work). **Waiting for the owner's test 
 
 ## How to continue (next session)
 
-When the owner says "let's pick up where we left off", "let's continue" (or similar), it means: **go through the
-owner's test of Phase 3b, then plan Phase 3c**. Do this, in order:
+When the owner says "let's pick up where we left off", "let's continue" (or similar), it means: **get the owner's
+answers to the Phase 3c plan, then build it step by step**. Do this, in order:
 
-1. Read `docs/SPEC.md`, this file, `docs/phase-3b-plan.md` (especially "Progress") and
-   `docs/phase-3b-testing.md`, then `git log --oneline -15` and `git status`. If commits are not pushed ("ahead of
-   origin"), remind the owner to run `git push` in their own terminal. Check CI (see "Earlier phases" for how).
-2. Ask the owner for the results of `docs/phase-3b-testing.md` (step 5 above all). Fix reported problems first
-   (small commits, tests, a note in the plan's "Progress"); then ask for the owner's OK that Phase 3b is finished.
-3. Then write the **Phase 3c plan** (`docs/phase-3c-plan.md`): palm rejection with all the spec's rules (feature
-   1) and the debug overlay, offline-first saving with Dexie, the service worker (vite-plugin-pwa), sync. Both
-   libraries are on the Phase 0 list; check their licences and the 7-day release rule. Show the plan, ask the
-   questions, and wait for the OK before coding.
+1. Read `docs/SPEC.md`, this file and `docs/phase-3c-plan.md`, then `git log --oneline -15` and `git status`. If
+   commits are not pushed ("ahead of origin"), remind the owner to run `git push` in their own terminal. Check CI
+   (see "Earlier phases" for how).
+2. If the plan is not approved yet: ask for the OK and the answers to its questions; write them into the plan
+   ("Answers") and commit. Add new libraries only as approved; run `pnpm licences:update` and commit
+   `docs/licences.md`.
+3. Build the steps in order (one commit each, `pnpm check` and the browser tests before each commit, desktop and
+   the local iPad-size run; screenshots at iPad size). Stop for the owner's iPad tests where the plan says so.
 
 Update this section after every commit, so the next session can continue from here.
 

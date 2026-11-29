@@ -1,6 +1,6 @@
 # Phase 3b plan: tools for writing
 
-Status: **approved 2026-11-29** (answers at the end). Written 2026-11-29, after Phase 3a was finished.
+Status: **finished 2026-11-29** (owner's test passed). Approved 2026-11-29 (answers at the end). Written 2026-11-29, after Phase 3a was finished.
 
 Goal: everything you need to really work on a page, not just write on it: **erasers** (first, as you asked),
 pencil and highlighter, a **laser pointer**, the **lasso** to move and change what you wrote, **undo/redo for
@@ -309,6 +309,7 @@ not fit, the colours beyond the 8th go into a "more colours" popover in the tool
 2. **Width slots:** three per tool, each editable (as planned), or should the number of widths be adjustable like
    the colours? **Recommended:** three.
 3. **Own colours for the highlighter too?** **Recommended:** yes.
+
 - **Step 5, organising the pens (2026-11-29):** done, as in "Step 5 in detail", with these differences found while
   building it:
   - The old default pen is turned into `tools` **in the browser**, the first time (with this device's pencil,
@@ -322,4 +323,5 @@ not fit, the colours beyond the 8th go into a "more colours" popover in the tool
   - Built CSS shortens `#ffffff` to `#fff`; the contrast code reads both (a page crashed on it in a test).
   - React Query passes a change on to React one tick later, so the "Highlighter only" checkbox flipped back for an
     instant: tools not yet sent are kept in a small store that React reads at once (`toolSettings.ts`).
-
+- **Owner's test of Phase 3b (2026-11-29):** everything in `docs/phase-3b-testing.md` works. **Phase 3b is
+  finished.** Next: Phase 3c (`docs/phase-3c-plan.md`).
