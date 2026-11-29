@@ -200,6 +200,9 @@ The owner accepted every recommendation:
   widths 3/5/8 mm, always drawn behind the ink (also while drawing, by blending its layer). Laser: red
   (`--color-laser`) with a glow, fades in 1 s, never saved or undone. The eraser got its "Highlighter only" switch.
 - **Owner's notes after step 2 (2026-11-29):** the home screen now has favourite and recent pages on the left (one
-  box above the other) and the notebooks on the right; one column on narrow screens. Reported: on the iPad, scrolling
-  the home screen up slides back down to "Notebooks". Not reproducible with simulated touch (it does not scroll in
-  the test browser); waiting for details from the owner before changing anything.
+  box above the other) and the notebooks on the right; one column on narrow screens. Reported: on the iPad in landscape, the
+  whole page could be scrolled so the top bar disappeared (until rotating or reloading). Cause: Safari's 100 % height
+  leaves out its own bars, so the app was taller than the visible screen. Fixed: `#root` is `100dvh` and the
+  document never scrolls or bounces (`global.css`); the login screen scrolls on its own.
+- While testing that, a browser test stored invalid sort keys, after which no notebook could be created. The schema
+  now refuses keys the ordering library cannot work with (`isValidSortKey`).
