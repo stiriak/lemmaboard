@@ -21,8 +21,8 @@ Last updated: 2026-11-29 (end of the session).
 ### Where we left off
 
 2026-11-29 (late): step 3 (lasso, `0ec6105`) tested by the owner on the iPad: select, move, copy, duplicate,
-delete and paste all work. Step 4 (finger taps) committed after it, **not pushed yet** and not tested by the owner
-yet.
+delete and paste all work. Step 4 (finger taps, `f34b691`) pushed and tested by the owner: works. The detailed plan for
+step 5 is at the end of `docs/phase-3b-plan.md` ("Step 5 in detail"), **waiting for the owner's OK** and answers.
 
 - **Phase 3a is finished** (owner's OK 2026-11-29). Plan, answers and all fixes from the owner's iPad tests:
   `docs/phase-3a-plan.md`; how the engine works: `docs/ink-engine.md`.

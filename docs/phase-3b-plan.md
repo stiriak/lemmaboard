@@ -227,3 +227,85 @@ The owner accepted every recommendation:
   first touching, none moved more than 10 px, and the pen did not touch the screen meanwhile; a pinch, a scroll, a
   long press or a finger cancelled by the browser is not a tap. With "Draw with finger" on, the stroke the first
   finger began is dropped as before. Palm rejection (3c) will add the contact-size rule.
+- **Owner's test of step 4 (2026-11-29):** finger taps work on the iPad.
+
+## Step 5 in detail: organising the pens (waiting for the owner's OK)
+
+Step 5 changes what is saved (stroke colours and the user's settings), so its data part is shown here first.
+
+### What you will see
+
+- **Colour slots:** the colours in the toolbar are slots. **Tap the chosen colour again** (or right-click it, or
+  press and hold it on the iPad) to open a small popover right there: the 8 palette colours, **"Own colour…"** (the
+  system colour picker) and **Remove** (not for the last one). A **"+"** after the colours adds a slot (the same
+  popover picks its colour). 1 to 12 colours per tool. **Drag** a colour to move it (dnd-kit, already in the app).
+- **Width slots:** three per tool. Tap the chosen width again: a popover with a number field in mm (pen and
+  pencil 0.1–3 mm, highlighter 1–10 mm) and a little preview.
+- Pen, pencil and highlighter each have their own slots; the highlighter may use own colours too (it is
+  see-through, so it needs no automatic shade).
+- **Menu → Pens** (replaces Menu → Pen): all three tools' slots in one dialog, edited the same way, with
+  **"Back to the standard colours"** per tool.
+- The lasso's **Recolour** popover shows the pen's colour slots (so your own colours are there too).
+- Everything is saved with your user at once: the same slots, chosen colours and widths, and eraser settings on
+  every device. The **tool in use** stays per device (a laptop with a mouse and the iPad often want different
+  tools).
+
+### Data
+
+1. **Stroke colours** (`packages/schema`): a stroke's `colour` may be a palette name (`"okabe:blue"`, as now) **or**
+   `"custom:#1f6f8b"` (lower-case hex, 6 digits). In TypeScript this becomes a _template literal type_:
+   `` `custom:#${string}` `` means "any text that starts with custom:#", and the Zod check adds the exact 6-digit
+   rule. Notebook, section and tag colours stay palette-only. Allowing a new value changes no saved page, so pages
+   **stay schemaVersion 1** (the rule from 3a).
+2. **Showing own colours:** the colour you pick is saved unchanged. For display only, a colour with less than 3:1
+   contrast to the paper is made lighter (dark paper) or darker (light paper) in OKLCH until it reaches 3:1, hue
+   kept. Small tested module in the ink engine (`render/contrast.ts`, no library), used by the web app's
+   `appearance.ts` and by the toolbar swatches.
+3. **User setting `tools`** (replaces `pen`):
+
+   ```json
+   "tools": {
+     "pen":         { "colours": ["okabe:black", "okabe:blue", "custom:#1f6f8b"], "widths": [0.35, 0.6, 1],
+                      "colour": "okabe:blue", "width": 0.6 },
+     "pencil":      { "colours": [...], "widths": [...], "colour": ..., "width": ... },
+     "highlighter": { "colours": [...], "widths": [3, 5, 8], "colour": ..., "width": ... },
+     "eraser":      { "mode": "stroke", "size": "medium", "highlighterOnly": false }
+   }
+   ```
+
+   `colour` and `width` are the ones in use; they may also be values no slot holds any more (after removing a
+   slot, the stroke you draw next still has a colour). Checked with Zod; broken parts fall back to the standard.
+
+4. **Upgrading:** your saved default pen (`pen`) becomes `tools.pen`'s colour and width when the settings are read
+   (like the paper setting in Phase 2); if its width is not one of the three, it replaces the nearest width slot.
+   The pencil, highlighter and eraser choices this device has kept so far (in the browser) are taken over once
+   when the server has no `tools` yet, so nothing you chose is lost.
+5. **Server:** `PUT /api/v1/settings/tools` saves the whole `tools` object (the web app sends it a moment after
+   the last change, so quick clicking is one request); `PUT /api/v1/settings/pen` goes away.
+
+Rejected: keeping the slots per device (simpler, but you asked for the same pens everywhere) and saving each slot
+change as its own small request (more endpoints for no gain: the whole object is a few hundred bytes).
+
+### Toolbar room on the iPad
+
+With 12 colours and the "+", the pen's options are 5 buttons wider than now. I will check at iPad size (panels
+open) that the toolbar stays at two rows for every tool, so the page never jumps when switching tools. If it does
+not fit, the colours beyond the 8th go into a "more colours" popover in the toolbar, and I will tell you.
+
+### Tests
+
+- schema: `custom:` colours accepted (only 6-digit hex), refused for notebooks/tags; `tools` checked; old `pen`
+  upgraded; width replacing the nearest slot.
+- contrast: every computed shade reaches 3:1 on white, cream, blue, green, pink and dark paper; palette colours
+  untouched; hue kept.
+- server: `PUT /settings/tools` saves and returns; invalid input refused; old settings upgraded on read.
+- browser (desktop and iPad size): add, change, remove and reorder colour slots; own colour drawn and shown on dark
+  paper; width slot edited; still the same after a reload; Menu → Pens "Back to the standard colours".
+
+### Questions
+
+1. **Your choices so far:** take over this device's current pencil, highlighter and eraser choices once (as in 4),
+   or simply start from the standard? **Recommended:** take them over.
+2. **Width slots:** three per tool, each editable (as planned), or should the number of widths be adjustable like
+   the colours? **Recommended:** three.
+3. **Own colours for the highlighter too?** **Recommended:** yes.
