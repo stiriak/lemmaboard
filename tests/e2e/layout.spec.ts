@@ -183,3 +183,39 @@ test('the sections-and-pages panel can be made wider and narrower, and keeps its
   await handle.dblclick();
   await expect.poll(async () => (await panel.boundingBox())!.width).toBeCloseTo(before, 0);
 });
+
+test('the page itself never scrolls: the top bar stays, the home screen scrolls under it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1194, height: 500 }); // a short landscape window
+  await page.goto('/');
+  // Enough notebooks that the home screen is taller than the window. (Valid sort keys before
+  // all others: "Zz1" … "ZzC"; see sortKeySchema.)
+  await page.evaluate(async () => {
+    const id = () => crypto.randomUUID().replace(/^(.{14})./, '$17'); // a version-7-shaped UUID
+    for (let i = 0; i < 12; i++) {
+      await fetch('/api/v1/notebooks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: id(),
+          name: `Tall ${i}`,
+          colour: 'okabe:blue',
+          sortKey: `Zz${'123456789ABC'[i]}`,
+        }),
+      });
+    }
+  });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Notebooks' })).toBeVisible();
+
+  const scrolled = await page.evaluate(`(() => {
+    window.scrollTo(0, 400);
+    const main = document.querySelector('main');
+    main.scrollTop = 400;
+    return { page: window.scrollY, main: main.scrollTop };
+  })()`);
+  expect(scrolled).toEqual({ page: 0, main: 400 });
+  const bar = await page.getByRole('link', { name: 'Lemmaboard' }).boundingBox();
+  expect(bar!.y).toBeGreaterThanOrEqual(0);
+});

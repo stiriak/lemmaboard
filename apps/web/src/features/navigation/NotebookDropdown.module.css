@@ -40,7 +40,7 @@
   flex-direction: column;
   gap: 0.25rem;
   width: min(20rem, calc(100vw - 2rem));
-  max-height: min(28rem, calc(100vh - 6rem));
+  max-height: min(28rem, calc(100dvh - 6rem));
   overflow: auto;
   padding: 0.5rem;
   border: 1px solid var(--color-border);

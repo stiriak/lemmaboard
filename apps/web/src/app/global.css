@@ -13,6 +13,25 @@ body,
   margin: 0;
 }
 
+/*
+ * The app is exactly as tall as the part of the window you can see; only its inner areas
+ * scroll, under a fixed top bar. On the iPad, Safari's "100 %" leaves out its own address and
+ * tab bars, so in landscape the app was taller than the screen and the whole page, top bar
+ * included, could be scrolled away (owner's iPad test, 2026-11-29). `dvh` ("dynamic viewport
+ * height") is the height that is really visible, also while Safari's bars come and go. Browsers
+ * without it keep the 100 % above.
+ */
+#root {
+  height: 100dvh;
+}
+
+/* The page itself never scrolls or bounces (pull-to-refresh, rubber band): only its parts do. */
+html,
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 body {
   /* The system font: nothing is downloaded (privacy, speed). */
   font-family:

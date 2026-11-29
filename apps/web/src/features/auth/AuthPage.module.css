@@ -4,7 +4,13 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  /* "safe": if the card is taller than the screen (iPad keyboard open), it starts at the top
+     instead of being cut off there. Browsers that do not know it keep "center". */
+  justify-content: safe center;
   min-height: 100%;
+  /* The page itself does not scroll (global.css), so this screen scrolls on its own. */
+  max-height: 100%;
+  overflow-y: auto;
   padding: 1.5rem;
 }
 
