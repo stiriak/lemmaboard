@@ -6,7 +6,7 @@
  */
 import { z } from 'zod';
 import { newPagePaperSchema, upgradeNewPagePaper } from './paper.ts';
-import { penSettingsSchema } from './pen.ts';
+import { legacyPenSchema, readToolsSettings, toolsSettingsSchema } from './pen.ts';
 
 export const layoutSettingsSchema = z.object({
   /** How notebooks are switched: a strip of tiles at the edge, or a dropdown button. */
@@ -38,8 +38,13 @@ export type SharedLayout = z.infer<typeof sharedLayoutSchema>;
 export const userSettingsSchema = z
   .object({
     sharedLayout: sharedLayoutSchema.optional(),
-    /** The default pen (Settings → Pen); every page opens with it. */
-    pen: penSettingsSchema.optional(),
+    /** Pens, pencil, highlighter and eraser: slots and what is in use (Phase 3b). */
+    tools: toolsSettingsSchema.optional(),
+    /**
+     * Before Phase 3b step 5: the default pen (Menu → Pen). Only read once, to make `tools`
+     * (see toolsFromLegacy); saving `tools` removes it.
+     */
+    pen: legacyPenSchema.optional(),
     /** Where new pages get their paper (Settings → Paper). Missing: all from the notebook. */
     newPagePaper: newPagePaperSchema.optional(),
   })
@@ -50,9 +55,15 @@ export type UserSettings = z.infer<typeof userSettingsSchema>;
 /** Brings stored settings up to date before they are checked with `userSettingsSchema`. */
 export function upgradeUserSettings(stored: unknown): unknown {
   if (typeof stored !== 'object' || stored === null) return stored;
-  const settings = stored as { newPagePaper?: unknown };
-  if (settings.newPagePaper === undefined) return stored;
-  return { ...settings, newPagePaper: upgradeNewPagePaper(settings.newPagePaper) };
+  const settings = stored as { newPagePaper?: unknown; tools?: unknown };
+  return {
+    ...settings,
+    ...(settings.newPagePaper !== undefined && {
+      newPagePaper: upgradeNewPagePaper(settings.newPagePaper),
+    }),
+    // A broken part of the tools falls back to the standard instead of losing all settings.
+    ...(settings.tools !== undefined && { tools: readToolsSettings(settings.tools) }),
+  };
 }
 
 /** The writing hand decides the default side: the panels go where the hand does not rest. */

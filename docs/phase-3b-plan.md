@@ -229,7 +229,7 @@ The owner accepted every recommendation:
   finger began is dropped as before. Palm rejection (3c) will add the contact-size rule.
 - **Owner's test of step 4 (2026-11-29):** finger taps work on the iPad.
 
-## Step 5 in detail: organising the pens (waiting for the owner's OK)
+## Step 5 in detail: organising the pens
 
 Step 5 changes what is saved (stroke colours and the user's settings), so its data part is shown here first.
 
@@ -302,10 +302,24 @@ not fit, the colours beyond the 8th go into a "more colours" popover in the tool
 - browser (desktop and iPad size): add, change, remove and reorder colour slots; own colour drawn and shown on dark
   paper; width slot edited; still the same after a reload; Menu → Pens "Back to the standard colours".
 
-### Questions
+### Questions (answered 2026-11-29: plan OK, all three as recommended)
 
 1. **Your choices so far:** take over this device's current pencil, highlighter and eraser choices once (as in 4),
    or simply start from the standard? **Recommended:** take them over.
 2. **Width slots:** three per tool, each editable (as planned), or should the number of widths be adjustable like
    the colours? **Recommended:** three.
 3. **Own colours for the highlighter too?** **Recommended:** yes.
+- **Step 5, organising the pens (2026-11-29):** done, as in "Step 5 in detail", with these differences found while
+  building it:
+  - The old default pen is turned into `tools` **in the browser**, the first time (with this device's pencil,
+    highlighter and eraser), not when the server reads the settings: only the browser knows the device's choices.
+    Saving `tools` removes the old `pen` setting.
+  - **Press and hold** a colour picks it up for dragging (as everywhere else in the app), so it does not open the
+    popover; tapping the colour in use again (or right-clicking) does.
+  - **More than 8 colours:** with 12, the toolbar grew a third row on the iPad. The toolbar shows the first 8; the
+    rest are behind a **"+4"** button (which shows the colour in use when that is one of them), with "+" there too.
+    Menu → Pens shows all.
+  - Built CSS shortens `#ffffff` to `#fff`; the contrast code reads both (a page crashed on it in a test).
+  - React Query passes a change on to React one tick later, so the "Highlighter only" checkbox flipped back for an
+    instant: tools not yet sent are kept in a small store that React reads at once (`toolSettings.ts`).
+

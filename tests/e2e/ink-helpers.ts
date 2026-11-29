@@ -3,7 +3,7 @@
  * Code that runs inside the browser is written as text, because the tests' TypeScript has no
  * browser types.
  */
-import { expect, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 export interface SavedPage {
   revision: number;
@@ -117,3 +117,43 @@ export async function dragAcross(page: Page, fx: number, fy: number) {
 
 export const ids = async (page: Page, pageId: string) =>
   (await savedPage(page, pageId)).content.elements.map((e) => e.id);
+
+const PEN_COLOURS = [
+  'okabe:black',
+  'okabe:blue',
+  'okabe:sky-blue',
+  'okabe:bluish-green',
+  'okabe:yellow',
+  'okabe:orange',
+  'okabe:vermillion',
+  'okabe:reddish-purple',
+];
+
+/** The standard tools (as STANDARD_TOOLS in packages/schema/src/pen.ts). */
+export const STANDARD_TOOLS = {
+  pen: { colours: PEN_COLOURS, widths: [0.35, 0.6, 1], colour: 'okabe:black', width: 0.6 },
+  pencil: { colours: PEN_COLOURS, widths: [0.35, 0.6, 1], colour: 'okabe:black', width: 0.6 },
+  highlighter: {
+    colours: ['okabe:yellow', 'okabe:bluish-green', 'okabe:reddish-purple', 'okabe:sky-blue'],
+    widths: [3, 5, 8],
+    colour: 'okabe:yellow',
+    width: 5,
+  },
+  eraser: { mode: 'stroke', size: 'medium', highlighterOnly: false },
+};
+
+/**
+ * Back to the standard tools (or saves the given ones). They are saved with the user, and all tests of a browser share one
+ * user: tests that change the pens live in ink.spec.ts (its tests run one after another) and
+ * start from here.
+ */
+export async function resetTools(page: Page, tools: object = STANDARD_TOOLS) {
+  // Before the first page is opened there is no page to send the request from: name the app's
+  // address, or the server refuses it (protection against requests from other sites).
+  const origin = String(test.info().project.use.baseURL);
+  const response = await page.request.put('/api/v1/settings/tools', {
+    data: tools,
+    headers: { origin },
+  });
+  expect(response.ok(), await response.text()).toBe(true);
+}

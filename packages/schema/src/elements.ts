@@ -6,7 +6,7 @@
  */
 import { z } from 'zod';
 import { idSchema } from './ids.ts';
-import { paletteColourSchema } from './palette.ts';
+import { inkColourSchema } from './ink-colour.ts';
 import { sortKeySchema } from './sort-keys.ts';
 
 /** Limits that keep one broken or hostile stroke from making a page huge. */
@@ -32,8 +32,11 @@ export const strokeSchema = z.object({
   /** Sort key for the drawing order: higher keys lie on top. */
   z: sortKeySchema,
   tool: strokeToolSchema,
-  /** A palette name, so dark mode can show its own shade without changing the data. */
-  colour: paletteColourSchema,
+  /**
+   * A palette name, so dark mode can show its own shade without changing the data, or an own
+   * colour ("custom:#rrggbb", shown in a readable shade where needed).
+   */
+  colour: inkColourSchema,
   /** Base width in mm. */
   width: z.number().min(MIN_STROKE_WIDTH_MM).max(MAX_STROKE_WIDTH_MM),
   /** True when the width follows the pen pressure; false for mouse and finger (even width). */

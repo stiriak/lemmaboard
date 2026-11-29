@@ -2,7 +2,7 @@
  * The user's settings stored on the server:
  *   GET /api/v1/settings                 all of them
  *   PUT /api/v1/settings/shared-layout   "Use on all my devices": saves this device's layout
- *   PUT /api/v1/settings/pen             the default pen (Settings → Pen)
+ *   PUT /api/v1/settings/tools           pens, pencil, highlighter, eraser (Menu → Pens, toolbar)
  *   PUT /api/v1/settings/new-page-paper  where new pages get their paper, part by part
  *
  * Settings that only concern one device (the layout, the theme) are kept in the browser;
@@ -11,8 +11,8 @@
 import {
   layoutSettingsSchema,
   newPagePaperSchema,
-  penSettingsSchema,
   sharedLayoutSchema,
+  toolsSettingsSchema,
   upgradeUserSettings,
   userSettingsSchema,
 } from '@lemmaboard/schema';
@@ -64,14 +64,15 @@ export const settingsRoutes: FastifyPluginAsyncZod<OrganisationRoutesOptions> = 
   );
 
   app.put(
-    '/api/v1/settings/pen',
-    { schema: { body: penSettingsSchema, response: { 200: penSettingsSchema } } },
+    '/api/v1/settings/tools',
+    { schema: { body: toolsSettingsSchema, response: { 200: toolsSettingsSchema } } },
     async (request) => {
       const { user } = loggedIn(request);
-      const pen = request.body;
-      const settings = { ...(await readSettings(db, user.id)), pen };
+      const tools = request.body;
+      // The old default pen is in `tools` now (the browser took it over): it goes.
+      const settings = { ...(await readSettings(db, user.id)), tools, pen: undefined };
       await db.update(users).set({ settings }).where(eq(users.id, user.id));
-      return pen;
+      return tools;
     },
   );
 

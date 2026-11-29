@@ -133,25 +133,27 @@ test('lasso: recolour, then delete with the Delete key; undo brings it back', as
   const pageId = await newNotebook(page, 'Lasso recolour');
   await mouseStroke(page, 0.3, 0.3);
   await expect.poll(() => ids(page, pageId)).toHaveLength(1);
-  const [id] = await ids(page, pageId);
+  const [original] = (await savedPage(page, pageId)).content.elements;
+  const colour = async () => (await savedPage(page, pageId)).content.elements[0]?.colour;
 
   await chooseLasso(page);
   await loopAround(page, 0.3, 0.3);
+  // The pen's colours are offered (they are saved with the user, and ink.spec.ts changes them
+  // meanwhile): take the last one that is not the stroke's colour.
   await page.getByRole('button', { name: 'Recolour', exact: true }).click();
-  await page.getByRole('button', { name: 'Recolour to Red' }).click();
-  await expect(page.getByRole('button', { name: 'Recolour to Red' })).toBeHidden();
-  await expect
-    .poll(async () => (await savedPage(page, pageId)).content.elements[0]?.colour)
-    .toBe('okabe:vermillion');
+  const offered = page.getByRole('group', { name: 'Recolour selection' }).getByRole('button');
+  await expect(offered.first()).toBeVisible();
+  const choices = await offered.all();
+  await choices.at(-1)!.click();
+  await expect(offered).toHaveCount(0); // the popover closed
+  await expect.poll(colour).not.toBe(original!.colour);
 
   await page.keyboard.press('Delete');
   await expect.poll(() => ids(page, pageId)).toEqual([]);
   await page.keyboard.press('Control+Z');
-  await expect.poll(() => ids(page, pageId)).toEqual([id]);
+  await expect.poll(() => ids(page, pageId)).toEqual([original!.id]);
   await page.keyboard.press('Control+Z');
-  await expect
-    .poll(async () => (await savedPage(page, pageId)).content.elements[0]?.colour)
-    .toBe('okabe:black');
+  await expect.poll(colour).toBe(original!.colour);
   await choosePen(page);
 });
 

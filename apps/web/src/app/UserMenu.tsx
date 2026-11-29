@@ -1,7 +1,7 @@
 /**
- * The menu at the right of the top bar: Tags, Layout, Pen, Paper, Recently deleted, Change
+ * The menu at the right of the top bar: Tags, Layout, Pens, Paper, Recently deleted, Change
  * password, Log out, and the colour theme (System, Light, Dark; moved here from the top bar to
- * make room for the page title). Layout, Pen and Paper open as dialogs over the page you are on.
+ * make room for the page title). Layout, Pens and Paper open as dialogs over the page you are on.
  */
 
 const THEMES = [
@@ -27,7 +27,7 @@ import {
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useLogout } from '../features/auth/useCurrentUser.ts';
-import { PenSettingsDialog } from '../features/ink/PenSettingsDialog.tsx';
+import { PensDialog } from '../features/ink/PensDialog.tsx';
 import { LayoutSettingsDialog } from '../features/layout/LayoutSettingsDialog.tsx';
 import { PaperSettingsDialog } from '../features/paper/PaperSettingsDialog.tsx';
 import menuStyles from '../shared/Menu.module.css';
@@ -63,7 +63,7 @@ export function UserMenu() {
             </DropdownMenu.Item>
             <DropdownMenu.Item className={menuStyles.item} onSelect={() => setDialog('pen')}>
               <PenLine size={16} aria-hidden />
-              Pen
+              Pens
             </DropdownMenu.Item>
             <DropdownMenu.Item className={menuStyles.item} onSelect={() => setDialog('paper')}>
               <StickyNote size={16} aria-hidden />
@@ -113,7 +113,7 @@ export function UserMenu() {
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
       <LayoutSettingsDialog {...dialogProps('layout')} />
-      <PenSettingsDialog {...dialogProps('pen')} />
+      <PensDialog {...dialogProps('pen')} />
       <PaperSettingsDialog {...dialogProps('paper')} />
     </>
   );

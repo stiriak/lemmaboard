@@ -6,7 +6,7 @@
  * Each move or resize is one undo step of `replace` changes (same IDs, new points). The other
  * actions on a selection (recolour, delete, copy) are the small functions below the class.
  */
-import type { Element, PageChange, PaletteColour } from '@lemmaboard/schema';
+import type { Element, PageChange, InkColour } from '@lemmaboard/schema';
 import type { Point } from '../camera.ts';
 import type { Box } from '../geometry/hit.ts';
 import {
@@ -173,7 +173,7 @@ export function replaceStep(
   };
 }
 
-export function recolourStep(elements: readonly Element[], colour: PaletteColour) {
+export function recolourStep(elements: readonly Element[], colour: InkColour) {
   return replaceStep(
     elements.filter((e) => e.colour !== colour),
     (e) => ({ ...e, colour }),

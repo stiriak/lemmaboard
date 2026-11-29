@@ -23,8 +23,8 @@ export async function chooseTheme(page: Page, theme: 'System' | 'Light' | 'Dark'
   await page.getByRole('menuitemradio', { name: theme }).click();
 }
 
-/** Opens Menu → Layout, Pen or Paper (dialogs over the current screen). */
-export async function openSettings(page: Page, item: 'Layout' | 'Pen' | 'Paper') {
+/** Opens Menu → Layout, Pens or Paper (dialogs over the current screen). */
+export async function openSettings(page: Page, item: 'Layout' | 'Pens' | 'Paper') {
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('menuitem', { name: item }).click();
   const title = item === 'Paper' ? 'My paper for new pages' : item;

@@ -6,15 +6,15 @@
  * jump under the pen.
  */
 import * as Popover from '@radix-ui/react-popover';
-import { PALETTE_LABELS, PEN_COLOURS, type PaletteColour } from '@lemmaboard/schema';
+import type { InkColour } from '@lemmaboard/schema';
 import { ClipboardPaste, Copy, CopyPlus, Palette, Trash2, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../shared/Button.tsx';
-import { inkStyle } from '../../shared/palette.ts';
+import { inkColourLabel, inkSwatchStyle } from '../../shared/palette.ts';
 import styles from './PenToolbar.module.css';
 
 export interface LassoActionHandlers {
-  onRecolour(colour: PaletteColour): void;
+  onRecolour(colour: InkColour): void;
   onCopy(): void;
   onPaste(): void;
   onDuplicate(): void;
@@ -25,6 +25,8 @@ interface LassoActionsProps extends LassoActionHandlers {
   /** How many strokes are selected. */
   selected: number;
   canPaste: boolean;
+  /** The pen's colour slots (own colours included), offered for recolouring. */
+  colours: readonly InkColour[];
   tone: 'light' | 'dark';
 }
 
@@ -33,7 +35,7 @@ export function LassoActions(props: LassoActionsProps) {
   const none = selected === 0;
   return (
     <div className={styles.group} role="group" aria-label="Selection">
-      <Recolour disabled={none} tone={tone} onRecolour={props.onRecolour} />
+      <Recolour disabled={none} colours={props.colours} tone={tone} onRecolour={props.onRecolour} />
       <Action Icon={Copy} label="Copy (Ctrl+C)" onClick={props.onCopy} disabled={none} />
       <Action Icon={CopyPlus} label="Duplicate" onClick={props.onDuplicate} disabled={none} />
       <Action
@@ -50,8 +52,9 @@ export function LassoActions(props: LassoActionsProps) {
 /** "Recolour": opens the pen colours next to the button; choosing one closes it again. */
 function Recolour(props: {
   disabled: boolean;
+  colours: readonly InkColour[];
   tone: 'light' | 'dark';
-  onRecolour(colour: PaletteColour): void;
+  onRecolour(colour: InkColour): void;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -64,14 +67,14 @@ function Recolour(props: {
       <Popover.Portal>
         <Popover.Content className={styles.popover} align="start" sideOffset={4}>
           <div className={styles.swatches} role="group" aria-label="Recolour selection">
-            {PEN_COLOURS.map((colour) => (
+            {props.colours.map((colour) => (
               <button
                 key={colour}
                 type="button"
                 className={styles.colour}
-                style={inkStyle(colour, props.tone)}
-                aria-label={`Recolour to ${PALETTE_LABELS[colour]}`}
-                title={PALETTE_LABELS[colour]}
+                style={inkSwatchStyle(colour, props.tone)}
+                aria-label={`Recolour to ${inkColourLabel(colour)}`}
+                title={inkColourLabel(colour)}
                 onClick={() => {
                   props.onRecolour(colour);
                   setOpen(false);

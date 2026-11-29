@@ -12,7 +12,7 @@
 import {
   compareSortKeys,
   type Element,
-  type PaletteColour,
+  type InkColour,
   type PaperTemplate,
   type Stroke,
 } from '@lemmaboard/schema';
@@ -29,8 +29,8 @@ import { pencilGrain } from './pencil.ts';
 export interface Appearance {
   /** Whether the paper is light or dark (the highlighter blends differently). */
   tone: 'light' | 'dark';
-  inkColour(colour: PaletteColour): string;
-  highlighterColour(colour: PaletteColour): string;
+  inkColour(colour: InkColour): string;
+  highlighterColour(colour: InkColour): string;
   /** How strongly highlighting covers the paper (0–1). */
   highlighterOpacity: number;
   laser: string;
@@ -173,7 +173,7 @@ export class Renderer {
   }
 
   /** The stroke being drawn, or nothing. */
-  drawLive(scene: Scene, stroke: (OutlineInput & { colour: PaletteColour }) | null): void {
+  drawLive(scene: Scene, stroke: (OutlineInput & { colour: InkColour }) | null): void {
     const ctx = this.begin(this.live, scene.camera);
     // A highlighter being drawn lies on top of the ink (its own layer). Blending it with what is
     // below ("multiply" on light paper, "screen" on dark) keeps the ink visible through it until
@@ -302,7 +302,7 @@ export class Renderer {
   private paintStroke(
     ctx: CanvasRenderingContext2D,
     scene: Scene,
-    stroke: OutlineInput & { colour: PaletteColour },
+    stroke: OutlineInput & { colour: InkColour },
     path: Path2D,
   ): void {
     const { appearance, camera } = scene;

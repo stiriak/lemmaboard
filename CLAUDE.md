@@ -20,13 +20,13 @@ Last updated: 2026-11-29 (end of the session).
 
 ### Where we left off
 
-2026-11-29 (late): step 3 (lasso, `0ec6105`) tested by the owner on the iPad: select, move, copy, duplicate,
-delete and paste all work. Step 4 (finger taps, `f34b691`) pushed and tested by the owner: works. The detailed plan for
-step 5 is at the end of `docs/phase-3b-plan.md` ("Step 5 in detail"), **waiting for the owner's OK** and answers.
+2026-11-29 (night): **Phase 3b is built** (steps 1–5 committed; step 5 not pushed yet when this was written). The
+owner tested steps 1–4 on the iPad (all work). **Waiting for the owner's test of step 5** with
+`docs/phase-3b-testing.md`.
 
 - **Phase 3a is finished** (owner's OK 2026-11-29). Plan, answers and all fixes from the owner's iPad tests:
   `docs/phase-3a-plan.md`; how the engine works: `docs/ink-engine.md`.
-- **Phase 3b (tools) is in progress.** Plan approved 2026-11-29: `docs/phase-3b-plan.md` (answers and a "Progress"
+- **Phase 3b (tools) is built, waiting for the owner's test.** Plan approved 2026-11-29: `docs/phase-3b-plan.md` (answers and a "Progress"
   list at the end). Owner's answers: split 3b/3c yes; lasso selects strokes with _most of their length_ inside the
   loop; own colours (`custom:#rrggbb`) yes, with an automatic shade on paper where too faint; pencil yes; laser red,
   fades after ~1 s.
@@ -45,14 +45,18 @@ step 5 is at the end of `docs/phase-3b-plan.md` ("Step 5 in detail"), **waiting 
     `sent` + `shownChanges` (saved strokes no longer vanish for a moment after a save).
   - **Step 4, finger taps: done.** `input/finger-taps.ts` (`FingerTaps`; 2 fingers = undo, 3 = redo; within
     350 ms, 10 px slop, no pen); the router emits `{ kind: 'undo' | 'redo' }`, the engine calls `undo()`/`redo()`.
-  - **Next: step 5** (GoodNotes-like pen organisation: colour/width slots edited in place, 1–12 colours, own
-    colours `custom:#rrggbb` with OKLCH shading to 3:1, drag to reorder with dnd-kit, Menu → Pens with "Back to
-    the standard colours", tool settings saved with the user on the server (old default pen upgraded when
-    read); then `docs/phase-3b-testing.md` and an update of `docs/ink-engine.md`, including lasso and taps).
+  - **Step 5, organising the pens: done.** Own colours `custom:#rrggbb` (`schema/ink-colour.ts`, Zod
+    `templateLiteral`), shown readable at 3:1 (`ink-engine/render/contrast.ts`, OKLCH). User setting `tools`
+    (`schema/pen.ts`: colour slots 1–12, 3 width slots, in use, eraser; `readToolsSettings` per part;
+    `toolsFromLegacy`), `PUT /api/v1/settings/tools` (drops the old `pen`). Web: `toolSettings.ts` (`useTools`,
+    `saveTools`: debounced PUT, unsent tools in a zustand store so React sees them at once; one-time takeover in
+    the browser), `ColourSlots.tsx` (dnd-kit, popover, "More colours" beyond 8 in the toolbar),
+    `ColourChoices.tsx`, `WidthSlots.tsx`, `PensDialog.tsx` (Menu → Pens). `inkDeviceStore.ts` keeps only tool,
+    finger drawing and the Scribble tip. Differences from the plan: in the plan's "Progress".
 - Small open point: on dark paper the highlighter looks muted (opacity 0.45 in `features/ink/appearance.ts`); the
   owner was told to say if it should be brighter. No answer yet; do not change it unasked.
-- After 3b comes **Phase 3c**: palm rejection (all spec rules + debug overlay), offline-first saving (Dexie),
-  service worker, sync. Needs its own plan and approval.
+- After the owner's 3b test comes **Phase 3c**: palm rejection (all spec rules + debug overlay), offline-first
+  saving (Dexie), service worker, sync. Needs its own plan and approval.
 
 ### How the ink code fits together
 
@@ -68,8 +72,13 @@ step 5 is at the end of `docs/phase-3b-plan.md` ("Step 5 in detail"), **waiting 
 - Toolbar: `features/ink/PenToolbar.tsx` (tools + per-tool options), `EraserOptions.tsx`, `LassoActions.tsx`. On
   the iPad (landscape, panels open) the toolbar is two rows for every tool: keep it so (check its height at iPad
   size when adding buttons), or the page jumps when switching tools.
-- Schema: tools and per-tool colours/widths in `packages/schema/src/pen.ts`; `replace` in `page-changes.ts`.
-- Browser test helpers for ink: `tests/e2e/ink-helpers.ts` (used by `ink.spec.ts` and `lasso.spec.ts`).
+- Schema: tool settings in `packages/schema/src/pen.ts`, ink colours in `ink-colour.ts`; `replace` in
+  `page-changes.ts`.
+- Browser test helpers for ink: `tests/e2e/ink-helpers.ts` (used by `ink.spec.ts` and `lasso.spec.ts`). Tool
+  settings are saved **per user** and all tests of a browser share one user: tests that change the pens belong in
+  `ink.spec.ts` (its tests run one after another; `resetTools` in `beforeEach`). Other files must not depend on
+  which colours exist. `page.request` calls before the first `page.goto` need an `origin` header (see
+  `resetTools`), or the server refuses them.
 
 ### Things to know about the owner's setup and tests
 
@@ -103,19 +112,18 @@ step 5 is at the end of `docs/phase-3b-plan.md` ("Step 5 in detail"), **waiting 
 
 ## How to continue (next session)
 
-When the owner says "let's pick up where we left off", "let's continue" (or similar), it means: **continue Phase 3b
-with step 5 (organising the pens)**, as described in "Where we left off" above. Do this, in order:
+When the owner says "let's pick up where we left off", "let's continue" (or similar), it means: **go through the
+owner's test of Phase 3b, then plan Phase 3c**. Do this, in order:
 
-1. Read `docs/SPEC.md`, this file and `docs/phase-3b-plan.md` (especially "How it is built", "Answers" and
-   "Progress"), then `git log --oneline -15` and `git status`. If commits are not pushed ("ahead of origin"), remind
-   the owner to run `git push` in their own terminal. Check CI (see "Earlier phases" for how).
-2. Ask the owner, briefly, whether the finger taps (step 4) work on the iPad if they tested them. Fix reported
-   problems first (small commits, tests, a note in the plan's "Progress").
-3. Then build **step 5** as in the plan (no new libraries; its data part needs a schema change for `custom:`
-   colours and a `tools` user setting: write a short plan of the data first and show it to the owner). One commit
-   per step, `pnpm check` and the browser tests before each commit (desktop and the local iPad-size run);
-   screenshots at iPad size to check how it looks.
-4. At the end of 3b: `docs/phase-3b-testing.md` for the owner's test on the iPad, then the Phase 3c plan.
+1. Read `docs/SPEC.md`, this file, `docs/phase-3b-plan.md` (especially "Progress") and
+   `docs/phase-3b-testing.md`, then `git log --oneline -15` and `git status`. If commits are not pushed ("ahead of
+   origin"), remind the owner to run `git push` in their own terminal. Check CI (see "Earlier phases" for how).
+2. Ask the owner for the results of `docs/phase-3b-testing.md` (step 5 above all). Fix reported problems first
+   (small commits, tests, a note in the plan's "Progress"); then ask for the owner's OK that Phase 3b is finished.
+3. Then write the **Phase 3c plan** (`docs/phase-3c-plan.md`): palm rejection with all the spec's rules (feature
+   1) and the debug overlay, offline-first saving with Dexie, the service worker (vite-plugin-pwa), sync. Both
+   libraries are on the Phase 0 list; check their licences and the 7-day release rule. Show the plan, ask the
+   questions, and wait for the OK before coding.
 
 Update this section after every commit, so the next session can continue from here.
 

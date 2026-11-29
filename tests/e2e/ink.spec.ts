@@ -17,10 +17,17 @@ import {
   newNotebook,
   paintedPixels,
   paintedPixelsBetween,
+  resetTools,
   savedPage,
+  STANDARD_TOOLS,
   simulatedStroke,
   surface,
 } from './ink-helpers.ts';
+
+// The pens are saved with the user: every test starts with the standard ones.
+test.beforeEach(async ({ page }) => {
+  await resetTools(page);
+});
 
 test('a stroke drawn with the mouse is saved and still there after a reload', async ({ page }) => {
   const pageId = await newNotebook(page, 'Mouse ink');
@@ -134,7 +141,7 @@ test('dark mode shows dark paper and light ink, without changing the saved colou
 }) => {
   const pageId = await newNotebook(page, 'Dark paper');
   await page
-    .getByRole('group', { name: 'Pen colour' })
+    .getByRole('group', { name: 'Pen colours' })
     .getByRole('button', { name: 'Black' })
     .click();
   const start = await at(page, 0.4, 0.3);
@@ -260,7 +267,7 @@ test('pencil and highlighter keep their own colour and width; highlighting lies 
   await expect.poll(() => ids(page, pageId)).toHaveLength(1);
 
   await tools(page).getByRole('button', { name: 'Highlighter' }).click();
-  const yellow = page.getByRole('group', { name: 'Highlighter colour' }).getByRole('button', {
+  const yellow = page.getByRole('group', { name: 'Highlighter colours' }).getByRole('button', {
     name: 'Yellow',
   });
   await expect(yellow).toHaveAttribute('aria-pressed', 'true');
@@ -280,7 +287,7 @@ test('pencil and highlighter keep their own colour and width; highlighting lies 
 
   await tools(page).getByRole('button', { name: 'Pencil' }).click();
   await page
-    .getByRole('group', { name: 'Pencil colour' })
+    .getByRole('group', { name: 'Pencil colours' })
     .getByRole('button', { name: 'Blue', exact: true })
     .click();
   await mouseStroke(page, 0.3, 0.6);
@@ -296,7 +303,7 @@ test('pencil and highlighter keep their own colour and width; highlighting lies 
   await tools(page).getByRole('button', { name: 'Pen', exact: true }).click();
   await expect(
     page
-      .getByRole('group', { name: 'Pen colour' })
+      .getByRole('group', { name: 'Pen colours' })
       .getByRole('button', { name: 'Blue', exact: true }),
   ).toHaveAttribute('aria-pressed', 'false');
   await chooseTheme(page, 'System');
@@ -356,7 +363,7 @@ test('undo and redo strokes, with the buttons and the keyboard', async ({ page }
 test('the toolbar changes colour and width of the next stroke', async ({ page }) => {
   const pageId = await newNotebook(page, 'Toolbar');
   await page
-    .getByRole('group', { name: 'Pen colour' })
+    .getByRole('group', { name: 'Pen colours' })
     .getByRole('button', { name: 'Red' })
     .click();
   await page.getByRole('button', { name: /Thick/ }).click();
@@ -373,7 +380,7 @@ test('the pen chosen in the toolbar stays when switching pages', async ({ page }
   await newNotebook(page, 'Pen stays');
   await page.getByRole('button', { name: /Fine/ }).click();
   await page
-    .getByRole('group', { name: 'Pen colour' })
+    .getByRole('group', { name: 'Pen colours' })
     .getByRole('button', { name: 'Green' })
     .click();
   const firstPage = page.url();
@@ -381,38 +388,132 @@ test('the pen chosen in the toolbar stays when switching pages', async ({ page }
   await expect(page).not.toHaveURL(firstPage);
   await expect(page.getByRole('button', { name: /Fine/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(
-    page.getByRole('group', { name: 'Pen colour' }).getByRole('button', { name: 'Green' }),
+    page.getByRole('group', { name: 'Pen colours' }).getByRole('button', { name: 'Green' }),
   ).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('Menu → Pen sets the pen every page opens with', async ({ page }) => {
-  await page.goto('/');
-  const dialog = await openSettings(page, 'Pen');
-  await page.getByText('Blue', { exact: true }).click();
-  await page.getByLabel('Width in mm').fill('0.45');
-  await page.getByLabel('Width in mm').press('Enter');
-  await expect(page.getByLabel('Width in mm')).toHaveValue('0.45');
-  // Wait until the server has it before leaving.
+test('Menu → Pens: the slots of every tool, and back to the standard colours', async ({ page }) => {
+  await newNotebook(page, 'Pens dialog');
+  const dialog = await openSettings(page, 'Pens');
+  const penColours = dialog.getByRole('group', { name: 'Pen colours' });
+  // In the dialog a tap opens the slot's popover at once.
+  await penColours.getByRole('button', { name: 'Blue', exact: true }).click();
+  await page.getByRole('button', { name: 'Remove this colour' }).click();
+  await expect(penColours.getByRole('button', { name: 'Blue', exact: true })).toHaveCount(0);
   await expect
-    .poll(async () => (await (await page.request.get('/api/v1/settings')).json()).pen)
-    .toEqual({ colour: 'okabe:blue', width: 0.45 });
+    .poll(async () => (await (await page.request.get('/api/v1/settings')).json()).tools.pen.colours)
+    .not.toContain('okabe:blue');
   await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(
+    page
+      .getByRole('group', { name: 'Pen colours' })
+      .getByRole('button', { name: 'Blue', exact: true }),
+  ).toHaveCount(0);
 
-  const pageId = await newNotebook(page, 'Default pen');
-  // The default width is not one of the three, so it gets its own button.
-  await expect(page.getByRole('button', { name: /Your default \(0\.45 mm\)/ })).toHaveAttribute(
+  await openSettings(page, 'Pens');
+  await dialog
+    .getByRole('group', { name: 'Pen', exact: true })
+    .getByRole('button', { name: 'Back to the standard colours' })
+    .click();
+  await expect(penColours.getByRole('button', { name: 'Blue', exact: true })).toHaveCount(1);
+  await dialog.getByRole('button', { name: 'Done' }).click();
+});
+
+test('colour slots: change in place, own colour, remove, reorder; the same after a reload', async ({
+  page,
+}) => {
+  const pageId = await newNotebook(page, 'Colour slots');
+  const colours = page.getByRole('group', { name: 'Pen colours' });
+  const labels = () =>
+    colours
+      .getByRole('button')
+      .evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label')));
+
+  // Tap the colour in use again: its popover; remove it, the neighbour is used instead.
+  await colours.getByRole('button', { name: 'Black' }).click();
+  await page.getByRole('button', { name: 'Remove this colour' }).click();
+  await expect(colours.getByRole('button', { name: 'Black' })).toHaveCount(0);
+  await expect(colours.getByRole('button', { name: 'Blue', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  // "+" adds a slot: an own colour, which is then in use.
+  await colours.getByRole('button', { name: 'Add a pen colour' }).click();
+  const picker = page.getByLabel('Own colour', { exact: true });
+  await picker.fill('#ff8800'); // sends "input" and "change", as the picker does when closed
+  const own = colours.getByRole('button', { name: 'Own colour #ff8800' });
+  await expect(own).toHaveAttribute('aria-pressed', 'true');
+  await mouseStroke(page, 0.3, 0.3);
+  await expect
+    .poll(async () => (await savedPage(page, pageId)).content.elements[0]?.colour)
+    .toBe('custom:#ff8800');
+
+  // Drag the own colour to the front.
+  const from = (await own.boundingBox())!;
+  const to = (await colours.getByRole('button', { name: 'Blue', exact: true }).boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 4, to.y + to.height / 2, { steps: 12 });
+  await page.mouse.up();
+  await expect.poll(async () => (await labels())[0]).toBe('Own colour #ff8800');
+
+  const order = await labels();
+  await expect
+    .poll(
+      async () => (await (await page.request.get('/api/v1/settings')).json()).tools.pen.colours[0],
+    )
+    .toBe('custom:#ff8800');
+  await page.reload();
+  await expect.poll(labels).toEqual(order);
+});
+
+test('more than 8 colours: the rest are behind “More colours” in the toolbar', async ({ page }) => {
+  const extra = ['custom:#ff8800', 'custom:#7a3fbf'];
+  await resetTools(page, {
+    ...STANDARD_TOOLS,
+    pen: { ...STANDARD_TOOLS.pen, colours: [...STANDARD_TOOLS.pen.colours, ...extra] },
+  });
+  const pageId = await newNotebook(page, 'More colours');
+  const colours = page.getByRole('group', { name: 'Pen colours' });
+  await expect(colours.getByRole('button', { name: /^Own colour/ })).toHaveCount(0);
+  await colours.getByRole('button', { name: 'More colours (2)' }).click();
+  await page.getByRole('button', { name: 'Own colour #7a3fbf' }).click();
+  // In use now: the "More colours" button shows it.
+  await expect(colours.getByRole('button', { name: 'More colours (2)' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
   await mouseStroke(page, 0.3, 0.3);
-  await expectSaved(page);
-  expect((await savedPage(page, pageId)).content.elements[0]).toMatchObject({
-    colour: 'okabe:blue',
-    width: 0.45,
-  });
+  await expect
+    .poll(async () => (await savedPage(page, pageId)).content.elements[0]?.colour)
+    .toBe('custom:#7a3fbf');
+  // Menu → Pens shows all ten.
+  const dialog = await openSettings(page, 'Pens');
+  await expect(
+    dialog.getByRole('group', { name: 'Pen colours' }).getByRole('button', { name: /^Own colour/ }),
+  ).toHaveCount(2);
+  await dialog.getByRole('button', { name: 'Done' }).click();
+});
 
-  // Back to the usual default, so other tests start with black.
-  await page.request.put('/api/v1/settings/pen', { data: { colour: 'okabe:black', width: 0.6 } });
+test('width slots: tap the width in use again to set it in mm', async ({ page }) => {
+  const pageId = await newNotebook(page, 'Width slots');
+  const medium = page.getByRole('button', { name: /^Medium \(/ });
+  await expect(medium).toHaveAttribute('aria-pressed', 'true');
+  await medium.click();
+  const field = page.getByLabel('Medium width in mm');
+  await field.fill('5');
+  await expect(page.getByRole('button', { name: 'Set' })).toBeDisabled(); // a pen is at most 3 mm
+  await field.fill('0.8');
+  await field.press('Enter');
+  await expect(page.getByRole('button', { name: 'Medium (0.8 mm)' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await mouseStroke(page, 0.3, 0.3);
+  await expect
+    .poll(async () => (await savedPage(page, pageId)).content.elements[0]?.width)
+    .toBe(0.8);
 });
 
 test('a page fitted to the width stays fitted when the window changes size', async ({ page }) => {
@@ -435,7 +536,7 @@ test('paper colour: dark paper in light mode shows light ink; Menu → Paper giv
   const pageId = await newNotebook(page, 'Paper colour');
   await chooseTheme(page, 'Light');
   await page
-    .getByRole('group', { name: 'Pen colour' })
+    .getByRole('group', { name: 'Pen colours' })
     .getByRole('button', { name: 'Black' })
     .click();
   await mouseStroke(page, 0.3, 0.3);
@@ -456,7 +557,7 @@ test('paper colour: dark paper in light mode shows light ink; Menu → Paper giv
   await expect.poll(paperBrightness).toBeLessThan(60);
   // The width dots sit on the light toolbar, so they stay dark (light ink would be invisible).
   const dotBrightness = await page.evaluate(`(() => {
-    const dot = document.querySelector('[aria-label="Pen width"] button[aria-pressed="true"] span');
+    const dot = document.querySelector('[aria-label="Pen widths"] button[aria-pressed="true"] span');
     const [r, g, b] = getComputedStyle(dot).backgroundColor.match(/\\d+/g).map(Number);
     return (r + g + b) / 3;
   })()`);

@@ -5,15 +5,8 @@
  * Every button has a name for screen readers and a tooltip; colours are never told apart by
  * colour alone.
  */
-import type { Eraser, Pen, Tool } from '@lemmaboard/ink-engine';
-import {
-  PALETTE_LABELS,
-  TOOL_COLOURS,
-  TOOL_WIDTHS,
-  paletteCssName,
-  type DrawingTool,
-  type PaletteColour,
-} from '@lemmaboard/schema';
+import type { Eraser, Tool } from '@lemmaboard/ink-engine';
+import type { DrawingTool, InkColour, ToolSlots } from '@lemmaboard/schema';
 import {
   Eraser as EraserIcon,
   Hand,
@@ -26,15 +19,18 @@ import {
   Undo2,
   type LucideIcon,
 } from 'lucide-react';
-import type { CSSProperties } from 'react';
 import { Button } from '../../shared/Button.tsx';
-import { inkStyle } from '../../shared/palette.ts';
 import { SHORTCUTS } from '../../shared/shortcuts.ts';
 import { useMediaQuery } from '../../shared/useMediaQuery.ts';
+import { ColourSlots } from './ColourSlots.tsx';
 import { EraserOptions } from './EraserOptions.tsx';
-import { LassoActions, type LassoActionHandlers } from './LassoActions.tsx';
 import { useInkDeviceStore } from './inkDeviceStore.ts';
+import { LassoActions, type LassoActionHandlers } from './LassoActions.tsx';
 import styles from './PenToolbar.module.css';
+import { WidthSlots } from './WidthSlots.tsx';
+
+/** Colour slots in the toolbar's row; more go behind "More colours" (two rows on the iPad). */
+const TOOLBAR_COLOURS = 8;
 
 const TOOLS: { tool: Tool; label: string; Icon: LucideIcon }[] = [
   { tool: 'pen', label: 'Pen', Icon: PenIcon },
@@ -44,12 +40,6 @@ const TOOLS: { tool: Tool; label: string; Icon: LucideIcon }[] = [
   { tool: 'lasso', label: 'Lasso (select)', Icon: LassoSelect },
   { tool: 'laser', label: 'Laser pointer (not saved)', Icon: Laser },
 ];
-
-const TOOL_NAMES: Readonly<Record<DrawingTool, string>> = {
-  pen: 'Pen',
-  pencil: 'Pencil',
-  highlighter: 'Highlighter',
-};
 
 /** The drawing tool whose colours and widths the toolbar shows, if any. */
 function drawingTool(tool: Tool): DrawingTool | null {
@@ -61,16 +51,20 @@ interface PenToolbarProps {
   onToolChange(tool: Tool): void;
   eraser: Eraser;
   onEraserChange(eraser: Eraser): void;
-  /** The colour and width of the chosen drawing tool (pen, pencil or highlighter). */
-  pen: Pen;
-  /** The default width from Menu → Pen, shown as an extra button if it is not a preset. */
-  defaultWidth: number;
-  onPenChange(pen: Pen): void;
+  /** The chosen drawing tool's colour and width slots (null while the settings load). */
+  slots: ToolSlots | null;
+  onSlotsChange(slots: ToolSlots): void;
   /** Light or dark paper: the colour swatches show ink as it looks on this page. */
   tone: 'light' | 'dark';
+  /** The app's light or dark mode (the width dots sit on the toolbar). */
+  appTone: 'light' | 'dark';
   undo: { onUndo(): void; onRedo(): void; canUndo: boolean; canRedo: boolean };
   /** The lasso's selection: how many strokes, whether Paste has something, and the actions. */
-  lasso: LassoActionHandlers & { selected: number; canPaste: boolean };
+  lasso: LassoActionHandlers & {
+    selected: number;
+    canPaste: boolean;
+    colours: readonly InkColour[];
+  };
 }
 
 export function PenToolbar(props: PenToolbarProps) {
@@ -100,7 +94,23 @@ export function PenToolbar(props: PenToolbarProps) {
       {tool === 'eraser' && <EraserOptions eraser={eraser} onChange={onEraserChange} />}
       {tool === 'lasso' && <LassoActions {...lasso} tone={tone} />}
       {tool === 'laser' && <span className={styles.hint}>Shows, then fades. Not saved.</span>}
-      {drawingTool(tool) && <PenOptions {...props} tool={drawingTool(tool)!} />}
+      {drawingTool(tool) && props.slots && (
+        <>
+          <ColourSlots
+            tool={drawingTool(tool)!}
+            slots={props.slots}
+            onChange={props.onSlotsChange}
+            tone={tone}
+            maxShown={TOOLBAR_COLOURS}
+          />
+          <WidthSlots
+            tool={drawingTool(tool)!}
+            slots={props.slots}
+            onChange={props.onSlotsChange}
+            tone={props.appTone}
+          />
+        </>
+      )}
       <div className={styles.group}>
         <Button
           variant="plain"
@@ -136,67 +146,4 @@ export function PenToolbar(props: PenToolbarProps) {
       </div>
     </>
   );
-}
-
-/** The colours and widths of a drawing tool. */
-function PenOptions(props: PenToolbarProps & { tool: DrawingTool }) {
-  const { tool, pen, defaultWidth, onPenChange, tone } = props;
-  const name = TOOL_NAMES[tool];
-  const widths: { label: string; width: number }[] = [...TOOL_WIDTHS[tool]];
-  if (tool === 'pen' && !widths.some((w) => w.width === defaultWidth)) {
-    widths.push({ label: 'Your default', width: defaultWidth });
-    widths.sort((a, b) => a.width - b.width);
-  }
-  const swatch = (colour: PaletteColour) =>
-    tool === 'highlighter' ? highlighterStyle(colour) : inkStyle(colour, tone);
-  return (
-    <>
-      <div className={styles.group} role="group" aria-label={`${name} colour`}>
-        {TOOL_COLOURS[tool].map((colour) => (
-          <button
-            key={colour}
-            type="button"
-            className={styles.colour}
-            style={swatch(colour)}
-            aria-pressed={pen.colour === colour}
-            aria-label={PALETTE_LABELS[colour]}
-            title={PALETTE_LABELS[colour]}
-            onClick={() => onPenChange({ ...pen, colour })}
-          />
-        ))}
-      </div>
-      <div className={styles.group} role="group" aria-label={`${name} width`}>
-        {widths.map(({ label, width }) => (
-          <button
-            key={width}
-            type="button"
-            className={styles.width}
-            aria-pressed={pen.width === width}
-            aria-label={`${label} (${width} mm)`}
-            title={`${label} (${width} mm)`}
-            onClick={() => onPenChange({ ...pen, width })}
-          >
-            <span
-              className={tool === 'highlighter' ? styles.bar : styles.dot}
-              style={
-                {
-                  // The highlighter's widths are much bigger: a bar of its own scale.
-                  '--dot': `${Math.round(tool === 'highlighter' ? 4 + width * 2.5 : 3 + width * 9)}px`,
-                  // The dot sits on the toolbar, not on the paper: its shade follows the app's
-                  // light or dark mode (black ink on a dark toolbar would be invisible).
-                  ...swatch(pen.colour),
-                  ...(tool === 'highlighter' ? {} : inkStyle(pen.colour)),
-                } as CSSProperties
-              }
-            />
-          </button>
-        ))}
-      </div>
-    </>
-  );
-}
-
-/** A highlighter swatch: its bright colour (tokens.css). */
-function highlighterStyle(colour: PaletteColour): CSSProperties {
-  return { '--swatch': `var(--color-highlighter-${paletteCssName(colour)})` } as CSSProperties;
 }

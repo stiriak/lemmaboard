@@ -13,4 +13,5 @@ export type { EraserMode } from './tools/eraser.ts';
 export { sortForDrawing } from './render/renderer.ts';
 export { MAX_ZOOM, MIN_ZOOM } from './camera.ts';
 export type { Appearance } from './render/renderer.ts';
+export { MIN_INK_CONTRAST, contrastRatio, normaliseHex, readableInk } from './render/contrast.ts';
 export type { LineKind } from './paper/templates.ts';

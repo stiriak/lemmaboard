@@ -15,7 +15,7 @@ import {
   emptyPageContent,
   type Element,
   type PageChange,
-  type PaletteColour,
+  type InkColour,
   type PaperSize,
   type PaperTemplate,
   type Stroke,
@@ -52,7 +52,7 @@ import { LassoTool, addStep, deleteStep, recolourStep, type LassoReach } from '.
 /** A finished stroke before the app has given it an ID and a place in the drawing order. */
 export interface StrokeDraft {
   tool: Stroke['tool'];
-  colour: PaletteColour;
+  colour: InkColour;
   width: number;
   pressure: boolean;
   points: StrokePoint[];
@@ -61,7 +61,7 @@ export interface StrokeDraft {
 type Layer = 'paper' | 'ink' | 'live';
 
 export interface Pen {
-  colour: PaletteColour;
+  colour: InkColour;
   width: number;
 }
 
@@ -263,7 +263,7 @@ export class InkEngine {
     this.selectionChanged();
   }
 
-  recolourSelection(colour: PaletteColour): void {
+  recolourSelection(colour: InkColour): void {
     if (this.busy) return;
     const step = recolourStep(this.lasso.selectedElements(this.elements), colour);
     if (step) this.commit(step);

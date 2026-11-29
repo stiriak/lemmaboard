@@ -1,6 +1,6 @@
 # How drawing on pages works
 
-Written for Phase 3a. The code is in `packages/ink-engine` (no React) and `apps/web/src/features/ink` (the React
+Written for Phase 3a, updated for Phase 3b (tools, lasso, finger taps, own colours). The code is in `packages/ink-engine` (no React) and `apps/web/src/features/ink` (the React
 side).
 
 ## The big picture
@@ -43,6 +43,8 @@ would look jagged. `input-router.ts` decides what each pointer does (tested in `
 | Wheel / Ctrl+wheel | Scrolls / zooms around the pointer (a trackpad pinch arrives as Ctrl+wheel) |
 | One finger | Scrolls (or writes, with "Draw with finger") |
 | Two fingers | Scroll and pinch-zoom; a finger stroke that has just started is dropped |
+| Two- / three-finger tap | Undo / redo (`input/finger-taps.ts`: all fingers lifted within 0.35 s, none moved more than 10 px, no pen meanwhile) |
+| The pen's eraser end | Erases, whatever tool is chosen |
 
 The drawing area switches off the browser's own touch behaviour (`touch-action: none`, no text selection, no
 long-press menu or magnifier, no pull-to-refresh).
@@ -54,8 +56,31 @@ on top of each other (`stroke/points.ts`). The visible shape is made by **perfec
 it draws a smooth outline around the points, wider where the pressure is higher. Because only the points are
 saved, the smoothing can be improved later without changing anybody's notes.
 
-Colours are stored as palette names (`okabe:blue`). The web app turns a name into a colour from `tokens.css`
-(`--color-ink-*`), with a light and a dark set, so dark mode changes how ink looks but never what is saved.
+Colours are stored as palette names (`okabe:blue`) or as your own colours (`custom:#1f6f8b`). The web app turns
+a palette name into a colour from `tokens.css` (`--color-ink-*`), with a light and a dark set, so dark mode changes
+how ink looks but never what is saved. An own colour is shown as picked unless it would be too faint on the paper
+(below 3:1 contrast): then `render/contrast.ts` makes it lighter or darker in the OKLCH colour space (hue kept)
+just enough to reach 3:1.
+
+## Tools
+
+One small module per tool in `tools/`; the engine (`engine.ts`) sends each pen-down, move and pen-up to the tool in
+use. Every edit becomes one **undo step** (`history.ts`): the page changes it made and the changes that undo it.
+
+| Tool | How |
+| --- | --- |
+| Pen, pencil, highlighter | A stroke with `tool` set; the pencil gets a fine grain (`render/pencil.ts`); highlighters are always drawn first, behind the ink |
+| Eraser (`tools/eraser.ts`) | Whole strokes (`geometry/hit.ts`) or only where it rubs (`geometry/split.ts` cuts strokes; the pieces get new IDs). One gesture = one undo step, found by comparing the page before and after |
+| Laser (`tools/laser.ts`) | A fading trail on the live layer; never saved |
+| Lasso (`tools/lasso.ts`) | A loop selects strokes with more than half their length inside (`geometry/lasso.ts`). Moving and resizing are one formula (a `Transform`); while dragging, the selected strokes are drawn on the live layer with that transform, and on release they become `replace` changes |
+
+Recolour, delete, copy, paste and duplicate are methods on the engine (`recolourSelection`, `deleteSelection`,
+`paste`, ...), called by the toolbar and the keys (`useLassoKeys.ts`). Copied strokes go to the system clipboard as
+page content JSON with its `schemaVersion`, checked like a page when pasted (`inkClipboard.ts`).
+
+The tools' colours and widths are **slots** saved with the user (`tools` in the user settings, `PUT
+/api/v1/settings/tools`; `toolSettings.ts`, `ColourSlots.tsx`, `WidthSlots.tsx`, Menu → Pens). Which tool is in use
+stays per device (`inkDeviceStore.ts`).
 
 ## Drawing on screen
 
@@ -64,7 +89,8 @@ Three canvases lie on top of each other (`render/renderer.ts`):
 1. **Paper**: the sheet and its pattern. Patterns are computed as lines and dots in mm for the visible part
    only (`paper/templates.ts`, tested), and lines too close together when zoomed out are left out.
 2. **Finished ink**: every stroke, sorted by its `z` key. A stroke's outline is computed once and kept.
-3. **Live**: only the stroke being drawn. While writing, only this small layer is redrawn, once per screen frame.
+3. **Live**: only the stroke being drawn (or the eraser's outline, the laser trail, the lasso's loop and frame,
+   and strokes being moved). While writing, only this small layer is redrawn, once per screen frame.
 
 When a stroke is finished it moves to the ink layer at once (only that stroke is drawn on top), so nothing flickers.
 Zooming redraws everything from the vectors, so ink is sharp at every zoom level.
@@ -77,5 +103,6 @@ Zooming redraws everything from the vectors, so ink is sharp at every zoom level
 the same moment both keep their strokes. Adding or removing the same element twice does nothing, so a retried
 request is harmless.
 
-Until the server has a change, the page shows the saved content with the waiting changes applied on top. Phase 3b
+Until the server has a change, the page shows the saved content with the waiting changes applied on top; the
+changes saved last stay on top until the page's copy has caught up (`shownChanges`), so nothing flickers. Phase 3c
 adds saving on the device first, so ink survives closing the tab without a connection.

@@ -3,27 +3,26 @@
  * The ink engine keeps the page's undo history and the lasso's selection; the buttons and
  * shortcuts only ask it.
  *
- * The pen chosen in the toolbar stays for every page on this device (owner's request after
- * testing 3a); until one is chosen, the default pen from Settings → Pen is used.
+ * The tools' colours, widths and eraser are saved with the user (toolSettings.ts), the same
+ * on every page and device; which tool is in use stays per device.
  */
 import {
-  DEFAULT_PEN,
-  DEFAULT_TOOL_PENS,
+  STANDARD_TOOLS,
   paperTone,
   type DrawingTool,
   type Page,
   type PageSummary,
 } from '@lemmaboard/schema';
 import type { InkEngine } from '@lemmaboard/ink-engine';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { SHORTCUTS, useShortcut } from '../../shared/shortcuts.ts';
 import { useAppliedTheme } from '../../theme/theme.ts';
-import { useUserSettings } from '../layout/useSharedLayout.ts';
 import { useInkDeviceStore } from './inkDeviceStore.ts';
 import { copyStrokesToSystem, useInkClipboard } from './inkClipboard.ts';
 import { PageCanvas } from './PageCanvas.tsx';
 import { PenToolbar } from './PenToolbar.tsx';
 import { ScribbleTip } from './ScribbleTip.tsx';
+import { changeSlots, saveTools, useTools } from './toolSettings.ts';
 import { useLassoKeys } from './useLassoKeys.ts';
 
 interface PageWritingProps {
@@ -35,23 +34,26 @@ interface PageWritingProps {
 }
 
 export function PageWriting({ summary, page, toolsBefore, toolsAfter }: PageWritingProps) {
-  const defaultPen = useUserSettings().data?.pen ?? DEFAULT_PEN;
-  const chosenPen = useInkDeviceStore((state) => state.pen);
-  const pencil = useInkDeviceStore((state) => state.pencil) ?? DEFAULT_TOOL_PENS.pencil;
-  const highlighter =
-    useInkDeviceStore((state) => state.highlighter) ?? DEFAULT_TOOL_PENS.highlighter;
+  const loadedTools = useTools();
+  const tools = loadedTools ?? STANDARD_TOOLS;
   const changeDevice = useInkDeviceStore((state) => state.change);
   const fingerDraws = useInkDeviceStore((state) => state.fingerDraws);
   const tool = useInkDeviceStore((state) => state.tool);
   // Each drawing tool has its own colour and width; other tools keep the pen's.
   const drawing: DrawingTool = tool === 'pencil' || tool === 'highlighter' ? tool : 'pen';
-  const pen = { pen: chosenPen ?? defaultPen, pencil, highlighter }[drawing];
-  const eraser = useInkDeviceStore((state) => state.eraser);
+  const slots = tools[drawing];
+  // A new object only when colour or width change (the engine is told about every new pen).
+  const pen = useMemo(
+    () => ({ colour: slots.colour, width: slots.width }),
+    [slots.colour, slots.width],
+  );
+  const eraser = tools.eraser;
+  const appTone = useAppliedTheme();
   const [engine, setEngine] = useState<InkEngine | null>(null);
   const [history, setHistory] = useState({ canUndo: false, canRedo: false });
   const undo = useCallback(() => engine?.undo(), [engine]);
   const redo = useCallback(() => engine?.redo(), [engine]);
-  const tone = paperTone(summary.paperColour, useAppliedTheme());
+  const tone = paperTone(summary.paperColour, appTone);
   const [selected, setSelected] = useState(0);
   const canPaste = useInkClipboard((state) => state.elements.length > 0);
   // Pasted strokes are selected, so they can be moved at once: that needs the lasso.
@@ -82,11 +84,11 @@ export function PageWriting({ summary, page, toolsBefore, toolsAfter }: PageWrit
               tool={tool}
               onToolChange={(changed) => changeDevice({ tool: changed })}
               eraser={eraser}
-              onEraserChange={(changed) => changeDevice({ eraser: changed })}
-              pen={pen}
-              defaultWidth={defaultPen.width}
-              onPenChange={(changed) => changeDevice({ [drawing]: changed })}
+              onEraserChange={(changed) => saveTools({ ...tools, eraser: changed })}
+              slots={loadedTools && slots}
+              onSlotsChange={(changed) => changeSlots(tools, drawing, changed)}
               tone={tone}
+              appTone={appTone}
               undo={{
                 onUndo: undo,
                 onRedo: redo,
@@ -96,6 +98,7 @@ export function PageWriting({ summary, page, toolsBefore, toolsAfter }: PageWrit
               lasso={{
                 selected,
                 canPaste,
+                colours: tools.pen.colours,
                 onRecolour: (colour) => engine?.recolourSelection(colour),
                 onCopy: () => engine && copyStrokesToSystem(engine.selectedElements()),
                 onPaste: () => {
