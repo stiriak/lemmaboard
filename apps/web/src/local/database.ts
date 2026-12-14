@@ -60,6 +60,19 @@ export function createDeviceDatabase(name: string): DeviceDatabase {
 let current: DeviceDatabase | null = null;
 
 /**
+ * Safari's IndexedDB sometimes never answers when opened. The app waits for the device
+ * database before showing anything, so it waits at most this long, then works without it.
+ */
+const OPEN_TIMEOUT_MS = 3000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`no answer after ${ms} ms`)), ms);
+    promise.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+
+/**
  * Opens the database of this user (and closes another user's). Null if the browser has none
  * (e.g. some private windows): Lemmaboard then works as before, keeping changes in memory.
  */
@@ -68,11 +81,12 @@ export async function openDeviceDatabase(userId: string): Promise<DeviceDatabase
   if (current?.name === name) return current;
   current?.close();
   current = null;
+  const db = createDeviceDatabase(name);
   try {
-    const db = createDeviceDatabase(name);
-    await db.open();
+    await withTimeout(db.open(), OPEN_TIMEOUT_MS);
     current = db;
   } catch (error) {
+    db.close();
     console.warn('Lemmaboard cannot use the device database:', error);
   }
   return current;

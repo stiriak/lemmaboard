@@ -9,7 +9,7 @@
     "copy-logo": "node scripts/copy-logo.ts",
     "dev": "pnpm run copy-logo && vite",
     "build": "pnpm run copy-logo && vite build",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p . && tsc -p src/service-worker"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

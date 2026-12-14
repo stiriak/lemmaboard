@@ -1,11 +1,12 @@
 /**
- * Saving on the device first (Phase 3c, step 3): strokes are kept in the browser's own database
- * (IndexedDB) until the server has them, pages opened before open without the server, and
- * logging out deletes the copy on the device.
+ * Working without a connection (Phase 3c): strokes are kept in the browser's own database
+ * (IndexedDB) until the server has them (step 3), pages opened before open without the server,
+ * logging out deletes the copy on the device, and the service worker lets the app start
+ * offline (step 4).
  *
  * "The server cannot be reached" is simulated in two ways: `context.setOffline` (the browser
  * knows it is offline), and refusing some requests with `page.route` (bad Wi-Fi, or the server
- * stopped; also lets the page reload, which needs the service worker of step 4 when offline).
+ * stopped, while the browser thinks it is online).
  */
 import { expect, test, type Page } from '@playwright/test';
 import { TEST_USERS } from './helpers.ts';
@@ -99,6 +100,58 @@ test('a page opened before opens from the device when the server cannot be reach
   await expect(page.getByRole('textbox', { name: 'Page title' })).toBeVisible();
 });
 
+test('the app starts without a connection, with the pages opened before', async ({
+  page,
+  context,
+}) => {
+  const pageId = await newNotebook(page, 'Started offline');
+  await mouseStroke(page, 0.3, 0.3);
+  await expectSaved(page);
+  // The service worker has kept the app's files and looks after this page.
+  await serviceWorkerReady(page);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(surface(page)).toBeVisible();
+  await expect.poll(() => paintedPixels(page, 1)).toBeGreaterThan(100);
+  await mouseStroke(page, 0.3, 0.5);
+  await expect(status(page)).toHaveText('Saved on device');
+  // Opening a page offline says nothing about "page opened" not being saved.
+  await expect(page.getByText(/Not saved/)).toHaveCount(0);
+
+  await context.setOffline(false);
+  await expectSaved(page);
+  expect((await savedPage(page, pageId)).content.elements).toHaveLength(2);
+});
+
+test('a new version waits until "Reload" is chosen', async ({ page }) => {
+  await newNotebook(page, 'New version');
+  await serviceWorkerReady(page);
+  const banner = page.getByText('New version of Lemmaboard ready');
+  await expect(banner).toHaveCount(0);
+
+  // A new version: the browser treats the worker under another address as one. (Playwright
+  // cannot change the sw.js the browser downloads for itself.)
+  await page.evaluate('window.notReloaded = true');
+  await page.evaluate(`navigator.serviceWorker.register('/sw.js?next').then(() => true)`);
+  await expect(banner).toBeVisible();
+  // It waits: the page was not reloaded behind the user's back.
+  expect(await page.evaluate('window.notReloaded')).toBe(true);
+
+  await page.getByRole('button', { name: 'Reload' }).click();
+  // The page reloads (waitForFunction keeps waiting across the reload).
+  await page.waitForFunction('window.notReloaded === undefined');
+  await expect(surface(page)).toBeVisible();
+});
+
+test('the Home Screen icon: a web app manifest', async ({ page }) => {
+  const response = await page.request.get('/manifest.webmanifest');
+  expect(response.ok()).toBe(true);
+  const manifest = (await response.json()) as { name: string; display: string; icons: unknown[] };
+  expect(manifest).toMatchObject({ name: 'Lemmaboard', display: 'standalone' });
+  expect(manifest.icons).toHaveLength(2);
+});
+
 test.describe('logging out', () => {
   // Logs in by itself: logging out ends the session, which the other tests share.
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -141,4 +194,14 @@ test.describe('logging out', () => {
 function deviceDatabases(page: Page): Promise<string[]> {
   return page.evaluate(`indexedDB.databases().then((all) =>
     all.map((db) => db.name).filter((name) => name.startsWith('lemmaboard-')))`);
+}
+
+/**
+ * Waits until the service worker looks after the page. Skips the test in a browser without
+ * service workers (Playwright's WebKit on Linux may lack them; real Safari has them).
+ */
+async function serviceWorkerReady(page: Page) {
+  const supported = (await page.evaluate("'serviceWorker' in navigator")) as boolean;
+  test.skip(!supported, 'This browser build has no service workers');
+  await page.waitForFunction('navigator.serviceWorker.controller !== null');
 }

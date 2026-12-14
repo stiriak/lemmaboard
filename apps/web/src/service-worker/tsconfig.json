@@ -1,0 +1,12 @@
+{
+  // The service worker runs in a worker, not in a page: it has `self` and `caches`, but no
+  // `window` or `document`. So it is checked with the worker's types instead of the page's.
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "WebWorker"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": []
+  },
+  "include": ["sw.ts", "rules.ts"]
+}

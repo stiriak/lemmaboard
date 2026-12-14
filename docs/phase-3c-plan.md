@@ -224,3 +224,14 @@ The owner accepted every recommendation:
   them (an expired session would have lost ink); the close-tab warning stays only for changes not yet on the device.
   Tests: Vitest with fake-indexeddb (outbox order across a reload, removal, 401, logout, page and tree copies, one
   database per user), browser tests `tests/e2e/offline.spec.ts`. **Next: step 4** (service worker and manifest).
+- **Step 4, service worker and manifest (2026-12-14):** done. Our own service worker
+  (`apps/web/src/service-worker/`: `sw.ts`, `rules.ts`, own `tsconfig.json` for the worker's types) and a small Vite
+  plugin (`apps/web/scripts/service-worker-build.ts`) that lists the built files and versions them; no new
+  dependency. "New version of Lemmaboard ready · Reload" at the top (`app/UpdateBanner.tsx`). Web app manifest with
+  the light icons (192, 512; manifests cannot switch icons for dark mode). The app starts offline for the user last
+  logged in on the device. Also, after CI failed on step 3: organising changes always try at once (offline: "Not
+  saved: Lemmaboard cannot be reached") instead of being held by React Query, which on some browsers also kept the
+  ink waiting ("Saving…" for ever); the device database gets 3 s to open (Safari's IndexedDB can hang); "page
+  opened" says nothing offline; two iPad-size tests wait for the paper/laser to be drawn instead of measuring once.
+  Tests: `rules.test.ts`, `service-worker-build.test.ts`, browser tests for starting offline, the update message
+  and the manifest. **Next: owner's test 3** (`docs/phase-3c-testing.md`), then **step 5** (sync).

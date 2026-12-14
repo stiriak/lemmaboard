@@ -59,6 +59,12 @@ export function paintedPixels(page: Page, layer: number): Promise<number> {
   })()`);
 }
 
+/** The paper layer's painted pixels, once the engine has drawn it (0 before that). */
+export async function drawnPaper(page: Page): Promise<number> {
+  await expect.poll(() => paintedPixels(page, 0)).toBeGreaterThan(0);
+  return paintedPixels(page, 0);
+}
+
 /** Like `paintedPixels`, but only in a band of columns (fractions of the width). */
 export function paintedPixelsBetween(page: Page, layer: number, from: number, to: number) {
   return page.evaluate(`(() => {

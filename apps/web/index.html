@@ -22,6 +22,14 @@
     />
     <link rel="apple-touch-icon" href="/brand/lemmaboard-icon-light-180.png" />
 
+    <!-- "Add to Home Screen": name, icons, and opening without the browser's bars. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="Lemmaboard" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1a222d" media="(prefers-color-scheme: dark)" />
+
     <!-- Applies the saved light/dark choice before anything is drawn (no white flash).
          A separate file, because the Content-Security-Policy forbids inline scripts. -->
     <script src="/theme-init.js"></script>

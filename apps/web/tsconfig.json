@@ -11,5 +11,7 @@
     "jsx": "react-jsx",
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "scripts", "vite.config.ts"]
+  "include": ["src", "scripts", "vite.config.ts"],
+  // The service worker has its own settings (src/service-worker/tsconfig.json).
+  "exclude": ["src/service-worker/sw.ts"]
 }

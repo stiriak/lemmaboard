@@ -74,3 +74,31 @@ Rebuild as above and reload the page on the iPad.
 
 Results (2026-11-29): fingers immediate again ✅; the jump back is fine ✅; 0.5 s after writing still a little
 long → standard now 0.3 s (adjustable).
+
+## Test 3 (after steps 3 and 4): working without a connection
+
+```sh
+cd ~/projects/lemmaboard
+git push
+docker compose up -d --build
+```
+
+Use your **HTTPS address** on the iPad: browsers only allow the service worker (which lets the app start offline)
+over HTTPS or on `localhost`. Open Lemmaboard once with the connection on and open two or three pages, so they are
+kept on the iPad.
+
+1. **Write offline:** open a page, switch on **airplane mode**, write a few lines. The status above the page says
+   **"Saved on device"** (tap and hold it for the whole sentence). Switch airplane mode off: within a few seconds it
+   says **"Saved"**. ✅ / what happened
+2. **Start offline:** in airplane mode, close the Safari tab (or the Home Screen app, see 5) and open Lemmaboard
+   again. It starts, and the pages you opened before show with their ink. Write something; switch the connection
+   back on; it is saved. ✅ / what happened
+3. **Browse offline:** in airplane mode, switch between notebooks and pages you opened before. A page never opened
+   on this iPad says it cannot be reached. Renaming or "New page" say **"Not saved: Lemmaboard cannot be reached"**
+   (new pages offline come in step 5). ✅ / what happened
+4. **New version:** after the next `docker compose up -d --build` (any change), open Lemmaboard: a message at the
+   top says **"New version of Lemmaboard ready"**; nothing reloads until you tap **Reload**. ✅ / what happened
+5. **Home Screen:** in Safari, Share → **Add to Home Screen**. The icon is the Lemmaboard logo; it opens without
+   Safari's address bar. ✅ / what happened
+6. **Log out with something unsent:** in airplane mode, write a stroke, then Menu → Log out: it asks first ("1 change
+   is only saved on this device"). Cancel. ✅ / what happened

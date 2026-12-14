@@ -214,6 +214,7 @@ export function useDeletePage() {
 export function useMarkPageOpened() {
   return useTreeMutation({
     request: (pageId: string) => api<void>(`/api/v1/pages/${pageId}/opened`, { method: 'POST' }),
+    quietOffline: true,
     apply: (tree, pageId) => {
       const page = tree.pages.find((p) => p.id === pageId);
       const section = page && tree.sections.find((s) => s.id === page.sectionId);

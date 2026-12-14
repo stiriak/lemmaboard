@@ -5,6 +5,7 @@
  */
 import type { Tree } from '@lemmaboard/schema';
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { isNetworkError } from '../../api/client.ts';
 import { useToast } from '../../shared/Toast.tsx';
 import { TREE_KEY } from './useTree.ts';
 
@@ -18,6 +19,11 @@ interface TreeMutationOptions<Input> {
   apply: (tree: Tree, input: Input) => Tree;
   /** Anything else to put in memory at once (e.g. the empty content of a new page). */
   alsoApply?: (queryClient: QueryClient, input: Input) => void;
+  /**
+   * Offline, keep the change on screen and say nothing: for small things that only matter
+   * next time (e.g. "page opened"), where a message on every page change would be noise.
+   */
+  quietOffline?: boolean;
 }
 
 /** What is sent to the mutation: the input, and the tree before the change (to undo it). */
@@ -26,7 +32,12 @@ interface Change<Input> {
   before: Tree | undefined;
 }
 
-export function useTreeMutation<Input>({ request, apply, alsoApply }: TreeMutationOptions<Input>) {
+export function useTreeMutation<Input>({
+  request,
+  apply,
+  alsoApply,
+  quietOffline = false,
+}: TreeMutationOptions<Input>) {
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -36,8 +47,13 @@ export function useTreeMutation<Input>({ request, apply, alsoApply }: TreeMutati
     // ...and are sent one after another, in the order they were made. So a new page is saved
     // on the server before e.g. "page opened" or a title change for it arrives there.
     scope: { id: 'tree' },
+    // Always tried at once, also offline: then they fail and say so ("needs a connection").
+    // Otherwise React Query would hold them until the connection is back (depending on what
+    // the browser reports), and the page saver, which lets them go first, would wait too.
+    networkMode: 'always',
     mutationFn: (change: Change<Input>) => request(change.input),
     onError: (error, change) => {
+      if (quietOffline && isNetworkError(error)) return;
       if (change.before) queryClient.setQueryData(TREE_KEY, change.before);
       toast.show(`Not saved: ${error.message}`);
     },

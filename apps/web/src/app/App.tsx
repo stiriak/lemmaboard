@@ -12,6 +12,7 @@ import { WorkspacePage } from '../features/workspace/WorkspacePage.tsx';
 import { ToastProvider } from '../shared/Toast.tsx';
 import { AppLayout } from './AppLayout.tsx';
 import { NotFoundPage } from './NotFoundPage.tsx';
+import { UpdateBanner } from './UpdateBanner.tsx';
 
 /**
  * The whole app: which screen belongs to which address.
@@ -21,6 +22,7 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
+        <UpdateBanner />
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<LoginPage />} />

@@ -11,6 +11,7 @@ import { chooseTheme, openSettings } from './helpers.ts';
 import {
   at,
   dragAcross,
+  drawnPaper,
   expectSaved,
   ids,
   mouseStroke,
@@ -320,7 +321,7 @@ test('the laser pointer shows a trail that fades away, and saves nothing', async
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(start.x + 100, start.y + 10, { steps: 8 });
-  expect(await paintedPixels(page, 2)).toBeGreaterThan(0);
+  await expect.poll(() => paintedPixels(page, 2), { timeout: 800 }).toBeGreaterThan(0);
   await page.mouse.up();
   // ...gone after about a second.
   await expect.poll(() => paintedPixels(page, 2), { timeout: 4000 }).toBe(0);
@@ -724,7 +725,7 @@ test('palm rejection: a hand before the pen and a palm neither scroll nor draw',
     ['up', 'pen', 7, 0.4, 0.32],
   ]);
   await expect.poll(() => ids(page, pageId)).toHaveLength(1);
-  const paper = await paintedPixels(page, 0);
+  const paper = await drawnPaper(page);
 
   // The hand lands and slides (the page scrolls at once), then the pen writes, within the
   // take-back time: the scroll is taken back and the pen's stroke is kept.
@@ -755,7 +756,7 @@ test('palm rejection: a hand before the pen and a palm neither scroll nor draw',
 
 test('Menu → Writing: the palm size applies at once', async ({ page }) => {
   await newNotebook(page, 'Palm size');
-  const paper = await paintedPixels(page, 0);
+  const paper = await drawnPaper(page);
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('menuitem', { name: 'Writing' }).click();
   const dialog = page.getByRole('dialog', { name: 'Writing' });

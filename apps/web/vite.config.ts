@@ -2,9 +2,10 @@
 // reload) and bundles it into plain files in dist/ for production (`pnpm build`).
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { serviceWorkerPlugin } from './scripts/service-worker-build.ts';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), serviceWorkerPlugin()],
   server: {
     port: 5173,
     // While developing, API requests go to the server running on port 8100. Start that

@@ -163,3 +163,21 @@ Status texts (`SaveStatus.tsx`): "Saved", "Saving…", "Saved on device" (offlin
 this device"), "Retrying…" (the server answered with an error that may pass), "Not saved: …" (refused for good). A
 401 ("not logged in") keeps the changes waiting instead of dropping them. Logging out with changes still waiting
 asks first, then deletes the device database.
+
+### The service worker (Phase 3c, step 4)
+
+`apps/web/src/service-worker/sw.ts` keeps the app's own built files (about 1 MB: HTML, JavaScript, CSS, logo) so
+Lemmaboard starts without a connection; its decisions are in `rules.ts` (tested): opening any app address gives the
+cached `index.html`, the app's files come from the cache, and **`/api/` is never touched** (notes live in the device
+database, not in the service worker). `scripts/service-worker-build.ts` is a small Vite plugin: after `vite build`
+it lists the files in `dist/`, makes a version from their contents, and builds `dist/sw.js` with both written in.
+Any change to the app gives a new `sw.js`, which the browser downloads in the background; it then **waits**, and
+`app/serviceWorker.ts` shows "New version of Lemmaboard ready" (`UpdateBanner.tsx`) until you choose Reload. Only in
+the built app (`pnpm dev` has no service worker), and only over HTTPS or on `localhost`.
+
+Starting offline also needs the user: `useCurrentUser` remembers the last user on this device (`lemmaboard.lastUser`
+in localStorage) and uses it when the server cannot be reached; logging out or a 401 forgets it. The device database
+is opened with a time limit of 3 s (Safari's IndexedDB sometimes never answers); after that the app works without it.
+Organising changes (`useTreeMutation`) use `networkMode: 'always'`: offline they fail at once and say so, instead of
+being held by React Query (which also held back the ink behind them). "Page opened" stays quiet offline
+(`quietOffline`). The web app manifest (`public/manifest.webmanifest`) gives the Home Screen icon.

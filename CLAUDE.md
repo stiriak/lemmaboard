@@ -20,11 +20,10 @@ Last updated: 2026-12-14.
 
 ### Where we left off
 
-2026-12-14: **Phase 3c step 3 (device database and outbox) is done** (see the plan's "Progress"). Strokes are
-written to IndexedDB before they are sent; pages opened and the tree are kept on the device; logout asks if changes
-are waiting and deletes the device database. **Next: step 4** (service worker + web app manifest). Until then the
-app cannot *start* offline (a reload offline needs the service worker); the browser tests simulate a bad connection
-with `page.route(...abort)` instead. Remind the owner to `git push` if commits are ahead of origin.
+2026-12-14: **Phase 3c steps 3 and 4 are done** (device database/outbox; service worker, update message, manifest;
+the app starts offline). CI had failed on step 3 (fixed in the step 4 commit, see the plan's "Progress"). **Next: the
+owner's test 3** (`docs/phase-3c-testing.md`, needs the HTTPS address on the iPad), **then step 5** (sync: revision
+check, other devices' changes, new pages offline, README). Remind the owner to `git push` if commits are ahead.
 
 - **Phase 3a is finished** (owner's OK 2026-11-29). Plan, answers and all fixes from the owner's iPad tests:
   `docs/phase-3a-plan.md`; how the engine works: `docs/ink-engine.md`.
@@ -61,8 +60,12 @@ with `page.route(...abort)` instead. Remind the owner to `git push` if commits a
   steps and a "Progress" list at the end). Own small service worker (not vite-plugin-pwa); Dexie and fake-indexeddb
   (tests) approved; web app manifest now; offline: writing, browsing and new pages; pages opened are kept on the
   device. Steps: 1 debug overlay (done) → owner's iPad test 1 (done) → 2 palm rejection + Settings → Writing (done)
-  → iPad tests 2/2b (done) → 3 device database/outbox (done) → **4 service worker + manifest** → 5 sync, new pages
-  offline, testing doc.
+  → iPad tests 2/2b (done) → 3 device database/outbox (done) → 4 service worker + manifest (done) → **owner's test 3**
+  → 5 sync, new pages offline, testing doc.
+  - Service worker: `apps/web/src/service-worker/` (`sw.ts`, `rules.ts`, own tsconfig), built by
+    `apps/web/scripts/service-worker-build.ts`; `app/serviceWorker.ts` + `UpdateBanner.tsx`. Browser tests use
+    `serviceWorkerReady(page)` in `offline.spec.ts` (skips where the browser has no service workers). Playwright
+    cannot intercept the browser's own `sw.js` download: the update test registers `/sw.js?next` instead.
   - Device storage: `apps/web/src/local/` (`database.ts` Dexie per user, `outbox.ts`, `page-cache.ts`,
     `device.ts`); `pageSaver.start(outbox)`/`stop()`/`retryNow()`; `loadPage` in `pageInk.ts`; tree and page queries
     use `networkMode: 'always'`. How it works: `docs/ink-engine.md` → "On the device first". Tests that need
@@ -132,17 +135,16 @@ with `page.route(...abort)` instead. Remind the owner to `git push` if commits a
 
 ## How to continue (next session)
 
-When the owner says "let's pick up where we left off", "let's continue" (or similar), it means: **build step 4 of
-Phase 3c (service worker and web app manifest)**. In order:
+When the owner says "let's pick up where we left off", "let's continue" (or similar): first ask for the results of
+**test 3** in `docs/phase-3c-testing.md` (fix what they found), then **build step 5 of Phase 3c (sync)**. In order:
 
-1. Read `docs/SPEC.md` (the offline-first rules), this file and `docs/phase-3c-plan.md` ("The service worker",
-   question 3: our own small service worker, not vite-plugin-pwa; question 4: manifest yes), then
-   `git log --oneline -15` and `git status`. If commits are not pushed ("ahead of origin"), remind the owner to run
-   `git push` in their own terminal. Check CI (see "Earlier phases" for how).
-2. Build **step 4**: a service worker that keeps the built app files (a small build step lists them), "New version
-   ready: Reload", the web app manifest with the logo PNGs; the app must start offline (also `/auth/me` offline:
-   remember the last user so `RequireLogin` can open their device database). Then step 5. One commit per step,
-   `pnpm check` and the browser tests (desktop and the local iPad-size run) before each commit.
+1. Read `docs/SPEC.md` (the offline-first rules), this file and `docs/phase-3c-plan.md` (items 6 and 8, "Server",
+   step 5), then `git log --oneline -15` and `git status`. If commits are not pushed ("ahead of origin"), remind the
+   owner to run `git push` in their own terminal. Check CI (see "Earlier phases" for how).
+2. Build **step 5**: `GET /api/v1/pages/:id/revision` (with access check and test); `local/sync.ts` (10-second
+   revision check of the open page, also on tab focus and when online again; merge other devices' changes with local
+   unsent ones); "New page" offline through the outbox before its ink; README (offline, HTTPS) and docs. One commit,
+   `pnpm check` and the browser tests (desktop and the local iPad-size run) before it.
 
 Update this section after every commit, so the next session can continue from here.
 
