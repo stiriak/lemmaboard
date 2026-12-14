@@ -321,7 +321,16 @@ test('the laser pointer shows a trail that fades away, and saves nothing', async
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(start.x + 100, start.y + 10, { steps: 8 });
-  await expect.poll(() => paintedPixels(page, 2), { timeout: 800 }).toBeGreaterThan(0);
+  // The trail shows only the last second of movement, and a slow machine (CI's WebKit) may
+  // take longer than that between moving and counting: keep moving while checking.
+  let x = start.x + 100;
+  await expect
+    .poll(async () => {
+      x += 4;
+      await page.mouse.move(x, start.y + 10);
+      return paintedPixels(page, 2);
+    })
+    .toBeGreaterThan(0);
   await page.mouse.up();
   // ...gone after about a second.
   await expect.poll(() => paintedPixels(page, 2), { timeout: 4000 }).toBe(0);
