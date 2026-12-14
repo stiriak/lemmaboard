@@ -20,10 +20,11 @@ Last updated: 2026-12-14.
 
 ### Where we left off
 
-2026-12-14: **Phase 3c steps 3 and 4 are done** (device database/outbox; service worker, update message, manifest;
-the app starts offline). CI had failed on step 3 (fixed in the step 4 commit, see the plan's "Progress"). **Next: the
-owner's test 3** (`docs/phase-3c-testing.md`, needs the HTTPS address on the iPad), **then step 5** (sync: revision
-check, other devices' changes, new pages offline, README). Remind the owner to `git push` if commits are ahead.
+2026-12-14 (evening): **Phase 3c steps 3 and 4 are done, and the owner's test 3 is mostly done**: writing, browsing
+and logging out offline ✅; offline the status now says "Offline" when nothing is waiting. **Still to retest: starting
+offline**, which failed only because the iPad used `http://192.168.30.188:8100` (service workers need HTTPS): ask the
+owner to retest item 2 of test 3 over the HTTPS address. **Next: step 5** (sync). Remind the owner to `git push` if
+commits are ahead.
 
 - **Phase 3a is finished** (owner's OK 2026-11-29). Plan, answers and all fixes from the owner's iPad tests:
   `docs/phase-3a-plan.md`; how the engine works: `docs/ink-engine.md`.
@@ -111,6 +112,9 @@ check, other devices' changes, new pages offline, README). Remind the owner to `
   smooths with a centripetal Catmull–Rom curve (`stroke/smooth.ts`).
 - Settings (Pen, Paper, Layout) are dialogs from the Menu; the theme choice is in the Menu; the page title, star
   and tags sit in the top bar (`app/TopBarSlot.tsx`, a React portal).
+- In the sandbox the browser has no network apart from the computer itself, so `navigator.onLine` is **false** all
+  the time and `context.setOffline(true)` fires no `offline` event (CI and the iPad do). Do not rely on that event in
+  tests; make a request fail instead.
 - Browser tests: `page.mouse.wheel` does not work in CI's webkit-ipad project (mobile WebKit); dispatch a
   `WheelEvent` instead. The local iPad-size run uses Chromium and does not catch this. Pixel counts can differ a
   little in real WebKit: assert what matters, not exact counts.
@@ -138,8 +142,8 @@ check, other devices' changes, new pages offline, README). Remind the owner to `
 
 ## How to continue (next session)
 
-When the owner says "let's pick up where we left off", "let's continue" (or similar): first ask for the results of
-**test 3** in `docs/phase-3c-testing.md` (fix what they found), then **build step 5 of Phase 3c (sync)**. In order:
+When the owner says "let's pick up where we left off", "let's continue" (or similar): first ask whether **starting
+offline over the HTTPS address** (test 3, item 2) worked (fix it if not), then **build step 5 of Phase 3c (sync)**. In order:
 
 1. Read `docs/SPEC.md` (the offline-first rules), this file and `docs/phase-3c-plan.md` (items 6 and 8, "Server",
    step 5), then `git log --oneline -15` and `git status`. If commits are not pushed ("ahead of origin"), remind the

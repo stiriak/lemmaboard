@@ -78,6 +78,9 @@ test('offline, organising says it needs a connection, and ink is still kept', as
   await title.fill('Written offline');
   await title.press('Enter');
   await expect(page.getByText('Not saved: Lemmaboard cannot be reached')).toBeVisible();
+  // Nothing waiting on the page: it says it is offline (not "Saved", which suggests a
+  // connection; owner's test 3).
+  await expect(status(page)).toHaveText('Offline');
   await mouseStroke(page, 0.3, 0.3);
   await expect(status(page)).toHaveText('Saved on device');
   await context.setOffline(false);

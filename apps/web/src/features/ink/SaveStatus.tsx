@@ -1,10 +1,11 @@
 /**
- * "Saved", "Saving…", "Saved on device" (offline) or "Retrying…", with an icon (never colour
- * alone). The visible texts are short, so the toolbar keeps its rows on the iPad; the tooltip
+ * "Saved", "Saving…", "Saved on device" (offline, changes waiting), "Offline" (offline, nothing
+ * waiting) or "Retrying…", with an icon (never colour alone). The visible texts are short, so the toolbar keeps its rows on the iPad; the tooltip
  * and screen readers get the whole sentence.
  */
 import { CircleCheck, CloudOff, CloudUpload, TriangleAlert } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useServerReachable } from '../../api/connection.ts';
 import { pageSaver } from './pageInk.ts';
 import type { PageSaveState } from './page-saver.ts';
 import styles from './PageCanvas.module.css';
@@ -18,7 +19,8 @@ interface Shown {
 }
 
 export function SaveStatus({ state }: { state: PageSaveState }) {
-  const { Icon, text, long, problem } = describe(state, pageSaver.isDurable());
+  const online = useServerReachable();
+  const { Icon, text, long, problem } = describe(state, pageSaver.isDurable(), online);
   return (
     // role="status": screen readers announce the text when it changes, without moving focus.
     <span
@@ -34,7 +36,7 @@ export function SaveStatus({ state }: { state: PageSaveState }) {
   );
 }
 
-function describe(state: PageSaveState, onDevice: boolean): Shown {
+function describe(state: PageSaveState, onDevice: boolean, online: boolean): Shown {
   switch (state.status) {
     case 'offline':
       return onDevice
@@ -61,6 +63,14 @@ function describe(state: PageSaveState, onDevice: boolean): Shown {
     case 'saving':
       return { Icon: CloudUpload, text: 'Saving…' };
     case 'saved':
+      // Nothing waiting, but offline: "Saved" alone would suggest a connection (owner's test 3).
+      if (!online && !state.error) {
+        return {
+          Icon: CloudOff,
+          text: 'Offline',
+          long: 'Offline. This page is saved; what you write now is kept on this device until the connection is back.',
+        };
+      }
       return state.error
         ? { Icon: TriangleAlert, text: `Not saved: ${state.error}`, problem: true }
         : { Icon: CircleCheck, text: 'Saved' };

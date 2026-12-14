@@ -90,6 +90,7 @@ kept on the iPad.
 1. **Write offline:** open a page, switch on **airplane mode**, write a few lines. The status above the page says
    **"Saved on device"** (tap and hold it for the whole sentence). Switch airplane mode off: within a few seconds it
    says **"Saved"**. ✅ / what happened
+   On a page you have not written on since going offline it says **"Offline"**.
 2. **Start offline:** in airplane mode, close the Safari tab (or the Home Screen app, see 5) and open Lemmaboard
    again. It starts, and the pages you opened before show with their ink. Write something; switch the connection
    back on; it is saved. ✅ / what happened

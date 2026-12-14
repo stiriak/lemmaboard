@@ -3,6 +3,7 @@
  * It sends and reads JSON and turns error answers into an ApiError with the
  * server's message, so screens can simply show `error.message`.
  */
+import { noteReachable } from './connection.ts';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -41,8 +42,10 @@ export async function api<T>(
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
+    noteReachable(false);
     throw new ApiError(0, 'Lemmaboard cannot be reached. Check your connection and try again.');
   }
+  noteReachable(true);
 
   if (response.status === 204) return undefined as T;
   const data: unknown = await response.json().catch(() => null);

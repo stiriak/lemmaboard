@@ -160,7 +160,9 @@ memory):
   while the browser is offline.
 
 Status texts (`SaveStatus.tsx`): "Saved", "Saving…", "Saved on device" (offline; the tooltip says "Offline: saved on
-this device"), "Retrying…" (the server answered with an error that may pass), "Not saved: …" (refused for good). A
+this device"), "Offline" (offline with nothing waiting: "Saved" alone suggested a connection; whether the server can be
+reached is tracked by `api/connection.ts` from real requests and the browser's offline/online events, not from
+`navigator.onLine` alone), "Retrying…" (the server answered with an error that may pass), "Not saved: …" (refused for good). A
 401 ("not logged in") keeps the changes waiting instead of dropping them. Logging out with changes still waiting
 asks first, then deletes the device database.
 

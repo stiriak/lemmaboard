@@ -238,3 +238,9 @@ The owner accepted every recommendation:
   - After CI on step 4: real WebKit showed "New version ready" on the very first visit (fixed: only an update when a
     version was already active as the download started), and with a service worker WebKit's requests bypass
     Playwright's `page.route`, so the browser tests block service workers except in the tests about them.
+- **Owner's test 3 (2026-12-14):** writing, browsing and logging out offline ✅. Reopening offline failed because the
+  iPad used `http://192.168.30.188:8100` (service workers need HTTPS): to be retested over the HTTPS address. Offline,
+  pages with nothing waiting said "Saved": now **"Offline"** (`api/connection.ts`: the server counts as unreachable
+  after a failed request or the browser's offline event, reachable after any answer). The writing-hand rule ignored a
+  scroll started straight after writing: as intended (owner's answer). The palm now shows (208 × 208 px) and is
+  ignored as palm-sized.
