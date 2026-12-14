@@ -84,6 +84,7 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | depd | 2.0.0 | MIT |
 | dequal | 2.0.3 | MIT |
 | detect-node-es | 1.1.0 | MIT |
+| dexie | 4.4.7 | Apache-2.0 |
 | drizzle-orm | 0.45.4 | Apache-2.0 |
 | escape-html | 1.0.3 | MIT |
 | fast-decode-uri-component | 1.0.1 | MIT |
@@ -247,6 +248,7 @@ Lemmaboard itself is licensed under AGPL-3.0-or-later (see `LICENSE`).
 | estree-walker | 3.0.3 | MIT |
 | esutils | 2.0.3 | BSD-2-Clause |
 | expect-type | 1.4.0 | Apache-2.0 |
+| fake-indexeddb | 6.2.8 | Apache-2.0 |
 | fast-json-stable-stringify | 2.1.0 | MIT |
 | fast-levenshtein | 2.0.6 | MIT |
 | fdir | 6.5.0 | MIT |

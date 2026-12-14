@@ -32,7 +32,7 @@ Browser (React app)                         Docker
 | `apps/server/drizzle` | Database migrations: SQL files that create and change tables, applied in order. |
 | `apps/server/src/auth` | Passwords, sessions, the login routes and the `requireLogin` check. |
 | `apps/server/src/organisation` | Notebooks, sections, pages, tags, the trash and settings: one routes file each, `access.ts` (lookups limited to the user's organisation), `views.ts` (the shapes the API sends). |
-| `apps/web` | The React app. `src/features/` has one folder per feature, `src/shared/` small UI parts, `src/theme/` colours and light/dark mode. |
+| `apps/web` | The React app. `src/features/` has one folder per feature, `src/shared/` small UI parts, `src/theme/` colours and light/dark mode, `src/local/` what is kept on the device (IndexedDB: outbox, pages, tree; see `docs/ink-engine.md` → "Saving"). |
 | `packages/schema` | Data shapes shared by browser and server (Zod schemas): IDs, API shapes, sort keys, colours, paper, layout settings, page content (elements such as strokes) and its migrations, page changes, pens. |
 | `packages/ink-engine` | Drawing on a page, without React: pointer input, pressure ink, zoom/pan, paper templates. See [ink-engine.md](ink-engine.md). |
 | `tests/e2e` | Browser tests (Playwright). |

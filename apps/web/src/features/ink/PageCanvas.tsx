@@ -94,9 +94,7 @@ export function PageCanvas({
         latest.current.topZ = stroke.z;
         return stroke;
       },
-      onChanges: (changes) => {
-        for (const change of changes) pageSaver.add(pageId, change);
-      },
+      onChanges: (changes) => pageSaver.add(pageId, changes),
       onHistoryChange: (state) => latest.current.onHistoryChange?.(state),
       onSelectionChange: (count) => latest.current.onSelectionChange?.(count),
       onZoomChange: setZoom,

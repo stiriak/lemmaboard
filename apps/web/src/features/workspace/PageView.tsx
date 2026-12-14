@@ -6,7 +6,6 @@ import {
   PAPER_COLOUR_LABELS,
   PAPER_PRESETS,
   PAPER_TEMPLATE_LABELS,
-  type Page,
   type PageSummary,
   type PaperSize,
 } from '@lemmaboard/schema';
@@ -21,12 +20,11 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
-import { api } from '../../api/client.ts';
 import { InTopBar } from '../../app/TopBarSlot.tsx';
 import { Button } from '../../shared/Button.tsx';
 import { Message } from '../../shared/Message.tsx';
 import { SHORTCUTS } from '../../shared/shortcuts.ts';
-import { pageKey } from '../ink/pageInk.ts';
+import { loadPage, pageKey } from '../ink/pageInk.ts';
 import { PageWriting } from '../ink/PageWriting.tsx';
 import { useLayoutStore } from '../layout/layoutStore.ts';
 import { PageTags } from '../tags/PageTags.tsx';
@@ -39,9 +37,11 @@ export function PageView({ page }: { page: PageSummary }) {
   // The full page with its content (the drawing). The sidebar data has the rest.
   const content = useQuery({
     queryKey: pageKey(page.id),
-    queryFn: () => api<Page>(`/api/v1/pages/${page.id}`),
+    queryFn: () => loadPage(page.id),
     // A page just created is already in memory (see useCreatePage); no need to ask at once.
     staleTime: 30 * 1000,
+    // Also offline: the page may be on this device (React Query would otherwise wait).
+    networkMode: 'always',
     // Loaded when the page is opened, not again whenever the window gets focus: reloading
     // would make every stroke new to the engine, which then draws the whole page again.
     refetchOnWindowFocus: false,

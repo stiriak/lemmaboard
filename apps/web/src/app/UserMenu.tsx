@@ -28,15 +28,17 @@ import {
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useLogout } from '../features/auth/useCurrentUser.ts';
+import { pageSaver } from '../features/ink/pageInk.ts';
 import { PensDialog } from '../features/ink/PensDialog.tsx';
 import { WritingSettingsDialog } from '../features/ink/WritingSettingsDialog.tsx';
 import { LayoutSettingsDialog } from '../features/layout/LayoutSettingsDialog.tsx';
 import { PaperSettingsDialog } from '../features/paper/PaperSettingsDialog.tsx';
+import { ConfirmDialog } from '../shared/ConfirmDialog.tsx';
 import menuStyles from '../shared/Menu.module.css';
 import { setThemeChoice, useThemeChoice, type ThemeChoice } from '../theme/theme.ts';
 import styles from './AppLayout.module.css';
 
-type DialogName = 'layout' | 'pen' | 'paper' | 'writing';
+type DialogName = 'layout' | 'pen' | 'paper' | 'writing' | 'logout';
 
 export function UserMenu() {
   const logout = useLogout();
@@ -47,6 +49,15 @@ export function UserMenu() {
     open: dialog === name,
     onOpenChange: (open: boolean) => setDialog(open ? name : null),
   });
+  const logOut = () => logout.mutate(undefined, { onSuccess: () => void navigate('/login') });
+  // Logging out deletes this device's copy, including changes the server does not have yet.
+  const [waiting, setWaiting] = useState(0);
+  const askToLogOut = () => {
+    const count = pageSaver.waitingCount();
+    setWaiting(count);
+    if (count > 0) setDialog('logout');
+    else logOut();
+  };
 
   return (
     <>
@@ -108,12 +119,7 @@ export function UserMenu() {
               ))}
             </DropdownMenu.RadioGroup>
             <DropdownMenu.Separator className={styles.separator} />
-            <DropdownMenu.Item
-              className={menuStyles.item}
-              onSelect={() =>
-                logout.mutate(undefined, { onSuccess: () => void navigate('/login') })
-              }
-            >
+            <DropdownMenu.Item className={menuStyles.item} onSelect={askToLogOut}>
               <LogOut size={16} aria-hidden />
               Log out
             </DropdownMenu.Item>
@@ -124,6 +130,17 @@ export function UserMenu() {
       <PensDialog {...dialogProps('pen')} />
       <PaperSettingsDialog {...dialogProps('paper')} />
       <WritingSettingsDialog {...dialogProps('writing')} />
+      <ConfirmDialog
+        {...dialogProps('logout')}
+        title="Not everything is on the server yet"
+        description={
+          `${waiting === 1 ? '1 change is' : `${waiting} changes are`} only saved on this ` +
+          'device. Logging out deletes them from this device, and they are lost. To keep them, ' +
+          'cancel and wait until the page says “Saved” (it needs a connection).'
+        }
+        confirmLabel="Log out anyway"
+        onConfirm={logOut}
+      />
     </>
   );
 }

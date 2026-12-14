@@ -21,7 +21,8 @@ side).
             │
             ▼  stroke finished
    web app (PageCanvas.tsx): gives it an ID and a place on top, shows it, and
-   page-saver.ts sends it to POST /api/v1/pages/:id/changes half a second later
+   page-saver.ts writes it to the device's outbox at once and sends it to
+   POST /api/v1/pages/:id/changes half a second later
 ```
 
 ## Coordinates
@@ -133,10 +134,32 @@ Zooming redraws everything from the vectors, so ink is sharp at every zoom level
 
 `apps/web/src/features/ink/page-saver.ts` (tested in `page-saver.test.ts`) collects changes per page and sends them
 0.5 s after the last one, at most 50 per request. Network errors are retried after 1, 2, 5, 10 and then every
-30 seconds. The server applies the changes inside a database transaction with a row lock, so two devices saving at
-the same moment both keep their strokes. Adding or removing the same element twice does nothing, so a retried
-request is harmless.
+30 seconds, and at once when the browser says the connection is back (`online` event). The server applies the
+changes inside a database transaction with a row lock, so two devices saving at the same moment both keep their
+strokes. Adding or removing the same element twice does nothing, so a retried request is harmless.
 
 Until the server has a change, the page shows the saved content with the waiting changes applied on top; the
-changes saved last stay on top until the page's copy has caught up (`shownChanges`), so nothing flickers. Phase 3c
-adds saving on the device first, so ink survives closing the tab without a connection.
+changes saved last stay on top until the page's copy has caught up (`shownChanges`), so nothing flickers.
+
+### On the device first (Phase 3c)
+
+What Lemmaboard keeps on the device is in `apps/web/src/local/` (tests with `fake-indexeddb`, an IndexedDB in
+memory):
+
+- `database.ts`: the **device database** (Dexie over IndexedDB), one per user (`lemmaboard-<user id>`), with three
+  tables: `outbox`, `pages`, `tree`. `device.ts` opens it after login (`RequireLogin` waits for it, a few
+  milliseconds, so nothing can be drawn before the outbox is ready) and deletes it on logout.
+- `outbox.ts`: every change is **written here before it is sent**, numbered in order (`seq`); the saver removes it
+  when the server has it (or refused it for good). Writes run one after another, so a "remove" never overtakes its
+  "add". After a reload, `pageSaver.start(outbox)` sends whatever is still waiting. If the browser has no IndexedDB
+  (some private windows), a memory-only outbox is used and closing the tab warns as before (`useWarnUnsaved`).
+- `page-cache.ts`: every page opened is stored with its revision, and kept up to date when its changes reach the
+  server. `loadPage` (in `pageInk.ts`) shows the stored copy at once and replaces it when the server's copy arrives
+  (only if that is newer, or the engine would redraw every stroke for nothing). The tree is stored too and used when
+  the server cannot be reached. Both queries use React Query's `networkMode: 'always'`, or it would not even try
+  while the browser is offline.
+
+Status texts (`SaveStatus.tsx`): "Saved", "Saving…", "Saved on device" (offline; the tooltip says "Offline: saved on
+this device"), "Retrying…" (the server answered with an error that may pass), "Not saved: …" (refused for good). A
+401 ("not logged in") keeps the changes waiting instead of dropping them. Logging out with changes still waiting
+asks first, then deletes the device database.

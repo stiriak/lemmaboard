@@ -213,3 +213,14 @@ The owner accepted every recommendation:
   **adjustable**: standard 0.5 s, slider 0–2 s in Menu → Writing. Done the same evening (setting renamed
   `takeBackMs`; `handZoneMs` added). - **iPad test 2b (owner, 2026-11-29):** fingers immediate again ✅, the jump back is fine ✅; 0.5 s after writing
   still a little long → standard **0.3 s**. **Step 2 is finished.** Next: step 3 (device database and outbox).
+- **Step 3, device database and outbox (2026-12-14):** done. `apps/web/src/local/`: `database.ts` (Dexie, one
+  database per user, tables `outbox`, `pages`, `tree`), `outbox.ts` (written before sending, in order; memory-only
+  fallback), `page-cache.ts` (pages and tree), `device.ts` (open after login, `navigator.storage.persist()`, the
+  `online` event, delete on logout). The page saver keeps its logic but its waiting changes live in the outbox; it
+  sends what is left from before a reload. Status: "Saved", "Saving…", "**Saved on device**" (offline; the full
+  sentence "Offline: saved on this device" is the tooltip, so the iPad toolbar keeps its two rows), "Retrying…".
+  Logging out with changes waiting asks ("Log out anyway"). Differences from the plan: a fifth file `device.ts`; the
+  visible offline text is shorter than planned (see above); a 401 now keeps changes waiting instead of dropping
+  them (an expired session would have lost ink); the close-tab warning stays only for changes not yet on the device.
+  Tests: Vitest with fake-indexeddb (outbox order across a reload, removal, 401, logout, page and tree copies, one
+  database per user), browser tests `tests/e2e/offline.spec.ts`. **Next: step 4** (service worker and manifest).

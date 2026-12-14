@@ -11,17 +11,33 @@ import {
   type Tree,
 } from '@lemmaboard/schema';
 import { useQuery } from '@tanstack/react-query';
-import { api } from '../../api/client.ts';
+import { api, isNetworkError } from '../../api/client.ts';
+import { cachedTree, storeTree } from '../../local/page-cache.ts';
 
 export const TREE_KEY = ['tree'];
 
 export function useTree() {
   return useQuery({
     queryKey: TREE_KEY,
-    queryFn: () => api<Tree>('/api/v1/tree'),
+    queryFn: loadTree,
+    // Also offline: the tree may be on this device (React Query would otherwise wait).
+    networkMode: 'always',
     // Reload when coming back to the tab after a while, so changes from other devices show.
     staleTime: 30 * 1000,
   });
+}
+
+/** From the server, and stored on the device; offline, the copy stored last time. */
+async function loadTree(): Promise<Tree> {
+  try {
+    const tree = await api<Tree>('/api/v1/tree');
+    void storeTree(tree);
+    return tree;
+  } catch (error) {
+    const stored = isNetworkError(error) ? await cachedTree() : undefined;
+    if (stored) return stored;
+    throw error;
+  }
 }
 
 /** Sorts by sort key (by character code, like the server). Returns a new list. */

@@ -13,6 +13,11 @@ export class ApiError extends Error {
   }
 }
 
+/** True if the server could not be reached at all (offline, Wi-Fi down, server stopped). */
+export function isNetworkError(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 0;
+}
+
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;

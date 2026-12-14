@@ -5,6 +5,7 @@
 import type { ChangePasswordRequest, CurrentUser, LoginRequest } from '@lemmaboard/schema';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '../../api/client.ts';
+import { forgetDevice } from '../../local/device.ts';
 
 const ME = ['auth', 'me'];
 
@@ -38,8 +39,10 @@ export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => api<void>('/api/v1/auth/logout', { method: 'POST' }),
-    // Forget everything loaded for this user, then mark "nobody logged in".
-    onSuccess: () => {
+    // Forget everything loaded for this user (in memory and on this device: shared school
+    // iPads), then mark "nobody logged in".
+    onSuccess: async () => {
+      await forgetDevice();
       queryClient.clear();
       queryClient.setQueryData(ME, null);
     },
