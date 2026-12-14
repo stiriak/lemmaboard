@@ -117,7 +117,9 @@ check, other devices' changes, new pages offline, README). Remind the owner to `
 - iPad-sized local test run: a Playwright config with the projects of `playwright.config.ts`, the webkit-ipad
   project using `devices['iPad Pro 11 landscape']` with `browserName: 'chromium'`, and `webServer.cwd` set to the
   repo; the setup project needs `testDir` set to the repo's `tests/e2e` (keep the file out of git). (WebKit itself does not run in the sandbox; CI runs it.) Known flaky: `organise.spec.ts` "drag notebooks on
-  the rail" when all tests run in parallel (passes alone; CI retries once).
+  the rail" when all tests run in parallel (passes alone; CI retries once). Seen once on CI (2026-12-14, `a848759`):
+  `notebooks.spec.ts` "archive a notebook and bring it back" (the "Rename" menu item kept being replaced; its retry
+  then met the notebook left by the first try); not reproduced locally in three CI-like runs; green on the next run.
 
 ### Earlier phases
 
