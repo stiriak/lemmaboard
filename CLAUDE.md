@@ -63,8 +63,9 @@ check, other devices' changes, new pages offline, README). Remind the owner to `
   → iPad tests 2/2b (done) → 3 device database/outbox (done) → 4 service worker + manifest (done) → **owner's test 3**
   → 5 sync, new pages offline, testing doc.
   - Service worker: `apps/web/src/service-worker/` (`sw.ts`, `rules.ts`, own tsconfig), built by
-    `apps/web/scripts/service-worker-build.ts`; `app/serviceWorker.ts` + `UpdateBanner.tsx`. Browser tests use
-    `serviceWorkerReady(page)` in `offline.spec.ts` (skips where the browser has no service workers). Playwright
+    `apps/web/scripts/service-worker-build.ts`; `app/serviceWorker.ts` + `UpdateBanner.tsx`. Browser tests run with
+    service workers **blocked** (`playwright.config.ts`: with one, WebKit sends requests through it and `page.route`
+    misses them); only `offline.spec.ts` → "the service worker" allows them (`serviceWorkerReady(page)`). Playwright
     cannot intercept the browser's own `sw.js` download: the update test registers `/sw.js?next` instead.
   - Device storage: `apps/web/src/local/` (`database.ts` Dexie per user, `outbox.ts`, `page-cache.ts`,
     `device.ts`); `pageSaver.start(outbox)`/`stop()`/`retryNow()`; `loadPage` in `pageInk.ts`; tree and page queries

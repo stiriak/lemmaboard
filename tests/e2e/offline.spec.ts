@@ -100,48 +100,52 @@ test('a page opened before opens from the device when the server cannot be reach
   await expect(page.getByRole('textbox', { name: 'Page title' })).toBeVisible();
 });
 
-test('the app starts without a connection, with the pages opened before', async ({
-  page,
-  context,
-}) => {
-  const pageId = await newNotebook(page, 'Started offline');
-  await mouseStroke(page, 0.3, 0.3);
-  await expectSaved(page);
-  // The service worker has kept the app's files and looks after this page.
-  await serviceWorkerReady(page);
+test.describe('the service worker', () => {
+  test.use({ serviceWorkers: 'allow' });
 
-  await context.setOffline(true);
-  await page.reload();
-  await expect(surface(page)).toBeVisible();
-  await expect.poll(() => paintedPixels(page, 1)).toBeGreaterThan(100);
-  await mouseStroke(page, 0.3, 0.5);
-  await expect(status(page)).toHaveText('Saved on device');
-  // Opening a page offline says nothing about "page opened" not being saved.
-  await expect(page.getByText(/Not saved/)).toHaveCount(0);
+  test('the app starts without a connection, with the pages opened before', async ({
+    page,
+    context,
+  }) => {
+    const pageId = await newNotebook(page, 'Started offline');
+    await mouseStroke(page, 0.3, 0.3);
+    await expectSaved(page);
+    // The service worker has kept the app's files and looks after this page.
+    await serviceWorkerReady(page);
 
-  await context.setOffline(false);
-  await expectSaved(page);
-  expect((await savedPage(page, pageId)).content.elements).toHaveLength(2);
-});
+    await context.setOffline(true);
+    await page.reload();
+    await expect(surface(page)).toBeVisible();
+    await expect.poll(() => paintedPixels(page, 1)).toBeGreaterThan(100);
+    await mouseStroke(page, 0.3, 0.5);
+    await expect(status(page)).toHaveText('Saved on device');
+    // Opening a page offline says nothing about "page opened" not being saved.
+    await expect(page.getByText(/Not saved/)).toHaveCount(0);
 
-test('a new version waits until "Reload" is chosen', async ({ page }) => {
-  await newNotebook(page, 'New version');
-  await serviceWorkerReady(page);
-  const banner = page.getByText('New version of Lemmaboard ready');
-  await expect(banner).toHaveCount(0);
+    await context.setOffline(false);
+    await expectSaved(page);
+    expect((await savedPage(page, pageId)).content.elements).toHaveLength(2);
+  });
 
-  // A new version: the browser treats the worker under another address as one. (Playwright
-  // cannot change the sw.js the browser downloads for itself.)
-  await page.evaluate('window.notReloaded = true');
-  await page.evaluate(`navigator.serviceWorker.register('/sw.js?next').then(() => true)`);
-  await expect(banner).toBeVisible();
-  // It waits: the page was not reloaded behind the user's back.
-  expect(await page.evaluate('window.notReloaded')).toBe(true);
+  test('a new version waits until "Reload" is chosen', async ({ page }) => {
+    await newNotebook(page, 'New version');
+    await serviceWorkerReady(page);
+    const banner = page.getByText('New version of Lemmaboard ready');
+    await expect(banner).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Reload' }).click();
-  // The page reloads (waitForFunction keeps waiting across the reload).
-  await page.waitForFunction('window.notReloaded === undefined');
-  await expect(surface(page)).toBeVisible();
+    // A new version: the browser treats the worker under another address as one. (Playwright
+    // cannot change the sw.js the browser downloads for itself.)
+    await page.evaluate('window.notReloaded = true');
+    await page.evaluate(`navigator.serviceWorker.register('/sw.js?next').then(() => true)`);
+    await expect(banner).toBeVisible();
+    // It waits: the page was not reloaded behind the user's back.
+    expect(await page.evaluate('window.notReloaded')).toBe(true);
+
+    await page.getByRole('button', { name: 'Reload' }).click();
+    // The page reloads (waitForFunction keeps waiting across the reload).
+    await page.waitForFunction('window.notReloaded === undefined');
+    await expect(surface(page)).toBeVisible();
+  });
 });
 
 test('the Home Screen icon: a web app manifest', async ({ page }) => {

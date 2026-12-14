@@ -235,3 +235,6 @@ The owner accepted every recommendation:
   opened" says nothing offline; two iPad-size tests wait for the paper/laser to be drawn instead of measuring once.
   Tests: `rules.test.ts`, `service-worker-build.test.ts`, browser tests for starting offline, the update message
   and the manifest. **Next: owner's test 3** (`docs/phase-3c-testing.md`), then **step 5** (sync).
+  - After CI on step 4: real WebKit showed "New version ready" on the very first visit (fixed: only an update when a
+    version was already active as the download started), and with a service worker WebKit's requests bypass
+    Playwright's `page.route`, so the browser tests block service workers except in the tests about them.

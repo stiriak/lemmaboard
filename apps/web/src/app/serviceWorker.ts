@@ -27,18 +27,24 @@ export function registerServiceWorker() {
   });
 }
 
+function offerUpdate(worker: ServiceWorker) {
+  useUpdateState.setState({ waiting: worker });
+}
+
 async function register() {
   const registration = await navigator.serviceWorker.register('/sw.js');
-  // Only an update needs "Reload". On the very first visit nothing was running before, and the
-  // worker simply starts looking after the open app.
-  const offer = (worker: ServiceWorker | null) => {
-    if (worker && navigator.serviceWorker.controller) useUpdateState.setState({ waiting: worker });
-  };
-  offer(registration.waiting);
+  // (Browsers always give one; the browser tests switch service workers off, and then do not.)
+  if (!(registration as ServiceWorkerRegistration | undefined)) return;
+  // Only an update needs "Reload": a new version while another one is already running. On the
+  // very first visit nothing was running before, and the worker simply starts looking after the
+  // open app. (Decided when the download starts: by the time it is installed, Safari may already
+  // say the page is looked after, by this same first worker.)
+  if (registration.waiting && registration.active) offerUpdate(registration.waiting);
   registration.addEventListener('updatefound', () => {
     const worker = registration.installing;
-    worker?.addEventListener('statechange', () => {
-      if (worker.state === 'installed') offer(worker);
+    if (!worker || !registration.active) return;
+    worker.addEventListener('statechange', () => {
+      if (worker.state === 'installed') offerUpdate(worker);
     });
   });
   // Browsers look for a new sw.js whenever the app is opened; an app left open all day (on a

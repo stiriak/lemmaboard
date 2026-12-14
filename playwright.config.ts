@@ -13,6 +13,10 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${port}`,
     trace: 'retain-on-failure',
+    // No service worker, except in the tests about it (offline.spec.ts): with one, WebKit sends
+    // the page's requests through it, and `page.route` (used to fake a bad connection) no
+    // longer sees them.
+    serviceWorkers: 'block',
   },
   projects: [
     // Log in once per browser, each as its own user (tests/e2e/login.setup.ts); the tests then
